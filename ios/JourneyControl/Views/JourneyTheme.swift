@@ -110,3 +110,69 @@ extension View {
         }
     }
 }
+
+/// Round connection gauge for the header, after the "iPhone Duo" status-bar
+/// idea: an open ring, four dots in its bottom gap and a label in the middle.
+///  - ring: Bluetooth strength between the iPhone and the ESP (0–4);
+///  - dots: the ESP mobile-network signal (0–4 bars);
+///  - centre: network type (4G / 3G / 2G / —).
+struct JourneyDuoGauge: View {
+    var bluetoothLevel: Int
+    var cellularBars: Int
+    var networkType: String
+    var networkActive: Bool
+
+    // The ring runs clockwise from 135° (bottom-left) over the top to 405°
+    // (bottom-right); 0° is 3 o'clock. The bottom gap holds the dots.
+    private let ringStart = 135.0
+    private let ringEnd = 405.0
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let radius = side / 2 - 8
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let level = Double(min(max(bluetoothLevel, 0), 4)) / 4
+            let filledEnd = ringStart + (ringEnd - ringStart) * level
+
+            ZStack {
+                arc(ringStart, ringEnd, radius, center)
+                    .stroke(JourneyTheme.ink.opacity(0.18), style: stroke)
+                if level > 0 {
+                    arc(ringStart, filledEnd, radius, center)
+                        .stroke(Color.cyan, style: stroke)
+                }
+
+                Text(networkType)
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(networkActive ? JourneyTheme.ink : JourneyTheme.ink.opacity(0.45))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: radius * 1.4)
+                    .position(center)
+
+                ForEach(0..<4, id: \.self) { index in
+                    let angle = (62.0 + Double(index) * 18.67) * .pi / 180
+                    Circle()
+                        .fill(index < cellularBars ? (networkActive ? Color.green : JourneyTheme.ink) : JourneyTheme.ink.opacity(0.22))
+                        .frame(width: 4.5, height: 4.5)
+                        .position(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .animation(.easeInOut(duration: 0.35), value: bluetoothLevel)
+        .animation(.easeInOut(duration: 0.3), value: cellularBars)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Bluetooth \(bluetoothLevel) of 4, \(networkType) signal \(cellularBars) of 4")
+    }
+
+    private var stroke: StrokeStyle { StrokeStyle(lineWidth: 3.2, lineCap: .round) }
+
+    private func arc(_ from: Double, _ to: Double, _ radius: CGFloat, _ center: CGPoint) -> Path {
+        Path { path in
+            path.addArc(center: center, radius: radius,
+                        startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false)
+        }
+    }
+}

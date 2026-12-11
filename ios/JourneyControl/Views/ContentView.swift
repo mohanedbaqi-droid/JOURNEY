@@ -592,28 +592,17 @@ struct ContentView: View {
     // gear icon is needed in the header.
     private func connectionSettingsBar(_ state: VehicleState) -> some View {
         Button { showingMQTTSettings = true } label: {
-            // iPhone Dual-SIM style: two stacked rows of four bars. Top row
-            // is the ESP's 4G link, bottom row is Bluetooth between the
-            // iPhone and the ESP. The network type sits to the right, like
-            // iOS shows it next to the bars.
-            HStack(alignment: .center, spacing: 4) {
-                VStack(alignment: .leading, spacing: 3) {
-                    dualSIMBarsRow(
-                        count: cellularBarCount(rssi: state.cellularSignalDBm,
-                                                connected: state.cellularRegistered && state.cellularDataAttached),
-                        tint: JourneyTheme.ink
-                    )
-                    dualSIMBarsRow(count: bluetoothBarCount(rssi: state.bluetoothRSSI), tint: .cyan)
-                }
-                Text(state.cloudConnected ? (state.internetRoute == "CELLULAR" ? "4G" : "NET")
-                     : (state.cellularNetwork == JL("غير متاح", "Unavailable") ? "—" : state.cellularNetwork.uppercased()))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(state.cloudConnected ? JourneyTheme.ink : JourneyTheme.ink.opacity(0.45))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .environment(\.layoutDirection, .leftToRight)
-            .frame(width: 58, height: 58)
+            // "Duo" style gauge: the ring is Bluetooth strength (iPhone <->
+            // ESP), the four dots under it are the ESP mobile-network
+            // strength, and the centre shows the network type (4G / 3G).
+            JourneyDuoGauge(
+                bluetoothLevel: bluetoothBarCount(rssi: state.bluetoothRSSI),
+                cellularBars: cellularBarCount(rssi: state.cellularSignalDBm,
+                                               connected: state.cellularRegistered && state.cellularDataAttached),
+                networkType: networkTypeLabel(state),
+                networkActive: state.cloudConnected || (state.cellularRegistered && state.cellularDataAttached)
+            )
+            .frame(width: 60, height: 60)
             .journeyLiquidGlass(in: Circle())
         }
         .buttonStyle(.plain)
@@ -624,6 +613,17 @@ struct ContentView: View {
     // الهاتف وESP — مثل الترتيب المتفق عليه في مؤشر iPhone.
     // Render actual modem RSSI levels, not the fixed SF Symbol cellularbars.
     // -120 or lower is an unavailable/invalid reading from ESP.
+    /// Short network type for the gauge centre: 4G, 3G, 2G or a dash.
+    private func networkTypeLabel(_ state: VehicleState) -> String {
+        let n = state.cellularNetwork.uppercased()
+        if n.contains("5G") || n.contains("NR") { return "5G" }
+        if n.contains("LTE") || n.contains("4G") || n.contains("CAT") { return "4G" }
+        if n.contains("3G") || n.contains("WCDMA") || n.contains("UMTS") || n.contains("HSPA") { return "3G" }
+        if n.contains("2G") || n.contains("GSM") || n.contains("EDGE") || n.contains("GPRS") { return "2G" }
+        if state.cloudConnected && state.internetRoute == "CELLULAR" { return "4G" }
+        return "—"
+    }
+
     private func cellularBarCount(rssi: Int, connected: Bool) -> Int {
         !connected || rssi <= -120 ? 0 : rssi >= -75 ? 4 : rssi >= -90 ? 3 : rssi >= -105 ? 2 : 1
     }
