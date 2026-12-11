@@ -88,7 +88,8 @@ struct VehicleState: Codable {
     var hotspotSSID = ""
     var internetRoute = "NONE"
     /// Bluetooth RSSI measured by the ESP / phone proximity link.
-    var bluetoothRSSI = -58
+    /// -127 = no Bluetooth link (nothing measured yet).
+    var bluetoothRSSI = -127
     var espSleeping = false
     var latitude = 0.0
     var longitude = 0.0

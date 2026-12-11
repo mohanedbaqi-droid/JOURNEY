@@ -135,6 +135,8 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     private var unlockedByKeyless: Set<String> = []
     private var lastPresenceSent: [String: Date] = [:]
     private var reconnectScheduled = false
+    /// Smoothed RSSI per device for the on-screen signal indicator.
+    private var smoothedRSSI: [String: Double] = [:]
     private var reconnectFailures = 0
     private var disconnectGeneration = 0
     private let defaults = UserDefaults.standard
@@ -360,6 +362,12 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         }
         bleWriteInFlight = false
         bleWriteQueue.removeAll()
+        // No link, no signal: drop the indicator to zero instead of leaving
+        // the last strength on screen.
+        if let deviceID = deviceIDs[peripheral.identifier] {
+            smoothedRSSI[deviceID] = nil
+            onRSSI?(deviceID, -127)
+        }
         status = JL("انقطع BLE — إعادة اتصال", "BLE disconnected — reconnecting")
         let duration = Int(Date().timeIntervalSince1970)
         NSLog("[JOURNEY BLE] didDisconnect peripheral=%@ error=%@ timestamp=%d", peripheral.identifier.uuidString, error?.localizedDescription ?? "nil", duration)
@@ -483,18 +491,29 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
 
     func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
         guard !demoSuspended else { return }
+        // Keep polling once a second while connected, even after a failed
+        // read, so the signal indicator never freezes on an old value.
+        defer {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak peripheral] in
+                guard let peripheral, peripheral.state == .connected else { return }
+                peripheral.readRSSI()
+            }
+        }
         guard error == nil, peripheral.state == .connected,
               let deviceID = deviceIDs[peripheral.identifier]
         else { return }
         let rssi = RSSI.intValue
+        // 127 is CoreBluetooth's "not available" value; 0 is never real.
+        guard rssi < 0, rssi > -127 else { return }
+        // Smooth the raw reading (it jumps by several dB between reads) so the
+        // indicator follows real distance changes without flickering.
+        let previous = smoothedRSSI[deviceID] ?? Double(rssi)
+        let smoothed = previous + 0.35 * (Double(rssi) - previous)
+        smoothedRSSI[deviceID] = smoothed
         status = JL("BLE متصل \(rssi) dBm", "BLE connected \(rssi) dBm")
-        onRSSI?(deviceID, rssi)
+        onRSSI?(deviceID, Int(smoothed.rounded()))
         if !freshPeripheralIDs.contains(peripheral.identifier) {
             evaluateKeyless(rssi: rssi, deviceID: deviceID)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak peripheral] in
-            guard let peripheral, peripheral.state == .connected else { return }
-            peripheral.readRSSI()
         }
     }
 

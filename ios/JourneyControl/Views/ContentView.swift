@@ -630,8 +630,9 @@ struct ContentView: View {
 
     private func bluetoothBarCount(rssi: Int) -> Int {
         // RSSI 0 and -127 mean unavailable; neither should display full strength.
+        // Same scale as the Bluetooth indicator on the vehicle page.
         let valid = rssi < 0 && rssi > -120
-        return !valid ? 0 : rssi >= -60 ? 4 : rssi >= -75 ? 3 : rssi >= -90 ? 2 : 1
+        return !valid ? 0 : rssi >= -65 ? 4 : rssi >= -75 ? 3 : rssi >= -87 ? 2 : 1
     }
 
     /// One row of the Dual-SIM indicator: four small rising bars.
