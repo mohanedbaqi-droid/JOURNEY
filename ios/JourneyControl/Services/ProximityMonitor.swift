@@ -586,9 +586,20 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
             deviceIDs[connected.identifier] = deviceID
             defaults.set(connected.identifier.uuidString, forKey: "journey.ble.peripheral.\(deviceID)")
             connected.delegate = self
-            status = JL("BLE متصل — مزامنة", "BLE connected — synchronizing")
-            connected.discoverServices([service])
-            connected.readRSSI()
+            // A peripheral returned by retrieveConnectedPeripherals is linked
+            // at the SYSTEM level (e.g. the ESP's HID service paired in
+            // Settings), not to this app. The app must call connect() itself;
+            // it completes at once over the existing link and didConnect then
+            // discovers services. Calling discoverServices() without it does
+            // nothing, which left the app "not connected" after a relaunch.
+            if connected.state == .connected {
+                status = JL("BLE متصل — مزامنة", "BLE connected — synchronizing")
+                connected.discoverServices([service])
+                connected.readRSSI()
+            } else {
+                status = JL("جاري اتصال BLE", "Connecting BLE")
+                central.connect(connected)
+            }
             return
         }
 
