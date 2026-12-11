@@ -399,6 +399,13 @@ final class MQTTService: ObservableObject {
     private var client: CocoaMQTT?
     private var subscribedCloudDeviceID: String?
     private let bluetooth = BluetoothVehicleService()
+
+    /// Real BLE link state for a device (connected peripheral with its
+    /// command characteristic). Use this instead of matching status text:
+    /// the Arabic "غير متصل" also contains "متصل".
+    func isBluetoothConnected(_ deviceID: String) -> Bool {
+        bluetooth.isConnected(to: deviceID)
+    }
     private let defaults = UserDefaults.standard
     private let passwordAccount = "mqtt-password"
     private var bluetoothRSSIByDevice: [String: Int] = [:]

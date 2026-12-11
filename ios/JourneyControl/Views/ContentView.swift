@@ -575,7 +575,7 @@ struct ContentView: View {
                         .tracking(5)
                     Text(device.name).font(.headline)
                     Label(
-                        vehicle.online ? (vehicle.cloudConnected && !mqtt.bluetoothStatus.contains(JL("متصل", "Connected")) ? "ONLINE • 4G" : device.deviceID) : JL("غير متصل", "Disconnected"),
+                        vehicle.online ? (vehicle.cloudConnected && !mqtt.isBluetoothConnected(device.deviceID) ? "ONLINE • 4G" : device.deviceID) : JL("غير متصل", "Disconnected"),
                         systemImage: vehicle.cloudConnected ? "cloud.fill" : "location.fill"
                     )
                         .font(.caption)
@@ -609,10 +609,6 @@ struct ContentView: View {
         .accessibilityLabel(JL("إعدادات اتصال ESP", "ESP connection settings"))
     }
 
-    // السطر العلوي هو الشبكة (4G/3G)، والنقاط الأربع تحته هي قوة BLE بين
-    // الهاتف وESP — مثل الترتيب المتفق عليه في مؤشر iPhone.
-    // Render actual modem RSSI levels, not the fixed SF Symbol cellularbars.
-    // -120 or lower is an unavailable/invalid reading from ESP.
     /// Short network type for the gauge centre: 4G, 3G, 2G or a dash.
     private func networkTypeLabel(_ state: VehicleState) -> String {
         let n = state.cellularNetwork.uppercased()
@@ -630,79 +626,8 @@ struct ContentView: View {
 
     private func bluetoothBarCount(rssi: Int) -> Int {
         // RSSI 0 and -127 mean unavailable; neither should display full strength.
-        // Same scale as the Bluetooth indicator on the vehicle page.
         let valid = rssi < 0 && rssi > -120
         return !valid ? 0 : rssi >= -65 ? 4 : rssi >= -75 ? 3 : rssi >= -87 ? 2 : 1
-    }
-
-    /// One row of the Dual-SIM indicator: four small rising bars.
-    private func dualSIMBarsRow(count: Int, tint: Color) -> some View {
-        HStack(alignment: .bottom, spacing: 1.5) {
-            ForEach(0..<4, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(index < count ? tint : JourneyTheme.ink.opacity(0.22))
-                    .frame(width: 4, height: CGFloat(5 + index * 2))
-            }
-        }
-        .frame(height: 11, alignment: .bottom)
-        .animation(.easeInOut(duration: 0.3), value: count)
-    }
-
-    private func cellularSignalBars(rssi: Int, connected: Bool) -> some View {
-        let count = !connected || rssi <= -120 ? 0 :
-            rssi >= -75 ? 4 : rssi >= -90 ? 3 : rssi >= -105 ? 2 : 1
-        return HStack(alignment: .bottom, spacing: 2) {
-            ForEach(0..<4, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(index < count ? Color.green : JourneyTheme.ink.opacity(0.22))
-                    .frame(width: 4, height: CGFloat(5 + index * 3))
-            }
-        }
-        .accessibilityLabel("Cellular signal: \(rssi) dBm, \(count) of 4 bars")
-    }
-
-    private func bluetoothDotIndicator(rssi: Int) -> some View {
-        // RSSI 0 and -127 mean unavailable; neither should display full strength.
-        let valid = rssi < 0 && rssi > -120
-        let count: Int = !valid ? 0 : rssi >= -60 ? 4 : rssi >= -75 ? 3 : rssi >= -90 ? 2 : 1
-        return HStack(spacing: 3) {
-            ForEach(0..<4, id: \.self) { index in
-                Circle()
-                    .fill(index < count ? Color.cyan : JourneyTheme.ink.opacity(0.20))
-                    .frame(width: 5, height: 5)
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: count)
-        .accessibilityLabel("Bluetooth signal: \(count) of 4 dots")
-    }
-
-    private func cellularIndicator(_ state: VehicleState) -> some View {
-        connectionChip(
-            Label(state.cellularNetwork == JL("غير متاح", "Unavailable") ? "—" : state.cellularNetwork.uppercased(), systemImage: "cellularbars")
-            .foregroundStyle(networkColor(for: state.cellularSignalDBm))
-        )
-    }
-
-    private func bluetoothIndicator(_ state: VehicleState) -> some View {
-        connectionChip(
-            BluetoothSignalIndicator(rssi: state.bluetoothRSSI)
-        )
-    }
-
-    private func connectionChip<Content: View>(_ content: Content) -> some View {
-        content
-            .font(.caption2.bold())
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(JourneyTheme.ink.opacity(0.07), in: Capsule())
-    }
-
-    private func networkColor(for rssi: Int) -> Color {
-        if rssi <= -100 { return .gray }
-        if rssi >= -65 { return .green }
-        if rssi >= -80 { return .cyan }
-        if rssi >= -95 { return .orange }
-        return .red
     }
 
     private func statusStrip(_ state: VehicleState) -> some View {
@@ -2059,45 +1984,6 @@ private struct OBDStatusView: View {
             Spacer()
             Text(value).font(.system(.subheadline, design: .monospaced)).multilineTextAlignment(.trailing)
         }
-    }
-}
-
-private struct BluetoothSignalIndicator: View {
-    let rssi: Int
-
-    private var bars: Int {
-        if rssi >= -65 { return 4 }
-        if rssi >= -80 { return 3 }
-        if rssi >= -95 { return 2 }
-        if rssi >= -99 { return 1 }
-        return 0
-    }
-
-    private var color: Color {
-        switch bars {
-        case 4: return .green
-        case 3: return .cyan
-        case 2: return .orange
-        case 1: return .red
-        default: return .gray
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "bluetooth")
-                .font(.caption.bold())
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(0..<4, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 1.5)
-                        .fill(index < bars ? color : JourneyTheme.ink.opacity(0.18))
-                        .frame(width: 3, height: CGFloat(5 + index * 3))
-                }
-            }
-            Text(bars == 0 ? "—" : "BLE")
-                .font(.caption2.bold())
-        }
-        .foregroundStyle(color)
     }
 }
 
