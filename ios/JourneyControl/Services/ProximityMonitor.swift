@@ -1,6 +1,7 @@
 @preconcurrency import CoreBluetooth
 import Combine
 import Foundation
+import UIKit
 
 final class ProximityMonitor: NSObject, ObservableObject, CBCentralManagerDelegate {
     struct DiscoveredDevice: Identifiable, Hashable {
@@ -30,6 +31,11 @@ final class ProximityMonitor: NSObject, ObservableObject, CBCentralManagerDelega
     private var central: CBCentralManager!
     private var samples: [Int] = []
     private lazy var service = CBUUID(string: AppConfig.bleServiceUUID)
+    // Discovery scanning is only for the "add board" screen. It must not start
+    // by itself at launch and run next to the vehicle connection: a permanent
+    // duplicate scan keeps the iPhone radio busy and makes the ESP answer
+    // extra scan requests.
+    private var scanRequested = false
 
     override init() {
         super.init()
@@ -37,24 +43,31 @@ final class ProximityMonitor: NSObject, ObservableObject, CBCentralManagerDelega
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        if central.state == .poweredOn { start() }
-        else {
+        if central.state == .poweredOn {
+            if scanRequested { beginScan() }
+        } else {
             isScanning = false
             zone = .unavailable
         }
     }
 
     func start() {
+        scanRequested = true
+        beginScan()
+    }
+
+    func stop() {
+        scanRequested = false
+        if central.state == .poweredOn { central.stopScan() }
+        isScanning = false
+    }
+
+    private func beginScan() {
         guard central.state == .poweredOn else { return }
         samples.removeAll()
         discoveredDevices.removeAll()
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
         isScanning = true
-    }
-
-    func stop() {
-        central.stopScan()
-        isScanning = false
     }
 
     func centralManager(
@@ -136,7 +149,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         central = CBCentralManager(
             delegate: self,
             queue: .main,
-            options: [CBCentralManagerOptionRestoreIdentifierKey: "com.example.JourneyControl.ble"]
+            options: [CBCentralManagerOptionRestoreIdentifierKey: "com.abuseif.journey.ble"]
         )
     }
 
@@ -332,6 +345,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         status = JL("فشل اتصال BLE", "BLE connection failed")
         reconnectFailures = min(reconnectFailures + 1, 6)
+        reconnectNow(peripheral)
         reconnectAfterDelay()
     }
 
@@ -359,6 +373,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         }
         commandCharacteristic = nil
         freshEventCharacteristic = nil
+        reconnectNow(peripheral)
         reconnectAfterDelay()
     }
 
@@ -600,13 +615,40 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         // Some ESP32 advertising payloads omit the service UUID even though the
         // GATT service is available after connection. Name matching below keeps
         // this scan targeted to the selected JOURNEY ESP.
-        central.scanForPeripherals(
-            withServices: nil,
-            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
-        )
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+        // Note: iOS returns no results for a nil-service scan while the app is
+        // in the background; there the pending connect() is what reconnects.
+        // Coalesced reports are enough to find the board (no duplicates).
+        central.scanForPeripherals(withServices: nil, options: nil)
+        // Bounded scan: stop after 15 s instead of re-scanning every 4 s for
+        // ever. Retry later only while the app is in the foreground.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) { [weak self] in
             guard let self, self.preferredDeviceID == deviceID, !self.isConnected(to: deviceID) else { return }
-            self.reconnectPreferredDevice(forceScanFallback: true)
+            if self.central.isScanning { self.central.stopScan() }
+            guard UIApplication.shared.applicationState == .active else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) { [weak self] in
+                guard let self, self.preferredDeviceID == deviceID, !self.isConnected(to: deviceID),
+                      UIApplication.shared.applicationState == .active else { return }
+                self.reconnectPreferredDevice(forceScanFallback: true)
+            }
+        }
+    }
+
+    /// Re-arms the connection synchronously inside the CoreBluetooth callback.
+    /// iOS gives a backgrounded app only a few seconds after a disconnect
+    /// event and timers do not fire while it is suspended, so the delayed
+    /// (back-off) reconnect may never run. A pending `connect()` has no
+    /// timeout: iOS completes it by itself when the ESP is back in range,
+    /// even in the background or after state restoration.
+    private func reconnectNow(_ peripheral: CBPeripheral) {
+        guard !demoSuspended, central.state == .poweredOn,
+              let deviceID = deviceIDs[peripheral.identifier] ?? preferredDeviceID,
+              deviceID == preferredDeviceID
+        else { return }
+        peripherals[deviceID] = peripheral
+        deviceIDs[peripheral.identifier] = deviceID
+        peripheral.delegate = self
+        if peripheral.state == .disconnected {
+            central.connect(peripheral)
         }
     }
 

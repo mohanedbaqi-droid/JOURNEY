@@ -11,19 +11,38 @@ workflows:
           include: true
           source: true
     environment:
-      xcode: 16.0
+      # Native Liquid Glass (glassEffect) needs the iOS 26 SDK (Xcode 26+).
+      xcode: latest
     scripts:
+      - name: Generate Xcode project from project.yml
+        # The checked-in .xcodeproj is stale (no entitlements, no watch app,
+        # missing newer files). Regenerate it, like the GitHub build does.
+        script: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild -version
       - name: Resolve Swift packages
         script: |
           cd ios
           xcodebuild -resolvePackageDependencies -project JourneyControl.xcodeproj -scheme JourneyControl
       - name: Build Main IPA for Sideloadly
         script: |
+          set -e
           cd ios
           rm -rf "$CM_BUILD_DIR/DerivedData-main" "$CM_BUILD_DIR/ipa-main"
-          xcodebuild -project JourneyControl.xcodeproj -scheme JourneyControl -configuration Release -sdk iphoneos -derivedDataPath "$CM_BUILD_DIR/DerivedData-main" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          xcodebuild -project JourneyControl.xcodeproj -scheme JourneyControl -configuration Release -destination "generic/platform=iOS" -derivedDataPath "$CM_BUILD_DIR/DerivedData-main" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           APP="$CM_BUILD_DIR/DerivedData-main/Build/Products/Release-iphoneos/JourneyControl.app"
           test -f "$APP/Info.plist"
+          test -d "$APP/PlugIns/JourneyWidget.appex"
+          # App Group / keychain entitlements for the signing tool (Sideloadly).
+          TEAM_PREFIX="6778LWD4ZB."
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_PREFIX/g" JourneyWidget/JourneyWidget.entitlements > "$CM_BUILD_DIR/JourneyWidget.entitlements"
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_PREFIX/g" JourneyControl/JourneyControl.entitlements > "$CM_BUILD_DIR/JourneyControl.entitlements"
+          if [ -d "$APP/Watch/JourneyWatch.app" ]; then codesign --force --sign - "$APP/Watch/JourneyWatch.app"; fi
+          codesign --force --sign - --entitlements "$CM_BUILD_DIR/JourneyWidget.entitlements" "$APP/PlugIns/JourneyWidget.appex"
+          codesign --force --sign - --entitlements "$CM_BUILD_DIR/JourneyControl.entitlements" "$APP"
+          codesign -d --entitlements :- "$APP"
           mkdir -p "$CM_BUILD_DIR/ipa-main/Payload"
           cp -R "$APP" "$CM_BUILD_DIR/ipa-main/Payload/"
           cd "$CM_BUILD_DIR/ipa-main"

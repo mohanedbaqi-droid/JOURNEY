@@ -96,11 +96,9 @@ struct ContentView: View {
                             }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
+                        // No opaque strip behind the bar: page content scrolls
+                        // underneath, which is what makes the glass visible.
                         liquidTabBar
-                            .background {
-                                JourneyTheme.surface
-                                    .ignoresSafeArea(edges: .bottom)
-                            }
                     }
                     .tint(JourneyTheme.accent)
                     .onAppear { mqtt.prepareBluetooth(for: device.deviceID) }
@@ -314,55 +312,72 @@ struct ContentView: View {
 
     // ترتيب الأزرار مقصود: الرئيسية هي أول صفحة عند الفتح، لكن موقعها وسط
     // الشريط حتى تبقى نقطة التركيز البصرية في واجهة Liquid Glass.
+    // الدائرة داخل الشريط وبمنتصفه بالضبط (أفقياً وعمودياً): خمس خانات
+    // متساوية العرض، والدائرة بالخانة الوسطى بدون إزاحة للأعلى.
     private var liquidTabBar: some View {
-        ZStack(alignment: .center) {
-            HStack(spacing: 4) {
-                liquidTab(title: JL("معلومات", "About"), icon: "info.circle", tag: 4)
-                liquidTab(title: "OBD", icon: "stethoscope", tag: 3)
-                Color.clear.frame(width: 80, height: 40)
-                liquidTab(title: JL("السيارة", "Vehicle"), icon: "car.fill", tag: 1)
-                liquidTab(title: JL("الخريطة", "Map"), icon: "map.fill", tag: 2)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 60)
-            .journeyLiquidGlass(in: Capsule())
-            .overlay(Capsule().stroke(JourneyTheme.ink.opacity(0.16), lineWidth: 1))
-
+        HStack(spacing: 0) {
+            liquidTab(title: JL("معلومات", "About"), icon: "info.circle", tag: 4)
+            liquidTab(title: "OBD", icon: "stethoscope", tag: 3)
             liquidHomeTab
-                .offset(y: -10)
+                .frame(maxWidth: .infinity)
+            liquidTab(title: JL("السيارة", "Vehicle"), icon: "car.fill", tag: 1)
+            liquidTab(title: JL("الخريطة", "Map"), icon: "map.fill", tag: 2)
         }
-        .frame(height: 72)
-        .shadow(color: .black.opacity(0.38), radius: 18, y: 8)
+        .padding(.horizontal, 6)
+        .frame(height: 68)
+        .journeyLiquidGlass(in: Capsule())
+        .overlay(Capsule().stroke(JourneyTheme.ink.opacity(0.16), lineWidth: 1))
+        .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
         .padding(.horizontal, 14)
-        .padding(.bottom, 2)
+        .padding(.bottom, 4)
+        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: selectedTab)
     }
 
     private func liquidTab(title: String, icon: String, tag: Int) -> some View {
-        Button { selectedTab = tag } label: {
+        let selected = selectedTab == tag
+        return Button { selectedTab = tag } label: {
             VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
-                Text(title).font(.system(size: 10, weight: .bold))
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .symbolVariant(selected ? .fill : .none)
+                Text(title)
+                    .font(.system(size: 10, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selectedTab == tag ? .cyan : JourneyTheme.ink.opacity(0.58))
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(selectedTab == tag ? .cyan.opacity(0.13) : .clear, in: Capsule())
+            .foregroundStyle(selected ? Color.cyan : JourneyTheme.ink.opacity(0.62))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background {
+                if selected {
+                    Capsule().fill(Color.cyan.opacity(0.14))
+                        .padding(.horizontal, 2)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var liquidHomeTab: some View {
-        Button { selectedTab = 0 } label: {
-            VStack(spacing: 3) {
-                Image(systemName: "house.fill").font(.system(size: 22, weight: .bold))
-                Text(appText(JL("الرئيسية", "Home"), "Home")).font(.system(size: 10, weight: .black))
+        let selected = selectedTab == 0
+        return Button { selectedTab = 0 } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "house.fill").font(.system(size: 19, weight: .bold))
+                Text(appText(JL("الرئيسية", "Home"), "Home"))
+                    .font(.system(size: 9, weight: .black))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(.white)
-            .frame(width: 74, height: 74)
-            .background(selectedTab == 0 ? Color.cyan.opacity(0.92) : JourneyTheme.surface.opacity(0.96), in: Circle())
-            .overlay(Circle().stroke(selectedTab == 0 ? JourneyTheme.ink.opacity(0.62) : .cyan.opacity(0.55), lineWidth: 1.2))
-            .shadow(color: .cyan.opacity(selectedTab == 0 ? 0.46 : 0.20), radius: 15, y: 3)
+            .foregroundStyle(selected ? Color.white : Color.cyan)
+            .frame(width: 58, height: 58)
+            .background(selected ? Color.cyan.opacity(0.92) : Color.cyan.opacity(0.12), in: Circle())
+            .overlay(Circle().stroke(Color.white.opacity(selected ? 0.55 : 0.25), lineWidth: 1))
+            .shadow(color: .cyan.opacity(selected ? 0.45 : 0.0), radius: 10, y: 2)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var connectionBadge: some View {

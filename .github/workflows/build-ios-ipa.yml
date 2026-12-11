@@ -113,8 +113,17 @@ jobs:
           # Re-sign the embedded watch companion after build, preserving its bundle identifiers.
           codesign --force --sign - "$WATCH_APP"
           # Preserve desired App Group entitlements for the installation signing tool.
-          codesign --force --sign - --entitlements ios/JourneyWidget/JourneyWidget.entitlements "$APP/PlugIns/JourneyWidget.appex"
-          codesign --force --sign - --entitlements ios/JourneyControl/JourneyControl.entitlements "$APP"
+          # codesign does not expand Xcode build variables, so resolve
+          # $(AppIdentifierPrefix) to the team prefix; otherwise the keychain
+          # access group is a literal, invalid string.
+          TEAM_PREFIX="6778LWD4ZB."
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_PREFIX/g" ios/JourneyWidget/JourneyWidget.entitlements > "$RUNNER_TEMP/JourneyWidget.entitlements"
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_PREFIX/g" ios/JourneyControl/JourneyControl.entitlements > "$RUNNER_TEMP/JourneyControl.entitlements"
+          if grep -q 'AppIdentifierPrefix' "$RUNNER_TEMP/JourneyWidget.entitlements" "$RUNNER_TEMP/JourneyControl.entitlements"; then
+            echo "Unresolved AppIdentifierPrefix in entitlements"; exit 1
+          fi
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/JourneyWidget.entitlements" "$APP/PlugIns/JourneyWidget.appex"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/JourneyControl.entitlements" "$APP"
           codesign -d --entitlements :- "$APP"
           codesign -d --entitlements :- "$APP/PlugIns/JourneyWidget.appex"
 
