@@ -24,37 +24,53 @@ if #available(iOS 26.0, *) {
     }
 }
 
-/// The moving "drop of water" under the selected tab. Native Liquid Glass on
-/// iOS 26 (interactive, so it reacts to touch); frosted material on iOS 18.
-/// When Home is selected the centre circle is the indicator, so the droplet
-/// fades out unless the user is dragging it.
+/// The moving "drop of water" under the selected tab, modelled on the
+/// iOS 26 system tab bar (WhatsApp, Phone, …):
+///  - at rest it is a soft glass pill inside the bar under the selected tab;
+///  - while dragged it turns into a clear magnifying lens that is larger
+///    than the bar, sticking out above and below it.
+/// Native Liquid Glass on iOS 26; frosted material on iOS 18. When Home is
+/// selected the centre circle is the indicator, so nothing is drawn unless
+/// the user is dragging.
 struct LiquidTabDroplet: View {
     var highlighted: Bool
+    var dragging: Bool = false
 
     var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
+        if highlighted {
+            lens
+                .transition(.opacity.combined(with: .scale(scale: 0.85)))
+        }
+    }
+
+    @ViewBuilder
+    private var lens: some View {
+        if #available(iOS 26.0, *) {
+            if dragging {
                 Capsule()
                     .fill(Color.clear)
-                    .glassEffect(.regular.tint(Color.cyan.opacity(0.18)).interactive(), in: Capsule())
+                    .glassEffect(.clear.interactive(), in: Capsule())
+                    .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
             } else {
                 Capsule()
-                    .fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(Color.cyan.opacity(0.14)))
-                    .overlay(
-                        Capsule().stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.55), Color.white.opacity(0.08)],
-                                startPoint: .top, endPoint: .bottom
-                            ),
-                            lineWidth: 1
-                        )
-                    )
+                    .fill(Color.clear)
+                    .glassEffect(.regular.tint(Color.white.opacity(0.10)).interactive(), in: Capsule())
             }
+        } else {
+            Capsule()
+                .fill(dragging ? AnyShapeStyle(.thinMaterial) : AnyShapeStyle(.ultraThinMaterial))
+                .overlay(Capsule().fill(Color.white.opacity(dragging ? 0.06 : 0.10)))
+                .overlay(
+                    Capsule().stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.70), Color.white.opacity(0.10)],
+                            startPoint: .top, endPoint: .bottom
+                        ),
+                        lineWidth: dragging ? 1.4 : 1
+                    )
+                )
+                .shadow(color: .black.opacity(dragging ? 0.30 : 0.15), radius: dragging ? 10 : 6, y: 3)
         }
-        .shadow(color: Color.cyan.opacity(0.22), radius: 10, y: 2)
-        .opacity(highlighted ? 1 : 0)
-        .animation(.easeInOut(duration: 0.2), value: highlighted)
     }
 }
 

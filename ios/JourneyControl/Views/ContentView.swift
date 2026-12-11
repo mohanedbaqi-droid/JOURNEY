@@ -346,13 +346,18 @@ struct ContentView: View {
                 // The droplet: a glass lens under the selected tab. It slides
                 // with a springy (slightly overshooting) motion and stretches
                 // sideways while it is being dragged, like a drop of water.
-                LiquidTabDroplet(highlighted: selectedTab != 0 || dragging)
-                    .frame(width: slot - 4, height: barHeight - 8)
-                    .scaleEffect(x: dragging ? 1.18 : 1.0, y: dragging ? 0.90 : 1.0)
+                // At rest it sits behind the icons; while dragged it becomes
+                // a clear lens above them (so the glass refracts/magnifies the
+                // icon under it) and grows taller than the bar.
+                LiquidTabDroplet(highlighted: selectedTab != 0 || dragging, dragging: dragging)
+                    .frame(width: dragging ? slot + 18 : slot - 4,
+                           height: dragging ? barHeight + 16 : barHeight - 8)
                     .position(x: dropletX, y: geo.size.height / 2)
                     .animation(.spring(response: 0.38, dampingFraction: 0.62), value: selectedTab)
+                    .animation(.spring(response: 0.28, dampingFraction: 0.66), value: dragging)
                     .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.8), value: tabDragX)
                     .allowsHitTesting(false)
+                    .zIndex(dragging ? 2 : 0)
 
                 HStack(spacing: 0) {
                     ForEach(tabBarOrder, id: \.self) { tag in
@@ -364,6 +369,7 @@ struct ContentView: View {
                     }
                 }
                 .padding(.horizontal, inset)
+                .zIndex(1)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .contentShape(Rectangle())
@@ -404,7 +410,7 @@ struct ContentView: View {
                 Image(systemName: info.icon)
                     .font(.system(size: 18, weight: .semibold))
                     .symbolVariant(selected ? .fill : .none)
-                    .scaleEffect(selected ? 1.12 : 1.0)
+                    .scaleEffect(selected ? (tabDragX != nil ? 1.28 : 1.12) : 1.0)
                 Text(info.title)
                     .font(.system(size: 10, weight: .bold))
                     .lineLimit(1)
