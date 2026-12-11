@@ -144,3 +144,124 @@ jobs:
           name: ${{ env.IPA_ARTIFACT }}
           path: ${{ env.IPA_FILENAME }}
           if-no-files-found: error
+
+      # ------------------------------------------------------------------
+      # Optional real signing with the JOURNEY Apple developer account.
+      # Runs only when the signing secrets exist; otherwise the build stops
+      # at the unsigned IPA above. Needed for the Apple Watch app (its own
+      # profile containing the watch UDID) and for the real App Group.
+      #   IOS_P12_BASE64            base64 of the Apple Development .p12
+      #   IOS_P12_PASSWORD          password of that .p12
+      #   IOS_PROFILE_APP_BASE64    profile for com.abuseif.journey
+      #   IOS_PROFILE_WIDGET_BASE64 profile for com.abuseif.journey.widget
+      #   IOS_PROFILE_WATCH_BASE64  profile for com.abuseif.journey.watchkitapp
+      # ------------------------------------------------------------------
+      - name: Check for signing secrets
+        env:
+          P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+        run: |
+          if [ -n "$P12_BASE64" ]; then
+            echo "HAS_SIGNING=true" >> "$GITHUB_ENV"
+          else
+            echo "No signing secrets configured; only the unsigned IPA is produced."
+          fi
+
+      - name: Sign IPA with the JOURNEY developer account
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          PROFILE_APP: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          PROFILE_WIDGET: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
+          PROFILE_WATCH: ${{ secrets.IOS_PROFILE_WATCH_BASE64 }}
+        run: |
+          set -euo pipefail
+          KC="$RUNNER_TEMP/journey-signing.keychain-db"
+          KC_PASS="$(uuidgen)"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/journey-cert.p12"
+          security import "$RUNNER_TEMP/journey-cert.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/journey-cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          IDENTITY=$(security find-identity -v -p codesigning "$KC" | awk 'NR==1 && $2 ~ /^[0-9A-F]+$/ {print $2}')
+          if [ -z "$IDENTITY" ]; then echo "No code-signing identity in the .p12"; exit 1; fi
+          security find-identity -v -p codesigning "$KC" | head -1
+
+          WORK="$RUNNER_TEMP/signed"
+          rm -rf "$WORK"; mkdir -p "$WORK"; cd "$WORK"
+          unzip -q "$GITHUB_WORKSPACE/$IPA_FILENAME"
+          APP="$WORK/Payload/JourneyControl.app"
+
+          # sign_bundle <bundle> <base64 profile> <project entitlements file or "">
+          sign_bundle() {
+            local bundle="$1" profile_b64="$2" base="$3"
+            local name; name=$(basename "$bundle")
+            if [ -z "$profile_b64" ]; then echo "Missing provisioning profile secret for $name"; exit 1; fi
+            echo "$profile_b64" | base64 --decode > "$bundle/embedded.mobileprovision"
+            local prof="$RUNNER_TEMP/$name.profile.plist"
+            security cms -D -i "$bundle/embedded.mobileprovision" > "$prof"
+            local team appid bid
+            team=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" "$prof")
+            appid=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$prof")
+            bid=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$bundle/Info.plist")
+            echo "$name: bundle=$bid profile=$appid ($(/usr/libexec/PlistBuddy -c 'Print :Name' "$prof"))"
+            case "$appid" in
+              "$team.$bid"|"$team.*") ;;
+              *) echo "Profile $appid is not for $bid"; exit 1 ;;
+            esac
+            local ent="$RUNNER_TEMP/$name.entitlements"
+            if [ -n "$base" ]; then
+              sed "s/\$(AppIdentifierPrefix)/$team./g" "$base" > "$ent"
+            else
+              printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+                '<plist version="1.0"><dict/></plist>' > "$ent"
+            fi
+            /usr/libexec/PlistBuddy -c "Delete :application-identifier" "$ent" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :application-identifier string $team.$bid" "$ent"
+            /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.team-identifier" "$ent" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team" "$ent"
+            local gta
+            gta=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:get-task-allow" "$prof" 2>/dev/null || echo false)
+            /usr/libexec/PlistBuddy -c "Delete :get-task-allow" "$ent" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :get-task-allow bool $gta" "$ent"
+            # Every App Group requested must be granted by the profile.
+            local i=0 group
+            while group=$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.application-groups:$i" "$ent" 2>/dev/null); do
+              if ! /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.security.application-groups" "$prof" 2>/dev/null | grep -q "^ *$group$"; then
+                echo "Profile for $bid does not include App Group $group (enable App Groups on this App ID and regenerate the profile)"; exit 1
+              fi
+              i=$((i + 1))
+            done
+            rm -rf "$bundle/_CodeSignature"
+            codesign --force --sign "$IDENTITY" --keychain "$KC" --timestamp=none \
+              --generate-entitlement-der --entitlements "$ent" "$bundle"
+            codesign --verify --strict "$bundle"
+          }
+
+          if [ -d "$APP/Frameworks" ]; then
+            find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 |
+              while IFS= read -r -d '' fw; do codesign --force --sign "$IDENTITY" --keychain "$KC" --timestamp=none "$fw"; done
+          fi
+          sign_bundle "$APP/Watch/JourneyWatch.app" "$PROFILE_WATCH" ""
+          sign_bundle "$APP/PlugIns/JourneyWidget.appex" "$PROFILE_WIDGET" "$GITHUB_WORKSPACE/ios/JourneyWidget/JourneyWidget.entitlements"
+          sign_bundle "$APP" "$PROFILE_APP" "$GITHUB_WORKSPACE/ios/JourneyControl/JourneyControl.entitlements"
+
+          SIGNED_IPA="${IPA_FILENAME/-unsigned.ipa/-signed.ipa}"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/$SIGNED_IPA" Payload
+          echo "SIGNED_IPA=$SIGNED_IPA" >> "$GITHUB_ENV"
+          echo "SIGNED_ARTIFACT=${IPA_ARTIFACT/-unsigned-IPA/-signed-IPA}" >> "$GITHUB_ENV"
+
+      - name: Remove signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/journey-signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNED_IPA != ''
+        with:
+          name: ${{ env.SIGNED_ARTIFACT }}
+          path: ${{ env.SIGNED_IPA }}
+          if-no-files-found: error

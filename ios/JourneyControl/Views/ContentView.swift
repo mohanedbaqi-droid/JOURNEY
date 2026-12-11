@@ -324,7 +324,12 @@ struct ContentView: View {
 
     // الدائرة بالنص، وقطرة زجاج سائل تتحرك بين الأزرار وتنسحب بالإصبع.
     private var liquidTabBar: some View {
-        GeometryReader { geo in
+        // The glass bar is shorter than the home circle, so the circle sticks
+        // out above and below it. The whole control is circle-high for layout
+        // and touches; the glass capsule is drawn centred inside it.
+        let barHeight: CGFloat = 64
+        let circle: CGFloat = 84
+        return GeometryReader { geo in
             let inset: CGFloat = 6
             let slot = (geo.size.width - inset * 2) / CGFloat(tabBarOrder.count)
             let index = CGFloat(tabBarOrder.firstIndex(of: selectedTab) ?? 2)
@@ -332,12 +337,17 @@ struct ContentView: View {
             let dropletX = min(max(tabDragX ?? restingX, inset + slot / 2), geo.size.width - inset - slot / 2)
             let dragging = tabDragX != nil
 
-            ZStack(alignment: .leading) {
+            ZStack {
+                Capsule()
+                    .fill(Color.clear)
+                    .frame(width: geo.size.width, height: barHeight)
+                    .journeyTabBarGlass()
+
                 // The droplet: a glass lens under the selected tab. It slides
                 // with a springy (slightly overshooting) motion and stretches
                 // sideways while it is being dragged, like a drop of water.
                 LiquidTabDroplet(highlighted: selectedTab != 0 || dragging)
-                    .frame(width: slot - 4, height: 58)
+                    .frame(width: slot - 4, height: barHeight - 8)
                     .scaleEffect(x: dragging ? 1.18 : 1.0, y: dragging ? 0.90 : 1.0)
                     .position(x: dropletX, y: geo.size.height / 2)
                     .animation(.spring(response: 0.38, dampingFraction: 0.62), value: selectedTab)
@@ -347,7 +357,7 @@ struct ContentView: View {
                 HStack(spacing: 0) {
                     ForEach(tabBarOrder, id: \.self) { tag in
                         if tag == 0 {
-                            liquidHomeTab.frame(maxWidth: .infinity)
+                            liquidHomeTab(size: circle).frame(maxWidth: .infinity)
                         } else {
                             liquidTab(tag: tag)
                         }
@@ -356,7 +366,7 @@ struct ContentView: View {
                 .padding(.horizontal, inset)
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
@@ -371,12 +381,9 @@ struct ContentView: View {
             )
         }
         .environment(\.layoutDirection, .leftToRight)
-        .frame(height: 74)
-        .journeyLiquidGlass(in: Capsule())
-        .overlay(Capsule().stroke(JourneyTheme.ink.opacity(0.16), lineWidth: 1))
-        .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
+        .frame(height: circle)
         .padding(.horizontal, 14)
-        .padding(.bottom, 4)
+        .padding(.bottom, 2)
         .sensoryFeedback(.selection, trigger: selectedTab)
     }
 
@@ -412,21 +419,19 @@ struct ContentView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var liquidHomeTab: some View {
+    private func liquidHomeTab(size: CGFloat) -> some View {
         let selected = selectedTab == 0
         return Button { selectedTab = 0 } label: {
             VStack(spacing: 2) {
-                Image(systemName: "house.fill").font(.system(size: 22, weight: .bold))
+                Image(systemName: "house.fill").font(.system(size: 26, weight: .bold))
                 Text(appText(JL("الرئيسية", "Home"), "Home"))
-                    .font(.system(size: 10, weight: .black))
+                    .font(.system(size: 11, weight: .black))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(selected ? Color.white : Color.cyan)
-            .frame(width: 66, height: 66)
-            .background(selected ? Color.cyan.opacity(0.92) : Color.cyan.opacity(0.12), in: Circle())
-            .overlay(Circle().stroke(Color.white.opacity(selected ? 0.55 : 0.25), lineWidth: 1))
-            .shadow(color: .cyan.opacity(selected ? 0.45 : 0.0), radius: 10, y: 2)
+            .frame(width: size, height: size)
+            .journeyHomeBubble(selected: selected)
             .scaleEffect(selected ? 1.0 : 0.94)
             .contentShape(Circle())
             .animation(.spring(response: 0.34, dampingFraction: 0.62), value: selected)
