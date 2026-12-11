@@ -23,3 +23,37 @@ if #available(iOS 26.0, *) {
         }
     }
 }
+
+/// The moving "drop of water" under the selected tab. Native Liquid Glass on
+/// iOS 26 (interactive, so it reacts to touch); frosted material on iOS 18.
+/// When Home is selected the centre circle is the indicator, so the droplet
+/// fades out unless the user is dragging it.
+struct LiquidTabDroplet: View {
+    var highlighted: Bool
+
+    var body: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                Capsule()
+                    .fill(Color.clear)
+                    .glassEffect(.regular.tint(Color.cyan.opacity(0.18)).interactive(), in: Capsule())
+            } else {
+                Capsule()
+                    .fill(.ultraThinMaterial)
+                    .overlay(Capsule().fill(Color.cyan.opacity(0.14)))
+                    .overlay(
+                        Capsule().stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.55), Color.white.opacity(0.08)],
+                                startPoint: .top, endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                    )
+            }
+        }
+        .shadow(color: Color.cyan.opacity(0.22), radius: 10, y: 2)
+        .opacity(highlighted ? 1 : 0)
+        .animation(.easeInOut(duration: 0.2), value: highlighted)
+    }
+}

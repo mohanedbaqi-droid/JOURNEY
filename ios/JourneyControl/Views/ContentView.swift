@@ -28,6 +28,8 @@ struct ContentView: View {
     @State private var showingKeylessEntry = false
     @State private var faceIDError: String?
     @State private var selectedTab = 0
+    /// Finger x position while the tab-bar droplet is being dragged.
+    @State private var tabDragX: CGFloat?
     @AppStorage("journey.demo.enabled") private var demoEnabled = false
     @AppStorage("journey.demo.locked") private var demoLocked = true
     @AppStorage("journey.demo.engine") private var demoEngine = false
@@ -312,48 +314,99 @@ struct ContentView: View {
 
     // ترتيب الأزرار مقصود: الرئيسية هي أول صفحة عند الفتح، لكن موقعها وسط
     // الشريط حتى تبقى نقطة التركيز البصرية في واجهة Liquid Glass.
-    // الدائرة داخل الشريط وبمنتصفه بالضبط (أفقياً وعمودياً): خمس خانات
-    // متساوية العرض، والدائرة بالخانة الوسطى بدون إزاحة للأعلى.
+    // Tabs in on-screen order, left to right. The bar itself is laid out LTR
+    // so the liquid droplet can be positioned with plain x offsets; the order
+    // is mirrored here for Arabic so the visual layout stays as before
+    // (Map … Home … About in Arabic, About … Home … Map in English).
+    private var tabBarOrder: [Int] {
+        appLanguage == "en" ? [4, 3, 0, 1, 2] : [2, 1, 0, 3, 4]
+    }
+
+    // الدائرة بالنص، وقطرة زجاج سائل تتحرك بين الأزرار وتنسحب بالإصبع.
     private var liquidTabBar: some View {
-        HStack(spacing: 0) {
-            liquidTab(title: JL("معلومات", "About"), icon: "info.circle", tag: 4)
-            liquidTab(title: "OBD", icon: "stethoscope", tag: 3)
-            liquidHomeTab
-                .frame(maxWidth: .infinity)
-            liquidTab(title: JL("السيارة", "Vehicle"), icon: "car.fill", tag: 1)
-            liquidTab(title: JL("الخريطة", "Map"), icon: "map.fill", tag: 2)
+        GeometryReader { geo in
+            let inset: CGFloat = 6
+            let slot = (geo.size.width - inset * 2) / CGFloat(tabBarOrder.count)
+            let index = CGFloat(tabBarOrder.firstIndex(of: selectedTab) ?? 2)
+            let restingX = inset + slot * (index + 0.5)
+            let dropletX = min(max(tabDragX ?? restingX, inset + slot / 2), geo.size.width - inset - slot / 2)
+            let dragging = tabDragX != nil
+
+            ZStack(alignment: .leading) {
+                // The droplet: a glass lens under the selected tab. It slides
+                // with a springy (slightly overshooting) motion and stretches
+                // sideways while it is being dragged, like a drop of water.
+                LiquidTabDroplet(highlighted: selectedTab != 0 || dragging)
+                    .frame(width: slot - 4, height: 58)
+                    .scaleEffect(x: dragging ? 1.18 : 1.0, y: dragging ? 0.90 : 1.0)
+                    .position(x: dropletX, y: geo.size.height / 2)
+                    .animation(.spring(response: 0.38, dampingFraction: 0.62), value: selectedTab)
+                    .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.8), value: tabDragX)
+                    .allowsHitTesting(false)
+
+                HStack(spacing: 0) {
+                    ForEach(tabBarOrder, id: \.self) { tag in
+                        if tag == 0 {
+                            liquidHomeTab.frame(maxWidth: .infinity)
+                        } else {
+                            liquidTab(tag: tag)
+                        }
+                    }
+                }
+                .padding(.horizontal, inset)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .contentShape(Capsule())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        tabDragX = value.location.x
+                        let i = Int(((value.location.x - inset) / slot).rounded(.down))
+                        let tag = tabBarOrder[min(max(i, 0), tabBarOrder.count - 1)]
+                        if tag != selectedTab { selectedTab = tag }
+                    }
+                    .onEnded { _ in
+                        tabDragX = nil
+                    }
+            )
         }
-        .padding(.horizontal, 6)
-        .frame(height: 68)
+        .environment(\.layoutDirection, .leftToRight)
+        .frame(height: 74)
         .journeyLiquidGlass(in: Capsule())
         .overlay(Capsule().stroke(JourneyTheme.ink.opacity(0.16), lineWidth: 1))
         .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
         .padding(.horizontal, 14)
         .padding(.bottom, 4)
-        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: selectedTab)
+        .sensoryFeedback(.selection, trigger: selectedTab)
     }
 
-    private func liquidTab(title: String, icon: String, tag: Int) -> some View {
+    private func liquidTabInfo(_ tag: Int) -> (title: String, icon: String) {
+        switch tag {
+        case 1: return (JL("السيارة", "Vehicle"), "car.fill")
+        case 2: return (JL("الخريطة", "Map"), "map.fill")
+        case 3: return ("OBD", "stethoscope")
+        default: return (JL("معلومات", "About"), "info.circle")
+        }
+    }
+
+    private func liquidTab(tag: Int) -> some View {
         let selected = selectedTab == tag
+        let info = liquidTabInfo(tag)
         return Button { selectedTab = tag } label: {
             VStack(spacing: 4) {
-                Image(systemName: icon)
+                Image(systemName: info.icon)
                     .font(.system(size: 18, weight: .semibold))
                     .symbolVariant(selected ? .fill : .none)
-                Text(title)
+                    .scaleEffect(selected ? 1.12 : 1.0)
+                Text(info.title)
                     .font(.system(size: 10, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(selected ? Color.cyan : JourneyTheme.ink.opacity(0.62))
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background {
-                if selected {
-                    Capsule().fill(Color.cyan.opacity(0.14))
-                        .padding(.horizontal, 2)
-                }
-            }
+            .frame(maxWidth: .infinity, minHeight: 54)
             .contentShape(Rectangle())
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -363,18 +416,20 @@ struct ContentView: View {
         let selected = selectedTab == 0
         return Button { selectedTab = 0 } label: {
             VStack(spacing: 2) {
-                Image(systemName: "house.fill").font(.system(size: 19, weight: .bold))
+                Image(systemName: "house.fill").font(.system(size: 22, weight: .bold))
                 Text(appText(JL("الرئيسية", "Home"), "Home"))
-                    .font(.system(size: 9, weight: .black))
+                    .font(.system(size: 10, weight: .black))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(selected ? Color.white : Color.cyan)
-            .frame(width: 58, height: 58)
+            .frame(width: 66, height: 66)
             .background(selected ? Color.cyan.opacity(0.92) : Color.cyan.opacity(0.12), in: Circle())
             .overlay(Circle().stroke(Color.white.opacity(selected ? 0.55 : 0.25), lineWidth: 1))
             .shadow(color: .cyan.opacity(selected ? 0.45 : 0.0), radius: 10, y: 2)
+            .scaleEffect(selected ? 1.0 : 0.94)
             .contentShape(Circle())
+            .animation(.spring(response: 0.34, dampingFraction: 0.62), value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
