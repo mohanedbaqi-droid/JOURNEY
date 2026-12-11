@@ -586,18 +586,29 @@ struct ContentView: View {
     // gear icon is needed in the header.
     private func connectionSettingsBar(_ state: VehicleState) -> some View {
         Button { showingMQTTSettings = true } label: {
-            VStack(spacing: 4) {
-                HStack(spacing: 4) {
-                    cellularSignalBars(rssi: state.cellularSignalDBm, connected: state.cellularRegistered && state.cellularDataAttached)
-                    Text(state.cloudConnected ? (state.internetRoute == "CELLULAR" ? "4G" : "NET") : (state.cellularNetwork == JL("غير متاح", "Unavailable") ? "—" : state.cellularNetwork.uppercased()))
+            // iPhone Dual-SIM style: two stacked rows of four bars. Top row
+            // is the ESP's 4G link, bottom row is Bluetooth between the
+            // iPhone and the ESP. The network type sits to the right, like
+            // iOS shows it next to the bars.
+            HStack(alignment: .center, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
+                    dualSIMBarsRow(
+                        count: cellularBarCount(rssi: state.cellularSignalDBm,
+                                                connected: state.cellularRegistered && state.cellularDataAttached),
+                        tint: JourneyTheme.ink
+                    )
+                    dualSIMBarsRow(count: bluetoothBarCount(rssi: state.bluetoothRSSI), tint: .cyan)
                 }
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(state.cloudConnected ? .green : networkColor(for: state.cellularSignalDBm))
-                bluetoothDotIndicator(rssi: state.bluetoothRSSI)
+                Text(state.cloudConnected ? (state.internetRoute == "CELLULAR" ? "4G" : "NET")
+                     : (state.cellularNetwork == JL("غير متاح", "Unavailable") ? "—" : state.cellularNetwork.uppercased()))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(state.cloudConnected ? JourneyTheme.ink : JourneyTheme.ink.opacity(0.45))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
+            .environment(\.layoutDirection, .leftToRight)
             .frame(width: 58, height: 58)
-            .background(JourneyTheme.surface.opacity(0.66), in: Circle())
-            .overlay(Circle().stroke(JourneyTheme.ink.opacity(0.16), lineWidth: 1))
+            .journeyLiquidGlass(in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(JL("إعدادات اتصال ESP", "ESP connection settings"))
@@ -607,6 +618,29 @@ struct ContentView: View {
     // الهاتف وESP — مثل الترتيب المتفق عليه في مؤشر iPhone.
     // Render actual modem RSSI levels, not the fixed SF Symbol cellularbars.
     // -120 or lower is an unavailable/invalid reading from ESP.
+    private func cellularBarCount(rssi: Int, connected: Bool) -> Int {
+        !connected || rssi <= -120 ? 0 : rssi >= -75 ? 4 : rssi >= -90 ? 3 : rssi >= -105 ? 2 : 1
+    }
+
+    private func bluetoothBarCount(rssi: Int) -> Int {
+        // RSSI 0 and -127 mean unavailable; neither should display full strength.
+        let valid = rssi < 0 && rssi > -120
+        return !valid ? 0 : rssi >= -60 ? 4 : rssi >= -75 ? 3 : rssi >= -90 ? 2 : 1
+    }
+
+    /// One row of the Dual-SIM indicator: four small rising bars.
+    private func dualSIMBarsRow(count: Int, tint: Color) -> some View {
+        HStack(alignment: .bottom, spacing: 1.5) {
+            ForEach(0..<4, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(index < count ? tint : JourneyTheme.ink.opacity(0.22))
+                    .frame(width: 4, height: CGFloat(5 + index * 2))
+            }
+        }
+        .frame(height: 11, alignment: .bottom)
+        .animation(.easeInOut(duration: 0.3), value: count)
+    }
+
     private func cellularSignalBars(rssi: Int, connected: Bool) -> some View {
         let count = !connected || rssi <= -120 ? 0 :
             rssi >= -75 ? 4 : rssi >= -90 ? 3 : rssi >= -105 ? 2 : 1
