@@ -1120,9 +1120,12 @@ final class MQTTService: ObservableObject {
 
     private func receive(_ state: VehicleState, from deviceID: String, transport: VehicleTransport) {
         if transport == .ble {
+            // 2.4.86: also accept the ESP health packet (chip temperature,
+            // battery, firmware) and the cellular state over BLE, so the ESP
+            // status screen works without Internet. Dashboard/OBD/body/GPS
+            // streams stay cloud-only.
             let localControlPacket = state.ownerStatePacket || state.coreStatePacket || state.vehicleEventPacket
-            // No dashboard/OBD/body/GPS/health stream from BLE. Preserve the
-            // owner's local events and command feedback, even without Internet.
+                || state.espHealthPacket || state.cellularStatePacket
             guard localControlPacket else { return }
         }
         defer { syncSelectedWidget() }
