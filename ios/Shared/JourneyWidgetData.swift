@@ -44,9 +44,9 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     }
     // 2.4.87: WidgetKit refreshes only every few minutes, so second-level
     // freshness windows blanked the widget even while the iPhone was linked.
-    // Keep the last known values (shown with "Last reading") for 15 minutes;
+    // Keep the last known values (shown with "Last reading") for 5 minutes;
     // only fast-moving engine values (RPM/speed/coolant) expire after 60 s.
-    static let staleAfter: Double = 900
+    static let staleAfter: Double = 300
     static let liveEngineFor: Double = 60
     func expired(at now: Date) -> Self {
         if demoMode { return self }
