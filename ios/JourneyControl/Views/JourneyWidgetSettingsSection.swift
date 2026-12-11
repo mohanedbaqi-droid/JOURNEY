@@ -9,7 +9,7 @@ struct JourneyWidgetSettingsSection: View {
     @State private var signingMessage = ""
     @State private var widgetSigningDetail = ""
     @State private var refreshed = false
-    @AppStorage("journey.liveActivity.enabled") private var liveActivityEnabled = false
+    @AppStorage("journey.liveActivity.enabled") private var liveActivityEnabled = true
     @AppStorage("journey.liveActivity.layout") private var liveActivityLayout = "detailed"
 
     var body: some View {

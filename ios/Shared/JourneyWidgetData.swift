@@ -42,19 +42,28 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
         guard let date else { return false }
         return now.timeIntervalSince(date) >= 0 && now.timeIntervalSince(date) <= seconds
     }
+    // 2.4.87: WidgetKit refreshes only every few minutes, so second-level
+    // freshness windows blanked the widget even while the iPhone was linked.
+    // Keep the last known values (shown with "Last reading") for 15 minutes;
+    // only fast-moving engine values (RPM/speed/coolant) expire after 60 s.
+    static let staleAfter: Double = 900
+    static let liveEngineFor: Double = 60
     func expired(at now: Date) -> Self {
         if demoMode { return self }
         var s = self
-        s.online = online && fresh(stateAt, at: now, seconds: 12)
-        if !s.online || !fresh(obdAt, at: now, seconds: 5) {
+        let keep = Self.staleAfter
+        s.online = online && fresh(stateAt, at: now, seconds: keep)
+        if !s.online || !fresh(obdAt, at: now, seconds: keep) {
             s.rpm = nil; s.speed = nil; s.coolant = nil; s.fuel = nil; s.battery = nil; s.obdConnected = false
+        } else if !fresh(obdAt, at: now, seconds: Self.liveEngineFor) {
+            s.rpm = nil; s.speed = nil; s.coolant = nil
         }
-        if !s.online || !fresh(bodyAt, at: now, seconds: 5) {
+        if !s.online || !fresh(bodyAt, at: now, seconds: keep) {
             s.locked = nil; s.doorKnownMask = 0; s.doorOpenMask = 0
             s.lowBeam = nil; s.parking = nil; s.leftTurn = nil; s.rightTurn = nil
         }
-        if !s.online || !fresh(healthAt, at: now, seconds: 10) { s.espTemperature = nil; s.espBattery = nil }
-        if !s.online || !fresh(gpsAt, at: now, seconds: 12) { s.latitude = nil; s.longitude = nil }
+        if !s.online || !fresh(healthAt, at: now, seconds: keep) { s.espTemperature = nil; s.espBattery = nil }
+        if !s.online || !fresh(gpsAt, at: now, seconds: keep) { s.latitude = nil; s.longitude = nil }
         if !s.online { s.remotePowered = nil }
         return s
     }

@@ -39,9 +39,12 @@ private struct JourneyWidgetProvider: TimelineProvider {
         let snapshot = stored ?? JourneyWidgetSnapshot()
         let deadlines = snapshot.demoMode
             ? [(Date?, Double)]()
-            : [(snapshot.obdAt, 5.1), (snapshot.bodyAt, 5.1),
-               (snapshot.healthAt, 10.1), (snapshot.gpsAt, 12.1),
-               (snapshot.stateAt, 12.1)]
+            : [(snapshot.obdAt, JourneyWidgetSnapshot.liveEngineFor + 0.1),
+               (snapshot.obdAt, JourneyWidgetSnapshot.staleAfter + 0.1),
+               (snapshot.bodyAt, JourneyWidgetSnapshot.staleAfter + 0.1),
+               (snapshot.healthAt, JourneyWidgetSnapshot.staleAfter + 0.1),
+               (snapshot.gpsAt, JourneyWidgetSnapshot.staleAfter + 0.1),
+               (snapshot.stateAt, JourneyWidgetSnapshot.staleAfter + 0.1)]
         let candidates = [now] + deadlines.compactMap { date, lifetime -> Date? in
             guard let date, date <= now else { return nil }
             let expiry = date.addingTimeInterval(lifetime)

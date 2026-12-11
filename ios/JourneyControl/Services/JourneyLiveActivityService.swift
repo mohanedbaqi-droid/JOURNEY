@@ -31,7 +31,9 @@ final class JourneyLiveActivityService {
 
     private func apply(_ snapshot: JourneyWidgetSnapshot) async {
         let existing = Activity<JourneyActivityAttributes>.activities
-        guard defaults.bool(forKey: "journey.liveActivity.enabled") else {
+        // 2.4.87: on by default, so the Lock Screen / Dynamic Island card shows
+        // live Bluetooth data without hunting for a setting first.
+        guard (defaults.object(forKey: "journey.liveActivity.enabled") as? Bool) ?? true else {
             for activity in existing {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
@@ -88,7 +90,7 @@ final class JourneyLiveActivityService {
 
         let content = ActivityContent(
             state: state,
-            staleDate: value.demoMode ? nil : (value.stateAt?.addingTimeInterval(12))
+            staleDate: value.demoMode ? nil : (value.stateAt?.addingTimeInterval(JourneyWidgetSnapshot.staleAfter))
         )
         if let activity = Activity<JourneyActivityAttributes>.activities.first(
             where: { $0.attributes.vehicleID == value.deviceID }
