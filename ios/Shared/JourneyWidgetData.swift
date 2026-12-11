@@ -91,8 +91,56 @@ private struct JourneyWidgetPendingDemoLock: Codable {
 /// access group. Both routes keep the data on-device and require entitlements.
 enum JourneyWidgetStore {
     static let declaredGroup = "group.com.abuseif.journey"
+
+    /// App Groups this binary was actually signed with. Sideloading tools may
+    /// rename the group (SideStore/AltStore append the team ID, e.g.
+    /// "group.com.abuseif.journey.ABCDE12345") and list the result in
+    /// Info.plist "ALTAppGroups"; otherwise the embedded provisioning profile
+    /// says which groups this bundle may use. Works the same in the app and
+    /// in the widget extension, each reading its own bundle.
+    static let signedGroups: [String] = {
+        var groups: [String] = []
+        if let alt = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            groups += alt
+        }
+        if let profile = embeddedProfileEntitlements(),
+           let fromProfile = profile["com.apple.security.application-groups"] as? [String] {
+            groups += fromProfile
+        }
+        var seen = Set<String>()
+        return groups.filter { !$0.contains("*") && seen.insert($0).inserted }
+    }()
+
+    /// The group actually used: the declared name first, then any signed
+    /// group derived from it, then any other signed group, keeping the first
+    /// one whose container iOS really grants.
+    static let resolvedGroup: String? = {
+        let derived = signedGroups.filter { $0 != declaredGroup && $0.hasPrefix(declaredGroup) }
+        let others = signedGroups.filter { !$0.hasPrefix(declaredGroup) }
+        for group in [declaredGroup] + derived + others
+        where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
+            return group
+        }
+        return nil
+    }()
+
     static var groupURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: declaredGroup)
+        guard let resolvedGroup else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: resolvedGroup)
+    }
+
+    /// Entitlements from this bundle's embedded.mobileprovision, if any.
+    static func embeddedProfileEntitlements(bundle: Bundle = .main) -> [String: Any]? {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8)),
+              start.lowerBound < end.upperBound,
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: data.subdata(in: start.lowerBound..<end.upperBound), format: nil
+              ) as? [String: Any]
+        else { return nil }
+        return plist["Entitlements"] as? [String: Any]
     }
     static var available: Bool { groupURL != nil || read() != nil }
     static var keychainSnapshotPresent: Bool {

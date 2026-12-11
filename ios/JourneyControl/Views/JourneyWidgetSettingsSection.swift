@@ -7,6 +7,7 @@ struct JourneyWidgetSettingsSection: View {
     @State private var extensionPresent = false
     @State private var identityMatches = false
     @State private var signingMessage = ""
+    @State private var widgetSigningDetail = ""
     @State private var refreshed = false
     @AppStorage("journey.liveActivity.enabled") private var liveActivityEnabled = false
     @AppStorage("journey.liveActivity.layout") private var liveActivityLayout = "detailed"
@@ -68,6 +69,12 @@ struct JourneyWidgetSettingsSection: View {
                         .foregroundStyle(.orange)
                 }
             }
+            // What the signing tool actually produced, to tell a missing App
+            // Group registration apart from a renamed group or wrong profile.
+            Text(appGroupSigningDetail)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
             if JourneyWidgetStore.extensionAcknowledgedLatestSnapshot {
                 Label(JL("الويدجت قرأ آخر بيانات فعلاً — المشاركة مؤكدة", "Widget read latest snapshot — sharing confirmed"),
                       systemImage: "checkmark.seal.fill")
@@ -138,9 +145,24 @@ struct JourneyWidgetSettingsSection: View {
         }
     }
 
+    private var appGroupSigningDetail: String {
+        let appProfile = JourneyWidgetStore.embeddedProfileEntitlements()
+        let appID = (appProfile?["application-identifier"] as? String) ?? "no profile"
+        let groups = JourneyWidgetStore.signedGroups
+        var lines = [
+            "App bundle: \(Bundle.main.bundleIdentifier ?? "?")",
+            "App profile: \(appID)",
+            "App groups: \(groups.isEmpty ? "none" : groups.joined(separator: ", "))",
+            "Using group: \(JourneyWidgetStore.resolvedGroup ?? "none")"
+        ]
+        if !widgetSigningDetail.isEmpty { lines.append(widgetSigningDetail) }
+        return lines.joined(separator: "\n")
+    }
+
     private func checkExtension() {
         identityMatches = false
         signingMessage = ""
+        widgetSigningDetail = ""
         guard let plugins = Bundle.main.builtInPlugInsURL,
               let urls = try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil) else {
             extensionPresent = false
@@ -167,6 +189,8 @@ struct JourneyWidgetSettingsSection: View {
                let entitlements = dictionary["Entitlements"] as? [String: Any],
                let allowedID = entitlements["application-identifier"] as? String,
                let child = bundle.bundleIdentifier {
+                let widgetGroups = (entitlements["com.apple.security.application-groups"] as? [String]) ?? []
+                widgetSigningDetail = "Widget profile: \(allowedID)\nWidget groups: \(widgetGroups.isEmpty ? "none" : widgetGroups.joined(separator: ", "))"
                 let provisionedID = allowedID.split(separator: ".").dropFirst().joined(separator: ".")
                 let matches = provisionedID == child || (provisionedID.hasSuffix(".*") && child.hasPrefix(String(provisionedID.dropLast()))) || provisionedID == "*"
                 signingMessage = matches
