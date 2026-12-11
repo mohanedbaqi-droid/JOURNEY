@@ -862,24 +862,21 @@ final class MQTTService: ObservableObject {
             return true
         }
 
-        // Prefer the selected transport when it is actually available.
-        // Cellular uses authenticated MQTT; BLE remains local. Wi-Fi is unsupported.
-        for route in connectionPriorityOrder {
-            if route == "BLE" {
-                if bluetooth.isConnected(to: deviceID), bluetooth.send(command, to: deviceID) {
-                    lastCommand = command.action
-                    lastCommandAt = Date()
-                    record(command.action)
-                    lastError = nil
-                    return true
-                }
-            } else if cloudRouteMatches(route, deviceID: deviceID) {
-                if publishCloud(command, to: deviceID) { return true }
-            }
+        // PARALLEL (2.4.85): send over every path that is up at the same time.
+        // BLE goes straight to the ESP; the broker reaches it over its 4G.
+        // The ESP runs each command id once (v12.89+), so whichever copy
+        // arrives first wins and the other is ignored. This way a SIM without
+        // Internet, or a dropped BLE link, never swallows a command.
+        var sentBLE = false
+        if bluetooth.isConnected(to: deviceID), bluetooth.send(command, to: deviceID) {
+            sentBLE = true
+            lastCommand = command.action
+            lastCommandAt = Date()
+            record(command.action)
+            lastError = nil
         }
-        // Some older ESP firmware omits internetRoute. Permit its fresh MQTT
-        // telemetry as fallback, without accepting a stale cached online flag.
-        if publishCloud(command, to: deviceID) { return true }
+        let sentCloud = publishCloud(command, to: deviceID)
+        if sentBLE || sentCloud { return true }
         lastError = JL("لا يوجد اتصال مؤكد بالسيارة عبر الإنترنت أو البلوتوث", "No confirmed vehicle connection over Internet or Bluetooth")
         return false
     }
