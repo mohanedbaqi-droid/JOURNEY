@@ -1,5 +1,6 @@
 import CarPlay
 import Combine
+import SwiftUI
 import UIKit
 
 /// CarPlay "Driving Task" screen, one page:
@@ -86,6 +87,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let dashboard else { return }
         guard let deviceID else { dashboard.model = nil; return }
         let s = MQTTService.shared.state(for: deviceID)
+        dashboard.carModel.state = s
         dashboard.model = CarDashboardModel(
             car: CarDrawingState(doorsKnown: s.doorsValid,
                                  doorMask: s.doorsValid ? s.doorOpenMask : 0,
@@ -331,12 +333,52 @@ final class CarDashboardViewController: UIViewController {
     var model: CarDashboardModel? {
         didSet { if model != oldValue { dashView.model = model } }
     }
+    /// The same car model the iPhone app shows (doors, lights, signals).
+    let carModel = CarPlayCarModel()
     private let dashView = CarDashboardView()
+    private lazy var carHost = UIHostingController(rootView: CarPlayCarView(model: carModel))
+
     override func loadView() { view = dashView }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        carHost.view.backgroundColor = .clear
+        addChild(carHost)
+        view.addSubview(carHost.view)
+        carHost.didMove(toParent: self)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        carHost.view.frame = dashView.carFrame
+    }
+}
+
+@MainActor
+final class CarPlayCarModel: ObservableObject {
+    @Published var state: VehicleState?
+}
+
+private struct CarPlayCarView: View {
+    @ObservedObject var model: CarPlayCarModel
+    var body: some View {
+        if let state = model.state {
+            JourneySelectedCarView(state: state)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            Color.clear
+        }
+    }
 }
 
 final class CarDashboardView: UIView {
     var model: CarDashboardModel? { didSet { setNeedsDisplay() } }
+
+    /// Left side: the iPhone app's car model is placed here.
+    var carFrame: CGRect {
+        let area = bounds.inset(by: safeAreaInsets).insetBy(dx: 12, dy: 10)
+        return CGRect(x: area.minX, y: area.minY, width: area.width * 0.55, height: area.height)
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -358,10 +400,8 @@ final class CarDashboardView: UIView {
             return
         }
 
-        // Car on the left half.
-        let carSide = min(area.width * 0.46, area.height)
-        let carRect = CGRect(x: area.minX, y: area.midY - carSide / 2, width: carSide * 0.9, height: carSide)
-        CarDrawing.render(m.car, size: carRect.size).draw(in: carRect)
+        // Car on the left: the iPhone app's model sits on top of this view.
+        let carRect = carFrame
 
         // Readings on the right.
         let panel = CGRect(x: carRect.maxX + 14, y: area.minY, width: area.maxX - carRect.maxX - 14, height: area.height)
