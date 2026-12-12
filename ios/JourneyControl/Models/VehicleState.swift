@@ -13,6 +13,9 @@ struct VehicleState: Codable {
     var espTempWarningC: Int? = nil
     /// v12.92: how strongly the ESP hears this iPhone (dBm), from the health packet.
     var espSeenRssi: Int? = nil
+    // 2.4.91: P/R/N/D from the ESP CAN decoder ("gs"/"gsv").
+    var gearSelector = ""
+    var gearSelectorValid = false
     var espThermalLevel = -1
     var espResetReason = 0
     var bodyStatePacket = false
@@ -176,6 +179,8 @@ struct VehicleState: Codable {
         case obdScanProgress = "pg"
         case obdScanComplete = "sc"
         case obdCurrentPid = "cp"
+        case gearSelector = "gs"
+        case gearSelectorValid = "gsv"
         case obdAdapterName = "an"
         case rpm = "r"
         case speed = "v"
@@ -188,7 +193,7 @@ struct VehicleState: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, espBatteryVoltage, espBatteryPercent, espBatteryValid, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi
+        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, espBatteryVoltage, espBatteryPercent, espBatteryValid, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
         case doorOpenMask, doorKnownMask, parkingLightsOn, parkingLightsValid
         case bodyStatePacket, rpmValid, coolantValid, speedValid, doorsValid, lightsValid, turnsValid, readDiagnostics
         case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
@@ -305,6 +310,8 @@ struct VehicleState: Codable {
         obdSupportedPids = try box.decodeIfPresent(Int.self, forKey: .obdSupportedPids) ?? (try compact.decodeIfPresent(Int.self, forKey: .obdSupportedPids) ?? 0)
         obdStandardScanComplete = try box.decodeIfPresent(Bool.self, forKey: .obdStandardScanComplete) ?? ((try compact.decodeIfPresent(Int.self, forKey: .obdScanComplete) ?? 0) == 1)
         obdCurrentPid = try box.decodeIfPresent(String.self, forKey: .obdCurrentPid) ?? (try compact.decodeIfPresent(String.self, forKey: .obdCurrentPid) ?? "")
+        gearSelector = try box.decodeIfPresent(String.self, forKey: .gearSelector) ?? (try compact.decodeIfPresent(String.self, forKey: .gearSelector) ?? "")
+        gearSelectorValid = try box.decodeIfPresent(Bool.self, forKey: .gearSelectorValid) ?? ((try compact.decodeIfPresent(Int.self, forKey: .gearSelectorValid) ?? 0) == 1)
         obdLastReply = try box.decodeIfPresent(String.self, forKey: .obdLastReply) ?? ""
         obdAdapterName = try box.decodeIfPresent(String.self, forKey: .obdAdapterName) ?? (try compact.decodeIfPresent(String.self, forKey: .obdAdapterName) ?? "")
         obdDiscoveredAdapters = try box.decodeIfPresent(String.self, forKey: .obdDiscoveredAdapters) ?? ""

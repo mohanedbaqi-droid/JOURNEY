@@ -1869,6 +1869,7 @@ private struct OBDStatusView: View {
                         obdRow(JL("الإشارات", "Turn signals"), vehicle.turnsValid ? "L:\(vehicle.leftSignalOn ? 1 : 0) R:\(vehicle.rightSignalOn ? 1 : 0)" : "—")
                         Text(vehicle.readDiagnostics).font(.caption.monospaced()).textSelection(.enabled)
                         obdRow("RPM", vehicle.rpmValid ? "\(vehicle.rpm)" : "—")
+                        obdRow(JL("القير", "Gear"), vehicle.gearSelectorValid ? vehicle.gearSelector : "—")
                         obdRow(JL("السرعة", "Speed"), !vehicle.speedValid ? "—" : UserDefaults.standard.string(forKey: "journey.settings.speedUnit") == "mph" ? "\(Int((Double(vehicle.speedKph) * 0.621371).rounded())) mph" : "\(vehicle.speedKph) km/h")
                         obdRow(JL("فولت البطارية", "Battery voltage"), vehicle.batteryVoltage > 0 ? String(format: "%.2f V", vehicle.batteryVoltage) : "—")
                         obdRow(JL("حالة السويتش / ACC", "Ignition / ACC status"), ignitionStateArabic(vehicle.ignitionState))

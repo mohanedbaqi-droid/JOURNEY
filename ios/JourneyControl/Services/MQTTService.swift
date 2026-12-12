@@ -498,18 +498,14 @@ final class MQTTService: ObservableObject {
                     state.espThermalLevel = -1
                     self.vehicles[deviceID] = state
                 }
-                for (deviceID, seenAt) in self.lastObdAt where now.timeIntervalSince(seenAt) > 12 {
-                    guard var state = self.vehicles[deviceID] else { continue }
-                    state.rpmValid = false; state.speedValid = false; state.coolantValid = false
-                    state.simulatedEngineRunning = false
-                    self.vehicles[deviceID] = state
-                }
+                // 2.4.91: when the link drops, OBD/body readings stay on their
+                // last known values. Only blinking turn signals are cleared.
                 for (deviceID, seenAt) in self.lastBodyAt where now.timeIntervalSince(seenAt) > 12 {
                     guard var state = self.vehicles[deviceID] else { continue }
-                    state.doorsValid = false; state.lightsValid = false; state.turnsValid = false
-                    state.leftSignalOn = false; state.rightSignalOn = false; state.headlightsOn = false
-                    state.canLockValid = false
-                    self.vehicles[deviceID] = state
+                    if state.turnsValid || state.leftSignalOn || state.rightSignalOn {
+                        state.turnsValid = false; state.leftSignalOn = false; state.rightSignalOn = false
+                        self.vehicles[deviceID] = state
+                    }
                 }
                 for (deviceID, feedbackAt) in self.lastFeedbackAt where now.timeIntervalSince(feedbackAt) > 1.5 {
                     guard var state = self.vehicles[deviceID] else { continue }
@@ -1241,14 +1237,24 @@ final class MQTTService: ObservableObject {
             // erase OBD telemetry, and an OBD packet must never erase keyless state.
             if state.bodyStatePacket {
                 lastBodyAt[deviceID] = Date()
-                merged.doorOpenMask = state.doorOpenMask; merged.doorKnownMask = state.doorKnownMask
-                merged.parkingLightsOn = state.parkingLightsOn; merged.parkingLightsValid = state.parkingLightsValid
-                merged.doorsValid = state.doorsValid; merged.lightsValid = state.lightsValid; merged.turnsValid = state.turnsValid
-                merged.simulatedDoorsOpen = state.doorsValid && state.simulatedDoorsOpen
-                if state.doorsValid { merged.simulatedLocked = state.simulatedLocked }
-                merged.canLockValid = state.canLockValid
-                merged.canLocked = state.canLockValid && state.canLocked
-                merged.headlightsOn = state.lightsValid && state.headlightsOn
+                // 2.4.91: keep the last known reading. A stale (invalid) field in
+                // this packet never wipes a value the car reported earlier.
+                if state.doorsValid {
+                    merged.doorOpenMask = state.doorOpenMask; merged.doorKnownMask = state.doorKnownMask
+                    merged.doorsValid = true
+                    merged.simulatedDoorsOpen = state.simulatedDoorsOpen
+                    merged.simulatedLocked = state.simulatedLocked
+                }
+                if state.canLockValid {
+                    merged.canLockValid = true
+                    merged.canLocked = state.canLocked
+                }
+                if state.lightsValid {
+                    merged.lightsValid = true
+                    merged.headlightsOn = state.headlightsOn
+                    merged.parkingLightsOn = state.parkingLightsOn; merged.parkingLightsValid = state.parkingLightsValid
+                }
+                merged.turnsValid = state.turnsValid
                 merged.leftSignalOn = state.turnsValid && state.leftSignalOn
                 merged.rightSignalOn = state.turnsValid && state.rightSignalOn
                 merged.readDiagnostics = state.readDiagnostics
@@ -1318,7 +1324,6 @@ final class MQTTService: ObservableObject {
                 }
             } else if state.obdTelemetryPacket {
                 lastObdAt[deviceID] = Date()
-                merged.rpmValid = state.rpmValid; merged.coolantValid = state.coolantValid; merged.speedValid = state.speedValid
                 merged.obdConnected = state.obdConnected
                 merged.obdStatus = state.obdStatus
                 merged.obdResponseRate = state.obdResponseRate
@@ -1330,15 +1335,19 @@ final class MQTTService: ObservableObject {
                 merged.obdCurrentPid = state.obdCurrentPid
                 if !state.obdAdapterName.isEmpty { merged.obdAdapterName = state.obdAdapterName }
                 // Zero is a real live value for RPM/speed; never discard it.
-                merged.rpm = state.rpm
-                merged.speedKph = state.speedKph
-                merged.coolantC = state.coolantC
+                // 2.4.91: only a valid reading replaces the last known one.
+                if state.rpmValid { merged.rpm = state.rpm; merged.rpmValid = true }
+                if state.speedValid { merged.speedKph = state.speedKph; merged.speedValid = true }
+                if state.coolantValid { merged.coolantC = state.coolantC; merged.coolantValid = true }
                 merged.fuelLevelPercent = state.fuelLevelPercent
                 merged.fuelLevelValid = state.fuelLevelValid
                 if state.batteryVoltage > 0 { merged.batteryVoltage = state.batteryVoltage }
                 merged.canAwake = state.canAwake
                 merged.ignitionState = state.ignitionState
-                merged.simulatedEngineRunning = state.rpmValid && state.rpm > 0
+                if state.rpmValid { merged.simulatedEngineRunning = state.rpm > 0 }
+                if state.gearSelectorValid && !state.gearSelector.isEmpty {
+                    merged.gearSelector = state.gearSelector; merged.gearSelectorValid = true
+                }
             } else {
                 // Discovery-only partial packets.
                 if state.obdDiscoveryKind == "BLE" {
