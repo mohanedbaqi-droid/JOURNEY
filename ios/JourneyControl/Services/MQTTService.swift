@@ -1244,6 +1244,10 @@ final class MQTTService: ObservableObject {
                     merged.doorsValid = true
                     merged.simulatedDoorsOpen = state.simulatedDoorsOpen
                     merged.simulatedLocked = state.simulatedLocked
+                    // 2.4.92: the compact BLE body packet carries the CAN lock
+                    // bit as "lk" with doors validity "dv" (both from 0x334).
+                    merged.canLockValid = true
+                    merged.canLocked = state.simulatedLocked
                 }
                 if state.canLockValid {
                     merged.canLockValid = true
