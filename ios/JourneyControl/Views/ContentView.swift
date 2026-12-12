@@ -596,7 +596,7 @@ struct ContentView: View {
             // ESP), the four dots under it are the ESP mobile-network
             // strength, and the centre shows the network type (4G / 3G).
             JourneyDuoGauge(
-                bluetoothLevel: bluetoothBarCount(rssi: state.bluetoothRSSI),
+                bluetoothLevel: bluetoothBarCount(rssi: weakerLinkRSSI(state)),
                 cellularBars: cellularBarCount(rssi: state.cellularSignalDBm,
                                                connected: state.cellularRegistered && state.cellularDataAttached),
                 networkType: networkTypeLabel(state),
@@ -622,6 +622,16 @@ struct ContentView: View {
 
     private func cellularBarCount(rssi: Int, connected: Bool) -> Int {
         !connected || rssi <= -120 ? 0 : rssi >= -75 ? 4 : rssi >= -90 ? 3 : rssi >= -105 ? 2 : 1
+    }
+
+    // 2.4.88: the link is only as good as its weaker direction. The ESP sends
+    // at +20 dBm, so the iPhone's own reading stays strong even when the ESP
+    // barely hears the phone. Show the weaker of the two readings.
+    private func weakerLinkRSSI(_ state: VehicleState) -> Int {
+        let phone = state.bluetoothRSSI
+        guard phone < 0, phone > -120 else { return phone }
+        guard let esp = state.espSeenRSSI else { return phone }
+        return min(phone, esp)
     }
 
     private func bluetoothBarCount(rssi: Int) -> Int {
