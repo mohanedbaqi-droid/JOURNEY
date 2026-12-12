@@ -2,38 +2,28 @@ import CarPlay
 import Combine
 import UIKit
 
-/// CarPlay "Driving Task" screen: lock / unlock and live vehicle data.
+/// CarPlay "Driving Task" screen, one page:
+///   1. a live drawing of the car (doors, hood, trunk, headlights, lock),
+///   2. Lock / Unlock,
+///   3. live vehicle data.
 ///
-/// The scene only appears in the car once the app is signed with the
-/// `com.apple.developer.carplay-driving-task` entitlement that Apple grants on
-/// request. Without it this class is never instantiated and changes nothing.
+/// CarPlay allows only Apple's templates for this category, so the car
+/// drawing is a rendered image inside a list row; CarPlay decides its size.
+/// The scene appears in the car only once the app is signed with the
+/// `com.apple.developer.carplay-driving-task` entitlement Apple grants on request.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interfaceController: CPInterfaceController?
     private var cancellables = Set<AnyCancellable>()
     private var lastSignature = ""
-
-    private lazy var controlTemplate: CPInformationTemplate = {
-        let template = CPInformationTemplate(title: "JOURNEY", layout: .leading, items: [], actions: [])
-        template.tabTitle = "التحكم"
-        template.tabImage = UIImage(systemName: "lock.fill")
-        return template
-    }()
-
-    private lazy var dataTemplate: CPListTemplate = {
-        let template = CPListTemplate(title: "بيانات السيارة", sections: [])
-        template.tabTitle = "السيارة"
-        template.tabImage = UIImage(systemName: "car.fill")
-        return template
-    }()
+    private let rootTemplate = CPListTemplate(title: "JOURNEY", sections: [])
 
     // MARK: - Scene
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
         self.interfaceController = interfaceController
-        let tabs = CPTabBarTemplate(templates: [controlTemplate, dataTemplate])
-        interfaceController.setRootTemplate(tabs, animated: false, completion: nil)
+        interfaceController.setRootTemplate(rootTemplate, animated: false, completion: nil)
         refresh(force: true)
         MQTTService.shared.$vehicles
             .receive(on: RunLoop.main)
@@ -57,56 +47,70 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func refresh(force: Bool) {
         guard let deviceID else {
-            controlTemplate.items = [CPInformationItem(title: "لا توجد سيارة", detail: "أضف السيارة من تطبيق الآيفون")]
-            controlTemplate.actions = []
-            dataTemplate.updateSections([])
+            rootTemplate.updateSections([CPListSection(items: [
+                CPListItem(text: "لا توجد سيارة", detailText: "أضف السيارة من تطبيق الآيفون")
+            ])])
             return
         }
         let s = MQTTService.shared.state(for: deviceID)
         let link = MQTTService.shared.bluetoothStatus
 
-        let lockText = s.doorsValid ? (s.simulatedLocked ? "🔒 مقفلة" : "🔓 مفتوحة") : "—"
-        let doorsText = s.doorsValid ? (s.simulatedDoorsOpen ? "باب مفتوح" : "مسدودة") : "—"
-        let engineText = s.rpmValid ? (s.rpm > 0 ? "شغال" : "طافي") : "—"
+        let car = CarDrawingState(
+            doorsKnown: s.doorsValid,
+            doorMask: s.doorsValid ? s.doorOpenMask : 0,
+            headlights: s.lightsValid && s.headlightsOn,
+            locked: s.doorsValid ? s.simulatedLocked : nil,
+            engineRunning: s.rpmValid && s.rpm > 0)
+
+        let lockText = car.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "حالة القفل غير معروفة"
+        let doorsText = !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? "الأبواب مسدودة" : "باب مفتوح")
+        let lightsText = !s.lightsValid ? "—" : (s.headlightsOn ? "الأضوية شغالة" : "الأضوية طافية")
         let rpmText = s.rpmValid ? "\(s.rpm)" : "—"
         let speedText = s.speedValid ? "\(s.speedKph) كم/س" : "—"
         let coolantText = s.coolantValid ? "\(s.coolantC)°C" : "—"
         let batteryText = s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—"
         let gearText = s.gearSelectorValid ? s.gearSelector : "—"
-        let lightsText = s.lightsValid ? (s.headlightsOn ? "شغالة" : "طافية") : "—"
+        let engineText = !s.rpmValid ? "—" : (s.rpm > 0 ? "المحرك شغال" : "المحرك طافي")
 
-        // Rebuild only when something visible changed: CarPlay rate-limits updates.
-        let signature = [lockText, doorsText, engineText, rpmText, speedText, coolantText,
-                         batteryText, gearText, lightsText, link].joined(separator: "|")
+        // CarPlay rate-limits template updates: rebuild only on a visible change.
+        let signature = [car.signature, lockText, doorsText, lightsText, rpmText, speedText,
+                         coolantText, batteryText, gearText, engineText, link].joined(separator: "|")
         guard force || signature != lastSignature else { return }
         lastSignature = signature
 
-        controlTemplate.items = [
-            CPInformationItem(title: "حالة القفل", detail: lockText),
-            CPInformationItem(title: "الأبواب", detail: doorsText),
-            CPInformationItem(title: "المحرك", detail: engineText),
-            CPInformationItem(title: "الاتصال", detail: link)
-        ]
-        controlTemplate.actions = [
-            CPTextButton(title: "قفل", textStyle: .confirm) { [weak self] _ in self?.send(.lock) },
-            CPTextButton(title: "فتح", textStyle: .normal) { [weak self] _ in self?.confirmUnlock() }
-        ]
+        // 1) Live car drawing.
+        let size = CPListItem.maximumImageSize
+        let carItem = CPListItem(text: lockText,
+                                 detailText: "\(doorsText) • \(lightsText) • \(engineText)",
+                                 image: CarDrawing.render(car, size: size))
+        carItem.handler = { _, done in done() }
 
+        // 2) Controls.
+        let lockItem = CPListItem(text: "قفل الأبواب", detailText: nil,
+                                  image: UIImage(systemName: "lock.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal))
+        lockItem.handler = { [weak self] _, done in self?.send(.lock); done() }
+        let unlockItem = CPListItem(text: "فتح الأبواب", detailText: "يطلب تأكيد",
+                                    image: UIImage(systemName: "lock.open.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal))
+        unlockItem.handler = { [weak self] _, done in self?.confirmUnlock(); done() }
+
+        // 3) Data.
         func row(_ title: String, _ detail: String, _ symbol: String) -> CPListItem {
             let item = CPListItem(text: title, detailText: detail, image: UIImage(systemName: symbol))
             item.handler = { _, done in done() }
             return item
         }
-        dataTemplate.updateSections([
+
+        rootTemplate.updateSections([
+            CPListSection(items: [carItem]),
+            CPListSection(items: [lockItem, unlockItem], header: "التحكم", sectionIndexTitle: nil),
             CPListSection(items: [
                 row("الدورات RPM", rpmText, "gauge.with.dots.needle.33percent"),
                 row("السرعة", speedText, "speedometer"),
                 row("القير", gearText, "car.side"),
                 row("حرارة المحرك", coolantText, "thermometer.medium"),
                 row("فولتية البطارية", batteryText, "minus.plus.batteryblock"),
-                row("الأضوية", lightsText, "headlight.low.beam"),
-                row("الأبواب", doorsText, "car.side.front.open")
-            ])
+                row("الاتصال", link, "antenna.radiowaves.left.and.right")
+            ], header: "بيانات السيارة", sectionIndexTitle: nil)
         ])
     }
 
@@ -114,8 +118,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func send(_ action: BenchAction) {
         guard let deviceID else { return }
-        let ok = MQTTService.shared.send(action, to: deviceID)
-        if !ok { showAlert("ما وصل الأمر — تأكد من الاتصال بالسيارة") }
+        if !MQTTService.shared.send(action, to: deviceID) {
+            showAlert("ما وصل الأمر — تأكد من الاتصال بالسيارة")
+        }
     }
 
     /// Unlocking from the car screen asks once more, so a stray tap while
@@ -140,5 +145,100 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         ])
         interfaceController?.presentTemplate(alert, animated: true, completion: nil)
+    }
+}
+
+// MARK: - Car drawing
+
+struct CarDrawingState {
+    var doorsKnown: Bool
+    var doorMask: Int          // 0x02 FL, 0x04 FR, 0x08 RL, 0x10 RR, 0x20 hood, 0x40 trunk
+    var headlights: Bool
+    var locked: Bool?
+    var engineRunning: Bool
+    var signature: String { "\(doorsKnown)\(doorMask)\(headlights)\(String(describing: locked))\(engineRunning)" }
+}
+
+/// Top view of the car, nose up. Open doors swing out in red, hood/trunk
+/// turn red, headlights glow when on, a lock badge sits on the roof.
+enum CarDrawing {
+    static func render(_ car: CarDrawingState, size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let g = ctx.cgContext
+            let w = size.width, h = size.height
+            let bodyW = w * 0.42, bodyH = h * 0.84
+            let body = CGRect(x: (w - bodyW) / 2, y: (h - bodyH) / 2, width: bodyW, height: bodyH)
+            let red = UIColor.systemRed, line = UIColor(white: 0.85, alpha: 1)
+            func open(_ bit: Int) -> Bool { car.doorsKnown && car.doorMask & bit != 0 }
+
+            // Headlight beams.
+            if car.headlights {
+                g.setFillColor(UIColor.systemYellow.withAlphaComponent(0.35).cgColor)
+                for x in [body.minX + bodyW * 0.18, body.maxX - bodyW * 0.18] {
+                    g.move(to: CGPoint(x: x, y: body.minY + 2))
+                    g.addLine(to: CGPoint(x: x - bodyW * 0.22, y: 0))
+                    g.addLine(to: CGPoint(x: x + bodyW * 0.22, y: 0))
+                    g.closePath(); g.fillPath()
+                }
+            }
+
+            // Body.
+            let bodyPath = UIBezierPath(roundedRect: body, cornerRadius: bodyW * 0.28)
+            UIColor(white: 0.18, alpha: 1).setFill(); bodyPath.fill()
+            line.setStroke(); bodyPath.lineWidth = 1.2; bodyPath.stroke()
+
+            // Hood and trunk.
+            let hood = CGRect(x: body.minX + 2, y: body.minY + 2, width: bodyW - 4, height: bodyH * 0.2)
+            let trunk = CGRect(x: body.minX + 2, y: body.maxY - bodyH * 0.14 - 2, width: bodyW - 4, height: bodyH * 0.14)
+            (open(0x20) ? red : UIColor(white: 0.28, alpha: 1)).setFill()
+            UIBezierPath(roundedRect: hood, cornerRadius: bodyW * 0.22).fill()
+            (open(0x40) ? red : UIColor(white: 0.28, alpha: 1)).setFill()
+            UIBezierPath(roundedRect: trunk, cornerRadius: bodyW * 0.18).fill()
+
+            // Glass.
+            UIColor(red: 0.35, green: 0.6, blue: 0.8, alpha: 0.7).setFill()
+            UIBezierPath(roundedRect: CGRect(x: body.minX + bodyW * 0.14, y: body.minY + bodyH * 0.24,
+                                             width: bodyW * 0.72, height: bodyH * 0.12), cornerRadius: 3).fill()
+            UIBezierPath(roundedRect: CGRect(x: body.minX + bodyW * 0.16, y: body.minY + bodyH * 0.72,
+                                             width: bodyW * 0.68, height: bodyH * 0.08), cornerRadius: 3).fill()
+
+            // Headlight lamps.
+            (car.headlights ? UIColor.systemYellow : UIColor(white: 0.55, alpha: 1)).setFill()
+            for x in [body.minX + bodyW * 0.1, body.maxX - bodyW * 0.28] {
+                UIBezierPath(roundedRect: CGRect(x: x, y: body.minY + 1, width: bodyW * 0.18, height: 3),
+                             cornerRadius: 1.5).fill()
+            }
+
+            // Doors: a line along each side; an open door swings out in red.
+            let doorLen = bodyH * 0.2
+            let doors: [(bit: Int, left: Bool, y: CGFloat)] = [
+                (0x02, true, body.minY + bodyH * 0.38), (0x04, false, body.minY + bodyH * 0.38),
+                (0x08, true, body.minY + bodyH * 0.58), (0x10, false, body.minY + bodyH * 0.58)
+            ]
+            for d in doors {
+                let hingeX = d.left ? body.minX : body.maxX
+                let p = UIBezierPath()
+                p.move(to: CGPoint(x: hingeX, y: d.y))
+                if open(d.bit) {
+                    let dx = (d.left ? -1 : 1) * doorLen * 0.7
+                    p.addLine(to: CGPoint(x: hingeX + dx, y: d.y + doorLen * 0.7))
+                    red.setStroke(); p.lineWidth = 3
+                } else {
+                    p.addLine(to: CGPoint(x: hingeX, y: d.y + doorLen))
+                    line.setStroke(); p.lineWidth = 1.5
+                }
+                p.lineCapStyle = .round; p.stroke()
+            }
+
+            // Lock badge on the roof.
+            if let locked = car.locked {
+                let symbol = UIImage(systemName: locked ? "lock.fill" : "lock.open.fill")?
+                    .withTintColor(locked ? .systemBlue : .systemGreen, renderingMode: .alwaysOriginal)
+                let s = bodyW * 0.42
+                symbol?.draw(in: CGRect(x: body.midX - s / 2, y: body.minY + bodyH * 0.45, width: s, height: s))
+            }
+        }
     }
 }
