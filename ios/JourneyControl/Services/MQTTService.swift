@@ -625,7 +625,18 @@ final class MQTTService: ObservableObject {
         snapshot.coolant = state.coolantValid ? state.coolantC : nil
         snapshot.fuel = state.fuelLevelValid ? state.fuelLevelPercent : nil
         snapshot.battery = state.obdConnected && state.batteryVoltage > 0 ? state.batteryVoltage : nil
-        snapshot.locked = state.doorsValid ? state.simulatedLocked : nil
+        // 2.4.96: the lock icon (widget, Live Activity, Dynamic Island) keeps the
+        // last lock state the car reported, also after the ESP link drops or the
+        // app restarts, instead of falling back to "unlocked".
+        let lockKey = "journey.lastKnownLocked.\(device.deviceID)"
+        if state.doorsValid {
+            snapshot.locked = state.simulatedLocked
+            defaults.set(state.simulatedLocked, forKey: lockKey)
+        } else if defaults.object(forKey: lockKey) != nil {
+            snapshot.locked = defaults.bool(forKey: lockKey)
+        } else {
+            snapshot.locked = nil
+        }
         snapshot.doorKnownMask = state.doorsValid ? state.doorKnownMask : 0
         snapshot.doorOpenMask = state.doorsValid ? state.doorOpenMask : 0
         snapshot.lowBeam = state.lightsValid ? state.headlightsOn : nil

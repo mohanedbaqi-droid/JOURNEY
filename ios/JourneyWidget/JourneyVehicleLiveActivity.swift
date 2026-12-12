@@ -112,7 +112,7 @@ struct JourneyVehicleLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text(context.state.locked == true ? "مقفلة" : "مفتوحة")
+                        Text(context.state.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "—")
                         Spacer()
                         Text(context.state.engineRunning == true ? "محرك شغال" : "محرك مطفأ")
                         Spacer()
@@ -123,7 +123,7 @@ struct JourneyVehicleLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "car.fill").foregroundStyle(.cyan)
             } compactTrailing: {
-                Image(systemName: context.state.locked == true ? "lock.fill" : "lock.open.fill")
+                Image(systemName: context.state.locked == nil ? "questionmark.circle" : (context.state.locked == true ? "lock.fill" : "lock.open.fill"))
             } minimal: {
                 Image(systemName: "car.fill")
             }
