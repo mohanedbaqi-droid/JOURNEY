@@ -1125,6 +1125,8 @@ final class MQTTService: ObservableObject {
                 // 2.4.90: OBD/CAN telemetry too, so engine, doors, lights and
                 // turn signals show in the car without Internet/MQTT.
                 || state.obdTelemetryPacket
+                // 2.4.93: and the CAN body packet (doors, lock, lights, signals).
+                || state.bodyStatePacket
             guard localControlPacket else { return }
         }
         defer { syncSelectedWidget() }
