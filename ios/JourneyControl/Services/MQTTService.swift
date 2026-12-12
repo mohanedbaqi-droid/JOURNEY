@@ -1343,6 +1343,14 @@ final class MQTTService: ObservableObject {
                 // Zero is a real live value for RPM/speed; never discard it.
                 // 2.4.91: only a valid reading replaces the last known one.
                 if state.rpmValid { merged.rpm = state.rpm; merged.rpmValid = true }
+                // 2.4.94: OBD adapter gone (car switched off or out of range):
+                // RPM/speed/engine are no longer known, so never freeze them on
+                // the last idle value. Coolant and battery keep their last reading.
+                if !state.obdConnected {
+                    merged.rpmValid = false; merged.rpm = 0
+                    merged.speedValid = false; merged.speedKph = 0
+                    merged.simulatedEngineRunning = false
+                }
                 if state.speedValid { merged.speedKph = state.speedKph; merged.speedValid = true }
                 if state.coolantValid { merged.coolantC = state.coolantC; merged.coolantValid = true }
                 merged.fuelLevelPercent = state.fuelLevelPercent
