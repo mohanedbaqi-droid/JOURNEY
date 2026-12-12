@@ -1126,6 +1126,9 @@ final class MQTTService: ObservableObject {
             // streams stay cloud-only.
             let localControlPacket = state.ownerStatePacket || state.coreStatePacket || state.vehicleEventPacket
                 || state.espHealthPacket || state.cellularStatePacket
+                // 2.4.90: OBD/CAN telemetry too, so engine, doors, lights and
+                // turn signals show in the car without Internet/MQTT.
+                || state.obdTelemetryPacket
             guard localControlPacket else { return }
         }
         defer { syncSelectedWidget() }
