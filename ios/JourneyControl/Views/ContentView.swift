@@ -2293,6 +2293,16 @@ private struct KeylessEntrySettingsView: View {
     @AppStorage("journey.keyless.unlockHold") private var unlockHold = 4.0
     @AppStorage("journey.keyless.lockDelay") private var lockDelay = 20.0
     @AppStorage("journey.keyless.keepRemotePowered") private var keepRemotePowered = true
+    // 2.4.89: calibration measured from the ESP's own reading (0 = not set).
+    @AppStorage("journey.keyless.calNearRssi") private var calNearRssi = 0
+    @AppStorage("journey.keyless.calFarRssi") private var calFarRssi = 0
+    @State private var calibrating: CalibrationTarget?
+    @State private var calibrationSamples: [Int] = []
+    @State private var calibrationNote = ""
+
+    private enum CalibrationTarget { case unlock, lock }
+
+    private var liveEspRssi: Int? { mqtt.vehicles[deviceID]?.espSeenRssi }
 
     private var effectiveLockDistance: Double {
         max(lockDistance, unlockDistance + 1.0)
@@ -2318,6 +2328,8 @@ private struct KeylessEntrySettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                calibrationSection
 
                 Section(JL("ثبات الإشارة", "Signal stability")) {
                     settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: .cyan)
@@ -2357,6 +2369,80 @@ private struct KeylessEntrySettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var calibrationSection: some View {
+        Section {
+            HStack {
+                Text(JL("قراءة الـESP الآن", "ESP reading now"))
+                Spacer()
+                Text(liveEspRssi.map { "\($0) dBm" } ?? "—")
+                    .font(.subheadline.bold().monospacedDigit())
+                    .foregroundStyle(liveEspRssi == nil ? .secondary : JourneyTheme.accent)
+            }
+            calibrationRow(title: JL("مسافة الفتح", "Unlock point"), value: calNearRssi, target: .unlock, tint: .green)
+            calibrationRow(title: JL("مسافة القفل", "Lock point"), value: calFarRssi, target: .lock, tint: .orange)
+            if !calibrationNote.isEmpty {
+                Text(calibrationNote).font(.footnote).foregroundStyle(.orange)
+            }
+            if calNearRssi != 0 || calFarRssi != 0 {
+                Button(JL("مسح المعايرة", "Clear calibration"), role: .destructive) {
+                    calNearRssi = 0; calFarRssi = 0; calibrationNote = ""
+                }
+            }
+        } header: {
+            Label(JL("معايرة حسب لوحتك", "Calibrate to your board"), systemImage: "scope")
+        } footer: {
+            Text(JL("قف على المسافة اللي تريد تفتح بيها ودوس «سجّل»، وبعدين على مسافة القفل. يقيس 12 ثانية من قراءة الـESP الحقيقية. بعدها دوس «حفظ وإرسال».", "Stand where you want it to unlock and tap Record, then at the lock distance. It averages 12 s of the ESP's real reading. Then tap Save and send."))
+        }
+    }
+
+    private func calibrationRow(title: String, value: Int, target: CalibrationTarget, tint: Color) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(value == 0 ? JL("غير معاير", "Not calibrated") : "\(value) dBm")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(value == 0 ? .secondary : tint)
+            }
+            Spacer()
+            if calibrating == target {
+                ProgressView()
+                Text("\(calibrationSamples.count)/12").font(.caption.monospacedDigit())
+            } else {
+                Button(JL("سجّل", "Record")) { startCalibration(target) }
+                    .buttonStyle(.bordered)
+                    .tint(tint)
+                    .disabled(calibrating != nil || liveEspRssi == nil)
+            }
+        }
+    }
+
+    private func startCalibration(_ target: CalibrationTarget) {
+        calibrating = target
+        calibrationSamples = []
+        calibrationNote = ""
+        Task { @MainActor in
+            for _ in 0..<12 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if let rssi = liveEspRssi { calibrationSamples.append(rssi) }
+            }
+            defer { calibrating = nil }
+            guard calibrationSamples.count >= 3 else {
+                calibrationNote = JL("ما وصلت قراءات كافية من الـESP. تأكد إن البلوتوث متصل.", "Not enough ESP readings. Make sure Bluetooth is connected.")
+                return
+            }
+            let avg = Int((Double(calibrationSamples.reduce(0, +)) / Double(calibrationSamples.count)).rounded())
+            switch target {
+            case .unlock: calNearRssi = min(-40, max(-95, avg))
+            case .lock: calFarRssi = min(-44, max(-100, avg))
+            }
+            if calNearRssi != 0, calFarRssi != 0, calFarRssi > calNearRssi - 4 {
+                calFarRssi = max(-100, calNearRssi - 6)
+                calibrationNote = JL("مسافة القفل قريبة من مسافة الفتح؛ صارت \(calFarRssi) حتى ما يفتح ويقفل بسرعة.", "Lock point was too close to the unlock point; set to \(calFarRssi).")
+            }
+        }
+    }
+
     private func settingSlider(
         title: String,
         value: Binding<Double>,
@@ -2389,7 +2475,9 @@ private struct KeylessEntrySettingsView: View {
             lockDelaySeconds: Int(lockDelay),
             keepRemotePoweredWhilePresent: keepRemotePowered,
             remoteWakeDelaySeconds: 1,
-            remotePowerOffDelaySeconds: 2
+            remotePowerOffDelaySeconds: 2,
+            nearRssi: (calNearRssi != 0 && calFarRssi != 0) ? calNearRssi : nil,
+            farRssi: (calNearRssi != 0 && calFarRssi != 0) ? calFarRssi : nil
         )
         _ = mqtt.sendKeylessConfig(config, to: deviceID)
         dismiss()

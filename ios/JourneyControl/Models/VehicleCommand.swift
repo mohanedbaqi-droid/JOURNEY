@@ -59,6 +59,11 @@ struct KeylessEntryConfig: Codable, Equatable {
     var keepRemotePoweredWhilePresent: Bool
     var remoteWakeDelaySeconds: Int
     var remotePowerOffDelaySeconds: Int
+    /// 2.4.89: thresholds measured on the user's own board (dBm, as the ESP
+    /// hears the iPhone). Sent only after calibration; the ESP keeps its
+    /// stored values otherwise.
+    var nearRssi: Int? = nil
+    var farRssi: Int? = nil
 }
 
 struct VehicleCommand: Codable {
