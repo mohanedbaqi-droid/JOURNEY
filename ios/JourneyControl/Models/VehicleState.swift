@@ -12,7 +12,7 @@ struct VehicleState: Codable {
     var espBatteryPercent: Double? = nil
     var espTempWarningC: Int? = nil
     /// v12.92: how strongly the ESP hears this iPhone (dBm), from the health packet.
-    var espSeenRSSI: Int? = nil
+    var espSeenRssi: Int? = nil
     var espThermalLevel = -1
     var espResetReason = 0
     var bodyStatePacket = false
@@ -218,7 +218,7 @@ struct VehicleState: Codable {
         }
         let warning = try box.decodeIfPresent(Int.self, forKey: .espTempWarningC)
         espTempWarningC = warning.flatMap { (35...75).contains($0) ? $0 : nil }
-        espSeenRSSI = try box.decodeIfPresent(Int.self, forKey: .espSeenRssi).flatMap { (-126 ... -1).contains($0) ? $0 : nil }
+        espSeenRssi = try box.decodeIfPresent(Int.self, forKey: .espSeenRssi).flatMap { (-126 ... -1).contains($0) ? $0 : nil }
         espThermalLevel = try box.decodeIfPresent(Int.self, forKey: .espThermalLevel) ?? -1
         espResetReason = try box.decodeIfPresent(Int.self, forKey: .espResetReason) ?? 0
         let compactPacket = (try compact.decodeIfPresent(Int.self, forKey: .packet) ?? 0) == 1

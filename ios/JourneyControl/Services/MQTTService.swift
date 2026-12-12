@@ -494,7 +494,7 @@ final class MQTTService: ObservableObject {
                 defer { self.syncSelectedWidget() }
                 for (deviceID, seenAt) in self.lastHealthAt where now.timeIntervalSince(seenAt) > 10 {
                     guard var state = self.vehicles[deviceID] else { continue }
-                    state.espTemperatureC = nil; state.espBatteryVoltage = nil; state.espBatteryPercent = nil; state.espSeenRSSI = nil
+                    state.espTemperatureC = nil; state.espBatteryVoltage = nil; state.espBatteryPercent = nil; state.espSeenRssi = nil
                     state.espThermalLevel = -1
                     self.vehicles[deviceID] = state
                 }
@@ -1192,7 +1192,7 @@ final class MQTTService: ObservableObject {
             merged.espBatteryVoltage = state.espBatteryVoltage
             merged.espBatteryPercent = state.espBatteryPercent
             merged.espTempWarningC = state.espTempWarningC
-            merged.espSeenRSSI = state.espSeenRSSI
+            merged.espSeenRssi = state.espSeenRssi
             merged.espThermalLevel = state.espThermalLevel
             merged.espResetReason = state.espResetReason
             vehicles[deviceID] = merged

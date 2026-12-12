@@ -630,7 +630,7 @@ struct ContentView: View {
     private func weakerLinkRSSI(_ state: VehicleState) -> Int {
         let phone = state.bluetoothRSSI
         guard phone < 0, phone > -120 else { return phone }
-        guard let esp = state.espSeenRSSI else { return phone }
+        guard let esp = state.espSeenRssi else { return phone }
         return min(phone, esp)
     }
 
