@@ -35,6 +35,75 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .store(in: &cancellables)
     }
 
+    // MARK: Full-screen dashboard (needs the com.apple.developer.carplay-maps entitlement)
+
+    private var dashboard: CarDashboardViewController?
+    private var window: CPWindow?
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
+                                  didConnect interfaceController: CPInterfaceController,
+                                  to window: CPWindow) {
+        self.interfaceController = interfaceController
+        self.window = window
+        let vc = CarDashboardViewController()
+        window.rootViewController = vc
+        dashboard = vc
+
+        let map = CPMapTemplate()
+        map.automaticallyHidesNavigationBar = false
+        let lockBar = CPBarButton(title: "قفل") { [weak self] _ in self?.send(.lock) }
+        let unlockBar = CPBarButton(title: "فتح") { [weak self] _ in self?.confirmUnlock() }
+        map.leadingNavigationBarButtons = [lockBar]
+        map.trailingNavigationBarButtons = [unlockBar]
+        let lockButton = CPMapButton { [weak self] _ in self?.send(.lock) }
+        lockButton.image = UIImage(systemName: "lock.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal)
+        let unlockButton = CPMapButton { [weak self] _ in self?.confirmUnlock() }
+        unlockButton.image = UIImage(systemName: "lock.open.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal)
+        map.mapButtons = [lockButton, unlockButton]
+        interfaceController.setRootTemplate(map, animated: false, completion: nil)
+
+        updateDashboard()
+        MQTTService.shared.$vehicles
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateDashboard() }
+            .store(in: &cancellables)
+        MQTTService.shared.$bluetoothStatus
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateDashboard() }
+            .store(in: &cancellables)
+    }
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
+                                  didDisconnect interfaceController: CPInterfaceController,
+                                  from window: CPWindow) {
+        cancellables.removeAll()
+        self.interfaceController = nil
+        self.window = nil
+        dashboard = nil
+    }
+
+    private func updateDashboard() {
+        guard let dashboard else { return }
+        guard let deviceID else { dashboard.model = nil; return }
+        let s = MQTTService.shared.state(for: deviceID)
+        dashboard.model = CarDashboardModel(
+            car: CarDrawingState(doorsKnown: s.doorsValid,
+                                 doorMask: s.doorsValid ? s.doorOpenMask : 0,
+                                 headlights: s.lightsValid && s.headlightsOn,
+                                 locked: s.doorsValid ? s.simulatedLocked : nil,
+                                 engineRunning: s.rpmValid && s.rpm > 0),
+            lock: s.doorsValid ? (s.simulatedLocked ? "مقفلة" : "مفتوحة") : "—",
+            doors: !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? "مسدودة" : "باب مفتوح"),
+            engine: !s.rpmValid ? "—" : (s.rpm > 0 ? "شغال" : "طافي"),
+            rpm: s.rpmValid ? "\(s.rpm)" : "—",
+            speed: s.speedValid ? "\(s.speedKph) كم/س" : "—",
+            gear: s.gearSelectorValid ? s.gearSelector : "—",
+            coolant: s.coolantValid ? "\(s.coolantC)°C" : "—",
+            battery: s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—",
+            lights: !s.lightsValid ? "—" : (s.headlightsOn ? "شغالة" : "طافية"),
+            link: MQTTService.shared.bluetoothStatus)
+    }
+
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         cancellables.removeAll()
@@ -240,5 +309,95 @@ enum CarDrawing {
                 symbol?.draw(in: CGRect(x: body.midX - s / 2, y: body.minY + bodyH * 0.45, width: s, height: s))
             }
         }
+    }
+}
+
+// MARK: - Full-screen dashboard
+
+struct CarDashboardModel: Equatable {
+    var car: CarDrawingState
+    var lock, doors, engine, rpm, speed, gear, coolant, battery, lights, link: String
+    static func == (a: Self, b: Self) -> Bool {
+        a.car.signature == b.car.signature &&
+        [a.lock, a.doors, a.engine, a.rpm, a.speed, a.gear, a.coolant, a.battery, a.lights, a.link] ==
+        [b.lock, b.doors, b.engine, b.rpm, b.speed, b.gear, b.coolant, b.battery, b.lights, b.link]
+    }
+}
+
+/// The car drawn large on one side, live readings on the other. Lock and
+/// Unlock are CarPlay map buttons and bar buttons, because a CarPlay window
+/// does not receive taps.
+final class CarDashboardViewController: UIViewController {
+    var model: CarDashboardModel? {
+        didSet { if model != oldValue { dashView.model = model } }
+    }
+    private let dashView = CarDashboardView()
+    override func loadView() { view = dashView }
+}
+
+final class CarDashboardView: UIView {
+    var model: CarDashboardModel? { didSet { setNeedsDisplay() } }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        contentMode = .redraw
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ rect: CGRect) {
+        let area = bounds.inset(by: safeAreaInsets).insetBy(dx: 12, dy: 10)
+        guard let g = UIGraphicsGetCurrentContext() else { return }
+        let bg = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                            colors: [UIColor(white: 0.10, alpha: 1).cgColor, UIColor.black.cgColor] as CFArray,
+                            locations: [0, 1])!
+        g.drawLinearGradient(bg, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: bounds.height), options: [])
+
+        guard let m = model else {
+            draw("لا توجد سيارة — أضفها من تطبيق الآيفون", in: area, size: 18, color: .lightGray, align: .center)
+            return
+        }
+
+        // Car on the left half.
+        let carSide = min(area.width * 0.46, area.height)
+        let carRect = CGRect(x: area.minX, y: area.midY - carSide / 2, width: carSide * 0.9, height: carSide)
+        CarDrawing.render(m.car, size: carRect.size).draw(in: carRect)
+
+        // Readings on the right.
+        let panel = CGRect(x: carRect.maxX + 14, y: area.minY, width: area.maxX - carRect.maxX - 14, height: area.height)
+        let rows: [(String, String, UIColor)] = [
+            ("القفل", m.lock, m.car.locked == true ? .systemBlue : (m.car.locked == false ? .systemGreen : .white)),
+            ("الأبواب", m.doors, m.car.doorMask != 0 ? .systemRed : .white),
+            ("المحرك", m.engine, m.car.engineRunning ? .systemGreen : .white),
+            ("الدورات", m.rpm, .white),
+            ("السرعة", m.speed, .white),
+            ("القير", m.gear, .white),
+            ("الحرارة", m.coolant, .white),
+            ("البطارية", m.battery, .white),
+            ("الأضوية", m.lights, m.car.headlights ? .systemYellow : .white),
+            ("الاتصال", m.link, .lightGray)
+        ]
+        let rowH = panel.height / CGFloat(rows.count)
+        let fontSize = max(11, min(20, rowH * 0.5))
+        for (i, r) in rows.enumerated() {
+            let y = panel.minY + CGFloat(i) * rowH
+            let line = CGRect(x: panel.minX, y: y, width: panel.width, height: rowH)
+            draw(r.0, in: line, size: fontSize, color: UIColor(white: 0.6, alpha: 1), align: .right)
+            draw(r.1, in: line, size: fontSize, color: r.2, align: .left, bold: true)
+            if i < rows.count - 1 {
+                g.setFillColor(UIColor(white: 0.2, alpha: 1).cgColor)
+                g.fill(CGRect(x: panel.minX, y: y + rowH - 0.5, width: panel.width, height: 0.5))
+            }
+        }
+    }
+
+    private func draw(_ text: String, in rect: CGRect, size: CGFloat, color: UIColor,
+                      align: NSTextAlignment, bold: Bool = false) {
+        let p = NSMutableParagraphStyle(); p.alignment = align
+        let font = bold ? UIFont.systemFont(ofSize: size, weight: .semibold) : UIFont.systemFont(ofSize: size)
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: p]
+        let h = font.lineHeight
+        (text as NSString).draw(in: CGRect(x: rect.minX, y: rect.midY - h / 2, width: rect.width, height: h),
+                                withAttributes: attrs)
     }
 }

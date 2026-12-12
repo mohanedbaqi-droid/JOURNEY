@@ -236,6 +236,14 @@ jobs:
               fi
               i=$((i + 1))
             done
+            # CarPlay is kept only when this profile grants it; otherwise the
+            # signature would claim an entitlement the profile lacks and iOS
+            # would refuse to install the app.
+            if /usr/libexec/PlistBuddy -c "Print :com.apple.developer.carplay-maps" "$ent" >/dev/null 2>&1 &&
+               ! /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.carplay-maps" "$prof" >/dev/null 2>&1; then
+              echo "$name: profile has no CarPlay entitlement; signing without it"
+              /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.carplay-maps" "$ent"
+            fi
             rm -rf "$bundle/_CodeSignature"
             codesign --force --sign "$IDENTITY" --keychain "$KC" --timestamp=none \
               --generate-entitlement-der --entitlements "$ent" "$bundle"
