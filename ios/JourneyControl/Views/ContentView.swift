@@ -1461,6 +1461,12 @@ private struct ESPStatusView: View {
             }
             Section(JL("صحة ESP", "ESP health")) {
                 statusRow(JL("حرارة شريحة ESP", "ESP chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
+                if vehicle.bleTemperatureC != nil || !vehicle.bleFirmwareVersion.isEmpty {
+                    statusRow(JL("حرارة قطعة البلوتوث", "Bluetooth module temperature"), vehicle.online ? vehicle.bleTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
+                    if !vehicle.bleFirmwareVersion.isEmpty {
+                        statusRow(JL("نسخة قطعة البلوتوث", "Bluetooth module firmware"), vehicle.bleFirmwareVersion)
+                    }
+                }
                 statusRow(JL("بطارية ESP", "ESP battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
                 Text(!vehicle.online || vehicle.espTemperatureC == nil ? JL("بانتظار قراءة حرارة فعلية", "Waiting for a live temperature reading") : vehicle.espThermalLevel >= 2 ? JL("حرارة مرتفعة جداً؛ افحص التهوية والتغذية", "Very high temperature; check ventilation and power") : vehicle.espThermalLevel == 1 ? JL("حرارة مرتفعة؛ افحص التهوية", "High temperature; check ventilation") : JL("الحرارة دون حد التنبيه", "Temperature below warning threshold"))
                     .foregroundStyle(vehicle.online && vehicle.espTemperatureC != nil && vehicle.espThermalLevel > 0 ? Color.orange : Color.secondary)
@@ -1690,6 +1696,8 @@ private struct ESPStatusView: View {
             "Uptime: \(v.uptimeSeconds) s",
             "Reset reason: \(v.espResetReason)",
             "Temperature: \(v.espTemperatureC.map { String(format: "%.2f C", $0) } ?? "N/A")",
+            "BLE module temperature: \(v.bleTemperatureC.map { String(format: "%.2f C", $0) } ?? "N/A")",
+            "BLE module firmware: \(v.bleFirmwareVersion.isEmpty ? "N/A" : v.bleFirmwareVersion)",
             "Battery voltage: \(v.espBatteryVoltage.map { String(format: "%.2f V", $0) } ?? "N/A")",
             "Battery percent: \(v.espBatteryPercent.map { String(format: "%.1f%%", $0) } ?? "N/A")",
             "Thermal level: \(v.espThermalLevel)",

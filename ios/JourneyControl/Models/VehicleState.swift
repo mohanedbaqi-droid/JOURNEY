@@ -8,6 +8,11 @@ struct VehicleState: Codable {
     var espHealthPacket = false
     var firmwareVersion = ""
     var espTemperatureC: Double? = nil
+    /// Second board (Bluetooth module with external antenna): its own chip
+    /// temperature and firmware, sent in the same health packet.
+    var bleTemperatureValid = false
+    var bleTemperatureC: Double? = nil
+    var bleFirmwareVersion = ""
     var espBatteryVoltage: Double? = nil
     var espBatteryPercent: Double? = nil
     var espTempWarningC: Int? = nil
@@ -193,7 +198,7 @@ struct VehicleState: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, espBatteryVoltage, espBatteryPercent, espBatteryValid, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
+        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, bleTemperatureC, bleTemperatureValid, bleFirmwareVersion, espBatteryVoltage, espBatteryPercent, espBatteryValid, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
         case doorOpenMask, doorKnownMask, parkingLightsOn, parkingLightsValid
         case bodyStatePacket, rpmValid, coolantValid, speedValid, doorsValid, lightsValid, turnsValid, readDiagnostics
         case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
@@ -216,6 +221,11 @@ struct VehicleState: Codable {
         if espTemperatureValid {
             espTemperatureC = try box.decodeIfPresent(Double.self, forKey: .espTemperatureC)
         }
+        bleTemperatureValid = try box.decodeIfPresent(Bool.self, forKey: .bleTemperatureValid) ?? false
+        if bleTemperatureValid {
+            bleTemperatureC = try box.decodeIfPresent(Double.self, forKey: .bleTemperatureC)
+        }
+        bleFirmwareVersion = try box.decodeIfPresent(String.self, forKey: .bleFirmwareVersion) ?? ""
         espBatteryValid = try box.decodeIfPresent(Bool.self, forKey: .espBatteryValid) ?? false
         if espBatteryValid {
             espBatteryVoltage = try box.decodeIfPresent(Double.self, forKey: .espBatteryVoltage)
