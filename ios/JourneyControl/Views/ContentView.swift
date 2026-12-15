@@ -616,6 +616,9 @@ struct ContentView: View {
         if n.contains("LTE") || n.contains("4G") || n.contains("CAT") { return "4G" }
         if n.contains("3G") || n.contains("WCDMA") || n.contains("UMTS") || n.contains("HSPA") { return "3G" }
         if n.contains("2G") || n.contains("GSM") || n.contains("EDGE") || n.contains("GPRS") { return "2G" }
+        // v2.4.111: the ESP sends the operator name (e.g. Asiacell), not the
+        // technology. The SIM7670G modem is LTE-only, so registered means 4G.
+        if state.cellularRegistered || state.cellularDataAttached { return "4G" }
         if state.cloudConnected && state.internetRoute == "CELLULAR" { return "4G" }
         return "—"
     }
