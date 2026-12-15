@@ -48,7 +48,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   stopScan();closeGatt();phoneId=id;active=true
   onStatus(false,"SEARCHING")
   candidates.clear()
-  prefs.getString("address",null)?.let{a->runCatching{adapter.getRemoteDevice(a)}.getOrNull()?.let{candidates.add(it)}}
+  prefs.getString("address",null)?.let{a->runCatching{adapter?.getRemoteDevice(a)}.getOrNull()?.let{candidates.add(it)}}
   runCatching{manager?.getConnectedDevices(BluetoothProfile.GATT)}.getOrNull()?.forEach{d->if(candidates.none{it.address==d.address})candidates.add(d)}
   if(tryNextCandidate())return@post
   scanForEsp()
