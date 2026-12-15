@@ -1915,16 +1915,20 @@ private struct OBDStatusView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("البانزين", "Fuel")).font(.headline)
                         obdRow(JL("القراءة الخام", "Raw reading"), vehicle.fuelCandidateRaw.map { "\($0)" } ?? "—")
-                        obdRow(JL("النسبة", "Level"), vehicle.fuelLevelValid ? "\(vehicle.fuelLevelPercent)%" : JL("تحتاج معايرة الممتلئ", "Needs the full point"))
-                        Text(JL("الفارغ مسجّل (63). بعد ما تملي الخزان والسيارة شغالة اضغط «الخزان ممتلئ الآن».", "Empty is recorded (63). After filling up, with the car on, tap “Tank is full now”."))
+                        obdRow(JL("النسبة", "Level"), vehicle.fuelLevelValid ? "\(vehicle.fuelLevelPercent)%" : JL("تحتاج معايرة النص أو الممتلئ", "Needs the half or full point"))
+                        Text(JL("الفارغ مسجّل (63). عبّي للنص واضغط «نص الخزان الآن»، وبعدين عبّي فول واضغط «الخزان ممتلئ الآن». السيارة لازم تكون شغالة والقراءة الخام ظاهرة.", "Empty is recorded (63). Fill to half and tap “Half tank now”, then fill up and tap “Tank is full now”. The car must be on with the raw reading showing."))
                             .font(.caption).foregroundStyle(.secondary)
                         HStack {
+                            Button(JL("نص الخزان الآن", "Half tank now"), systemImage: "fuelpump") { calibrateFuel("half") }
+                                .buttonStyle(.borderedProminent)
                             Button(JL("الخزان ممتلئ الآن", "Tank is full now"), systemImage: "fuelpump.fill") { calibrateFuel("full") }
                                 .buttonStyle(.borderedProminent)
-                            Button(JL("فارغ الآن", "Empty now"), systemImage: "fuelpump") { calibrateFuel("empty") }
-                                .buttonStyle(.bordered)
                         }
                         .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
+                        Button(JL("الخزان فارغ الآن", "Tank is empty now"), systemImage: "fuelpump.slash") { calibrateFuel("empty") }
+                            .buttonStyle(.bordered)
+                            .font(.caption)
+                            .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
                     }
                     .padding(14)
                     .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
