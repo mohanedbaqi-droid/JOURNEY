@@ -39,9 +39,6 @@ enum BenchAction: String, Codable, Hashable {
     case obdClearDTC = "obd_clear_dtc"
     case espDiagnostics = "esp_diagnostics"
     case eventAck = "event_ack"
-    case wifiConfig = "wifi_config"
-    case wifiSearch = "wifi_search"
-    case wifiForget = "wifi_forget"
     case cellularConfig = "cellular_config"
     case cellularTest = "cellular_test"
     case cellularForget = "cellular_forget"
@@ -82,7 +79,6 @@ struct VehicleCommand: Codable {
     let obdClearConfirmed: Bool?
     let ownerTarget: String?
     let diagnosticSince: UInt32?
-    let wifiSettings: ESPWiFiSettings?
     let cellularSettings: ESPCellularSettings?
     let connectionPriority: ESPConnectionPriority?
 
@@ -93,10 +89,10 @@ struct VehicleCommand: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
-        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, wifiSettings, cellularSettings, connectionPriority
+        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority
     }
 
-    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, wifiSettings: ESPWiFiSettings? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil) {
+    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil) {
         self.id = UUID().uuidString
         self.phoneID = AppConfig.phoneID
         self.action = action
@@ -112,7 +108,6 @@ struct VehicleCommand: Codable {
         self.obdClearConfirmed = obdClearConfirmed
         self.ownerTarget = ownerTarget
         self.diagnosticSince = diagnosticSince
-        self.wifiSettings = wifiSettings
         self.cellularSettings = cellularSettings
         self.connectionPriority = connectionPriority
     }
@@ -134,7 +129,6 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(obdClearConfirmed, forKey: .obdClearConfirmed)
         try container.encodeIfPresent(ownerTarget, forKey: .ownerTarget)
         try container.encodeIfPresent(diagnosticSince, forKey: .diagnosticSince)
-        try container.encodeIfPresent(wifiSettings, forKey: .wifiSettings)
         try container.encodeIfPresent(cellularSettings, forKey: .cellularSettings)
         try container.encodeIfPresent(connectionPriority, forKey: .connectionPriority)
     }
@@ -153,12 +147,6 @@ struct ESPCellularSettings: Codable, Equatable {
     var hotspotEnabled: Bool
     var hotspotSSID: String
     var hotspotPassword: String
-}
-
-struct ESPWiFiSettings: Codable, Equatable {
-    var enabled: Bool
-    var ssid: String
-    var password: String
 }
 
 struct KeylessPresence: Codable, Equatable {
@@ -305,15 +293,6 @@ struct BenchEvent: Identifiable, Equatable {
         case .eventAck:
             title = JL("تأكيد استلام حدث ESP", "Confirm ESP event received")
             icon = "checkmark.circle.fill"
-        case .wifiConfig:
-            title = JL("تحديث Wi-Fi للـESP", "Update ESP Wi-Fi")
-            icon = "wifi"
-        case .wifiSearch:
-            title = JL("بحث شبكات Wi-Fi", "Search Wi-Fi networks")
-            icon = "magnifyingglass"
-        case .wifiForget:
-            title = JL("نسيان شبكة Wi-Fi", "Forget Wi-Fi network")
-            icon = "wifi.slash"
         case .cellularConfig:
             title = JL("تحديث إعدادات الشريحة", "Update cellular settings")
             icon = "simcard.fill"

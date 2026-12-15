@@ -25,7 +25,7 @@ struct JourneyVehicleLiveActivity: Widget {
                     }
                     Spacer(minLength: 3)
                     Label(context.state.online ? "ONLINE" : "OFFLINE",
-                          systemImage: context.state.online ? "checkmark.circle.fill" : "wifi.slash")
+                          systemImage: context.state.online ? "checkmark.circle.fill" : "antenna.radiowaves.left.and.right.slash")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(context.state.online ? .cyan : .orange)
                 }
