@@ -827,7 +827,7 @@ final class MQTTService: ObservableObject {
 
     private func isKeylessAction(_ action: BenchAction) -> Bool {
         switch action {
-        case .keylessUnlock, .keylessLock, .keylessPresence, .keylessConfig:
+        case .keylessUnlock, .keylessLock, .keylessPresence, .keylessConfig, .cloudConfig:
             return true
         default:
             return false

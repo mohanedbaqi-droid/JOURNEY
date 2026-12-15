@@ -40,6 +40,7 @@ enum BenchAction: String, Codable, Hashable {
     case espDiagnostics = "esp_diagnostics"
     case eventAck = "event_ack"
     case cellularConfig = "cellular_config"
+    case cloudConfig = "cloud_config"
     case cellularTest = "cellular_test"
     case cellularForget = "cellular_forget"
     case connectionPriority = "connection_priority"
@@ -84,6 +85,7 @@ struct VehicleCommand: Codable {
     let cellularSettings: ESPCellularSettings?
     let connectionPriority: ESPConnectionPriority?
     let fuelPoint: String?
+    let cloudSettings: ESPCloudSettings?
 
     /// BLE commands must stay compact.  Encoding Swift optionals with the
     /// compiler-generated encoder writes every unused field as `null`, which
@@ -92,10 +94,10 @@ struct VehicleCommand: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
-        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint
+        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings
     }
 
-    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil) {
+    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil) {
         self.id = UUID().uuidString
         self.phoneID = AppConfig.phoneID
         self.action = action
@@ -114,6 +116,7 @@ struct VehicleCommand: Codable {
         self.cellularSettings = cellularSettings
         self.connectionPriority = connectionPriority
         self.fuelPoint = fuelPoint
+        self.cloudSettings = cloudSettings
     }
 
     func encode(to encoder: Encoder) throws {
@@ -136,11 +139,20 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(cellularSettings, forKey: .cellularSettings)
         try container.encodeIfPresent(connectionPriority, forKey: .connectionPriority)
         try container.encodeIfPresent(fuelPoint, forKey: .fuelPoint)
+        try container.encodeIfPresent(cloudSettings, forKey: .cloudSettings)
     }
 }
 
 struct ESPConnectionPriority: Codable, Equatable {
     var order: [String]
+}
+
+/// v2.4.109: MQTT server for the ESP. Sent only over the bonded BLE link.
+struct ESPCloudSettings: Codable, Equatable {
+    var host: String
+    var port: Int
+    var username: String
+    var password: String
 }
 
 struct ESPCellularSettings: Codable, Equatable {
@@ -298,6 +310,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .eventAck:
             title = JL("تأكيد استلام حدث ESP", "Confirm ESP event received")
             icon = "checkmark.circle.fill"
+        case .cloudConfig:
+            title = JL("إعدادات السيرفر", "Server settings")
+            icon = "server.rack"
         case .cellularConfig:
             title = JL("تحديث إعدادات الشريحة", "Update cellular settings")
             icon = "simcard.fill"

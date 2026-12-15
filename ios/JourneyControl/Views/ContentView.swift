@@ -2561,6 +2561,9 @@ private struct MQTTSettingsView: View {
     @State private var cellularPassword = ""
     @State private var cellularSimPin = ""
     @State private var cellularMessage: String?
+    @State private var espCloudUser = ""
+    @State private var espCloudPassword = ""
+    @State private var espCloudMessage: String?
 
     @AppStorage("journey.settings.appearance") private var appearance = "dark"
     @AppStorage("journey.settings.textSize") private var textSize = "normal"
@@ -2750,6 +2753,27 @@ private struct MQTTSettingsView: View {
                 }
 
                 Section {
+                    Text(JL("نفس عنوان السيرفر والمنفذ اللي فوق، بس بمستخدم الـ ESP. يوصل للجهاز بالبلوتوث فقط، ومن المالك فقط.", "Same server address and port as above, with the ESP's own user. Sent to the device over Bluetooth only, by the owner only."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    TextField(JL("مستخدم الـ ESP", "ESP username"), text: $espCloudUser)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField(JL("كلمة مرور الـ ESP", "ESP password"), text: $espCloudPassword)
+                    Button(JL("إرسال إعدادات السيرفر للجهاز", "Send server settings to the device"), systemImage: "server.rack") { sendCloudToESP() }
+                        .disabled(selectedDeviceID == nil || espCloudUser.isEmpty || espCloudPassword.isEmpty || host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if let espCloudMessage {
+                        Text(espCloudMessage).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if !vehicle.cloudConnected {
+                        Text(JL("حالة السيرفر بالجهاز: غير متصل", "Device server status: not connected")).font(.footnote).foregroundStyle(.orange)
+                    } else {
+                        Text(JL("حالة السيرفر بالجهاز: متصل", "Device server status: connected")).font(.footnote).foregroundStyle(.green)
+                    }
+                } header: {
+                    Label(JL("سيرفر الـ ESP", "ESP server"), systemImage: "antenna.radiowaves.left.and.right")
+                }
+
+                Section {
                     NavigationLink {
                         SettingsAboutView(vehicle: vehicle)
                     } label: {
@@ -2797,6 +2821,21 @@ private struct MQTTSettingsView: View {
         )
         _ = mqtt.sendESPCommand(VehicleCommand(action: .cellularConfig, cellularSettings: settings), to: id)
         cellularMessage = enabled ? JL("تم إرسال أمر تشغيل الشريحة", "Cellular enable command sent") : JL("تم إرسال أمر إطفاء بيانات الشريحة", "Cellular data disable command sent")
+    }
+
+    private func sendCloudToESP() {
+        guard let id = selectedDeviceID else { return }
+        let cleanHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let portValue = Int(port), portValue > 0 else {
+            espCloudMessage = JL("رقم المنفذ غير صحيح", "Invalid port number"); return
+        }
+        let settings = ESPCloudSettings(host: cleanHost, port: portValue,
+                                        username: espCloudUser.trimmingCharacters(in: .whitespacesAndNewlines),
+                                        password: espCloudPassword)
+        let ok = mqtt.sendESPCommand(VehicleCommand(action: .cloudConfig, cloudSettings: settings), to: id)
+        espCloudMessage = ok ? JL("انرسلت بالبلوتوث. الجهاز يحفظها ويتصل بالسيرفر خلال ثواني.", "Sent over Bluetooth. The device saves them and connects within seconds.")
+                             : JL("لازم يكون الآيفون متصل بالجهاز بالبلوتوث", "The iPhone must be connected to the device over Bluetooth")
+        if ok { espCloudPassword = "" }
     }
 
     private func saveCellular() {
