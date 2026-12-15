@@ -1467,6 +1467,9 @@ private struct ESPStatusView: View {
                         statusRow(JL("نسخة قطعة البلوتوث", "Bluetooth module firmware"), vehicle.bleFirmwareVersion)
                     }
                 }
+                // Both firmware versions sit together so a mismatch is easy to spot.
+                statusRow(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير ESP", "ESP firmware") : JL("نسخة اللوحة الرئيسية", "Main board firmware"),
+                          fresh?.version ?? (vehicle.online ? (vehicle.firmwareVersion.isEmpty ? "—" : vehicle.firmwareVersion) : "—"))
                 statusRow(JL("بطارية ESP", "ESP battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
                 Text(!vehicle.online || vehicle.espTemperatureC == nil ? JL("بانتظار قراءة حرارة فعلية", "Waiting for a live temperature reading") : vehicle.espThermalLevel >= 2 ? JL("حرارة مرتفعة جداً؛ افحص التهوية والتغذية", "Very high temperature; check ventilation and power") : vehicle.espThermalLevel == 1 ? JL("حرارة مرتفعة؛ افحص التهوية", "High temperature; check ventilation") : JL("الحرارة دون حد التنبيه", "Temperature below warning threshold"))
                     .foregroundStyle(vehicle.online && vehicle.espTemperatureC != nil && vehicle.espThermalLevel > 0 ? Color.orange : Color.secondary)
@@ -1482,7 +1485,6 @@ private struct ESPStatusView: View {
                 if vehicle.online && vehicle.espResetReason == 9 {
                     Text(JL("آخر إعادة تشغيل: هبوط تغذية (Brownout)، وليس إثباتاً لعطل حراري.", "Last reset: brownout; this does not prove a thermal fault.")).foregroundStyle(.orange)
                 }
-                statusRow(JL("فيرموير ESP", "ESP firmware"), fresh?.version ?? (vehicle.online ? (vehicle.firmwareVersion.isEmpty ? "—" : vehicle.firmwareVersion) : "—"))
             }
             Section(JL("تشخيص ESP الكامل", "Full ESP diagnostics")) {
                 Button {
