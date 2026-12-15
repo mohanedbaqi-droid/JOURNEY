@@ -562,12 +562,18 @@ struct ContentView: View {
     private func deviceHeader(_ device: DeviceProfile, vehicle: VehicleState) -> some View {
         VStack(spacing: 4) {
             HStack {
+                // v2.4.112: battery gauge replaces the menu icon; tap still opens the menu.
                 Button { showingDevices = true } label: {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.title3)
-                        .foregroundStyle(JourneyTheme.accent)
-                        .frame(width: 44, height: 44)
+                    JourneyBatteryGauge(
+                        carVoltage: vehicle.batteryVoltage,
+                        espPercent: vehicle.espBatteryValid ? vehicle.espBatteryPercent : nil,
+                        espCharging: (vehicle.espBatteryPowerState ?? 0) >= 1
+                    )
+                    .frame(width: 60, height: 60)
+                    .journeyLiquidGlass(in: Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint(JL("يفتح القائمة", "Opens the menu"))
                 Spacer()
                 VStack(spacing: 3) {
                     Text("JOURNEY")
