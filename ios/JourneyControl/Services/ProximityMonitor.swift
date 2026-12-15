@@ -320,6 +320,12 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         let wantedID = pending?.deviceID ?? preferredDeviceID
         guard let wantedID, name == wantedID || name == "JOURNEY-\(wantedID)" || name == "JOURNEY HID" else { return }
         if name == "JOURNEY HID" { freshPeripheralIDs.insert(peripheral.identifier) }
+        if let old = peripherals[wantedID], old.identifier != peripheral.identifier {
+            // A different board with this car's name is advertising (the ESP was
+            // replaced or re-flashed). Drop the pending connect to the old one.
+            if old.state == .connected { return }
+            central.cancelPeripheralConnection(old)
+        }
         peripherals[wantedID] = peripheral
         deviceIDs[peripheral.identifier] = wantedID
         defaults.set(peripheral.identifier.uuidString, forKey: "journey.ble.peripheral.\(wantedID)")
@@ -638,7 +644,9 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     private func startPreferredScan(deviceID: String) {
         guard !demoSuspended else { return }
         guard central.state == .poweredOn, preferredDeviceID == deviceID else { return }
-        if let p = peripherals[deviceID], p.state == .connected || p.state == .connecting { return }
+        // Only a live link stops the scan. A pending connect() to a saved board
+        // never times out, so waiting on it would hide a replaced ESP for ever.
+        if let p = peripherals[deviceID], p.state == .connected { return }
         status = JL("جاري البحث عن ESP", "Searching for ESP")
         if central.isScanning { central.stopScan() }
         // Scan all BLE advertisements here instead of filtering by service UUID.
