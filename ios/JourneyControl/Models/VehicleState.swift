@@ -15,6 +15,9 @@ struct VehicleState: Codable {
     var bleFirmwareVersion = ""
     var espBatteryVoltage: Double? = nil
     var espBatteryPercent: Double? = nil
+    /// 0 = on battery, 1 = charging, 2 = full on external power (solar/USB).
+    var espBatteryPowerState: Int? = nil
+    var espBatteryRate: Double? = nil
     var espTempWarningC: Int? = nil
     /// v12.92: how strongly the ESP hears this iPhone (dBm), from the health packet.
     var espSeenRssi: Int? = nil
@@ -198,7 +201,7 @@ struct VehicleState: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, bleTemperatureC, bleTemperatureValid, bleFirmwareVersion, espBatteryVoltage, espBatteryPercent, espBatteryValid, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
+        case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, bleTemperatureC, bleTemperatureValid, bleFirmwareVersion, espBatteryVoltage, espBatteryPercent, espBatteryValid, espBatteryPowerState, espBatteryRate, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
         case doorOpenMask, doorKnownMask, parkingLightsOn, parkingLightsValid
         case bodyStatePacket, rpmValid, coolantValid, speedValid, doorsValid, lightsValid, turnsValid, readDiagnostics
         case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
@@ -230,6 +233,8 @@ struct VehicleState: Codable {
         if espBatteryValid {
             espBatteryVoltage = try box.decodeIfPresent(Double.self, forKey: .espBatteryVoltage)
             espBatteryPercent = try box.decodeIfPresent(Double.self, forKey: .espBatteryPercent)
+            espBatteryPowerState = try box.decodeIfPresent(Int.self, forKey: .espBatteryPowerState).flatMap { (0...2).contains($0) ? $0 : nil }
+            espBatteryRate = try box.decodeIfPresent(Double.self, forKey: .espBatteryRate)
         }
         let warning = try box.decodeIfPresent(Int.self, forKey: .espTempWarningC)
         espTempWarningC = warning.flatMap { (35...75).contains($0) ? $0 : nil }

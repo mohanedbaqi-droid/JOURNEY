@@ -1471,6 +1471,20 @@ private struct ESPStatusView: View {
                 statusRow(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير ESP", "ESP firmware") : JL("نسخة اللوحة الرئيسية", "Main board firmware"),
                           fresh?.version ?? (vehicle.online ? (vehicle.firmwareVersion.isEmpty ? "—" : vehicle.firmwareVersion) : "—"))
                 statusRow(JL("بطارية ESP", "ESP battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
+                if vehicle.online, vehicle.espBatteryPercent != nil, let power = vehicle.espBatteryPowerState {
+                    HStack {
+                        Label(power == 1 ? JL("يشحن من الكهرباء الخارجية", "Charging from external power")
+                              : power == 2 ? JL("ممتلئة · تعمل على الكهرباء الخارجية", "Full · running on external power")
+                              : JL("تعمل على البطارية", "Running on battery"),
+                              systemImage: power == 1 ? "bolt.fill" : power == 2 ? "powerplug.fill" : "battery.75")
+                            .foregroundStyle(power == 0 ? Color.orange : Color.green)
+                            .font(.subheadline)
+                        Spacer()
+                        if let rate = vehicle.espBatteryRate, abs(rate) >= 0.5 {
+                            Text(String(format: "%+.1f%%/h", rate)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 Text(!vehicle.online || vehicle.espTemperatureC == nil ? JL("بانتظار قراءة حرارة فعلية", "Waiting for a live temperature reading") : vehicle.espThermalLevel >= 2 ? JL("حرارة مرتفعة جداً؛ افحص التهوية والتغذية", "Very high temperature; check ventilation and power") : vehicle.espThermalLevel == 1 ? JL("حرارة مرتفعة؛ افحص التهوية", "High temperature; check ventilation") : JL("الحرارة دون حد التنبيه", "Temperature below warning threshold"))
                     .foregroundStyle(vehicle.online && vehicle.espTemperatureC != nil && vehicle.espThermalLevel > 0 ? Color.orange : Color.secondary)
                 statusRow(JL("حد التنبيه المحفوظ", "Saved warning threshold"), fresh != nil ? JL("غير مدعوم بإصدار فحص FRESH", "Not supported by FRESH bench firmware") : (vehicle.espTempWarningC.map { "\($0) °C" } ?? JL("بانتظار ESP", "Waiting for ESP")))
@@ -1702,6 +1716,7 @@ private struct ESPStatusView: View {
             "BLE module firmware: \(v.bleFirmwareVersion.isEmpty ? "N/A" : v.bleFirmwareVersion)",
             "Battery voltage: \(v.espBatteryVoltage.map { String(format: "%.2f V", $0) } ?? "N/A")",
             "Battery percent: \(v.espBatteryPercent.map { String(format: "%.1f%%", $0) } ?? "N/A")",
+            "Battery power state: \(v.espBatteryPowerState.map { ["on battery", "charging", "full on external power"][$0] } ?? "N/A") rate=\(v.espBatteryRate.map { String(format: "%.1f%%/h", $0) } ?? "N/A")",
             "Thermal level: \(v.espThermalLevel)",
             "Sleeping: \(value(v.espSleeping))",
             "Remote powered: \(value(v.remotePowered))",
