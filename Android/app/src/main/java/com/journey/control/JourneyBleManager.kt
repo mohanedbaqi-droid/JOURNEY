@@ -17,7 +17,15 @@ import java.util.ArrayDeque
 @SuppressLint("MissingPermission")
 class JourneyBleManager(private val context:Context, private val onState:(String)->Unit, private val onStatus:(Boolean,String)->Unit, private val onRssi:(Int)->Unit={}){
  private val handler=Handler(Looper.getMainLooper())
- private val adapter=(context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+ private val manager=context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+ private val adapter=manager?.adapter
+ private val prefs=context.getSharedPreferences("journey.ble",Context.MODE_PRIVATE)
+ // 2.4.114: the ESP also advertises HID, so Android itself connects to it
+ // (bonded gamepad) and the ESP stops advertising once two phones hold a link.
+ // A scan then never finds it. Try the already-connected / last known device
+ // directly first, and scan only if none of them is the JOURNEY ESP.
+ private val candidates=ArrayDeque<BluetoothDevice>()
+ private var directTimeout:Runnable?=null
  private var gatt:BluetoothGatt?=null
  private var cmd:BluetoothGattCharacteristic?=null
  private var scan:ScanCallback?=null
@@ -39,16 +47,33 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   if(adapter?.isEnabled!=true){onStatus(false,"BLE_DISABLED");return@post}
   stopScan();closeGatt();phoneId=id;active=true
   onStatus(false,"SEARCHING")
-  val scanner=adapter.bluetoothLeScanner ?: return@post
+  candidates.clear()
+  prefs.getString("address",null)?.let{a->runCatching{adapter.getRemoteDevice(a)}.getOrNull()?.let{candidates.add(it)}}
+  runCatching{manager?.getConnectedDevices(BluetoothProfile.GATT)}.getOrNull()?.forEach{d->if(candidates.none{it.address==d.address})candidates.add(d)}
+  if(tryNextCandidate())return@post
+  scanForEsp()
+ }}
+ /** Connects to the next known device; false when none are left. */
+ private fun tryNextCandidate():Boolean{
+  val d=candidates.pollFirst()?:return false
+  onStatus(false,"CONNECTING")
+  gatt=if(Build.VERSION.SDK_INT>=23)d.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE) else d.connectGatt(context,false,callback)
+  directTimeout=Runnable{if(!ready&&active){closeGatt();if(!tryNextCandidate())scanForEsp()}}.also{handler.postDelayed(it,9000)}
+  return true
+ }
+ private fun scanForEsp(){
+  if(!active)return
+  onStatus(false,"SEARCHING")
+  val scanner=adapter?.bluetoothLeScanner ?: return
   val callback=object:ScanCallback(){
    override fun onScanResult(type:Int,r:ScanResult){handler.post{if(scan===this){stopScan();connect(r.device)}}}
    override fun onScanFailed(error:Int){handler.post{stopScan();onStatus(false,"SCAN_ERROR_$error")}}
   };scan=callback
   runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}.onFailure{stopScan();onStatus(false,"SCAN_ERROR")}
   scanTimeout=Runnable{if(scan!=null){stopScan();onStatus(false,"NOT_FOUND")}}.also{handler.postDelayed(it,20000)}
- }}
+ }
  private fun stopScan(){scanTimeout?.let{handler.removeCallbacks(it)};scan?.let{if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(it)}};scan=null}
- private fun closeGatt(){ready=false;cmd=null;queue.clear();busy=false;discovering=false;mtu=23;writeTimeout?.let{handler.removeCallbacks(it)};if(permitted())runCatching{gatt?.disconnect();gatt?.close()};gatt=null}
+ private fun closeGatt(){directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null;ready=false;cmd=null;queue.clear();busy=false;discovering=false;mtu=23;writeTimeout?.let{handler.removeCallbacks(it)};if(permitted())runCatching{gatt?.disconnect();gatt?.close()};gatt=null}
  fun stop(){handler.post{active=false;stopScan();closeGatt();onStatus(false,"DISCONNECTED")}}
  private fun connect(device:BluetoothDevice){onStatus(false,"CONNECTING");gatt=device.connectGatt(context,false,callback)}
  private fun discover(g:BluetoothGatt){if(!discovering){discovering=true;if(!g.discoverServices())fail(g,"DISCOVERY_FAILED")}}
@@ -63,7 +88,9 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   override fun onServicesDiscovered(g:BluetoothGatt,status:Int){handler.post{
    if(g!==gatt)return@post
    val svc=g.getService(service);cmd=svc?.getCharacteristic(command);val st=svc?.getCharacteristic(state)
-   if(status!=BluetoothGatt.GATT_SUCCESS||cmd==null||st==null){fail(g,"SERVICE_MISSING");return@post}
+   if(status!=BluetoothGatt.GATT_SUCCESS||cmd==null||st==null){
+    if(candidates.isNotEmpty()||directTimeout!=null){closeGatt();if(!tryNextCandidate())scanForEsp();return@post}
+    fail(g,"SERVICE_MISSING");return@post}
    val descriptor=st.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
    if(descriptor==null||!g.setCharacteristicNotification(st,true)){fail(g,"NOTIFICATIONS_FAILED");return@post}
    val ok=if(Build.VERSION.SDK_INT>=33)g.writeDescriptor(descriptor,BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)==BluetoothStatusCodes.SUCCESS else {descriptor.value=BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE;g.writeDescriptor(descriptor)}
@@ -72,7 +99,9 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   override fun onDescriptorWrite(g:BluetoothGatt,d:BluetoothGattDescriptor,status:Int){handler.post{
    if(g!==gatt)return@post
    if(status!=BluetoothGatt.GATT_SUCCESS){fail(g,"NOTIFICATIONS_FAILED");return@post}
-   ready=true;onStatus(true,"CONNECTED");send(JourneyProtocol.command(phoneId,"owner_status"));pollRssi(g)
+   ready=true;directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null
+   prefs.edit().putString("address",g.device.address).apply()
+   onStatus(true,"CONNECTED");send(JourneyProtocol.command(phoneId,"owner_status"));pollRssi(g)
   }}
   @Deprecated("Deprecated in Java") override fun onCharacteristicChanged(g:BluetoothGatt,c:BluetoothGattCharacteristic){val bytes=c.value?.clone()?:return;deliver(g,c.uuid,bytes)}
   override fun onCharacteristicChanged(g:BluetoothGatt,c:BluetoothGattCharacteristic,value:ByteArray){deliver(g,c.uuid,value.clone())}
