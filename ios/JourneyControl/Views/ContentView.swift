@@ -1929,6 +1929,12 @@ private struct OBDStatusView: View {
                             .buttonStyle(.bordered)
                             .font(.caption)
                             .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
+                        Divider()
+                        Text(JL("البحث عن رسالة البانزين: اضغط «بحث بكل رسائل CAN» قبل التعبئة، وبعد 40 ثانية اسحب التشخيص. عيدها بعد التعبئة.", "Finding the fuel message: tap “Sweep all CAN messages” before filling up, pull diagnostics after 40 s, and repeat after filling."))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button(JL("بحث بكل رسائل CAN", "Sweep all CAN messages"), systemImage: "magnifyingglass.circle.fill") { sweepCan() }
+                            .buttonStyle(.bordered)
+                            .disabled(deviceID == nil || !vehicle.obdConnected)
                     }
                     .padding(14)
                     .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
@@ -1977,6 +1983,12 @@ private struct OBDStatusView: View {
         guard let deviceID else { return }
         let command = VehicleCommand(action: .fuelCalibrate, fuelPoint: point)
         statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("انحفظت نقطة البانزين.", "Fuel point saved.") : JL("تعذر إرسال المعايرة", "Could not send calibration")
+    }
+
+    private func sweepCan() {
+        guard let deviceID else { return }
+        let command = VehicleCommand(action: .canSniff)
+        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("بدأ البحث (40 ثانية). بعدها اسحب التشخيص.", "Sweep started (40 s). Then pull diagnostics.") : JL("تعذر إرسال طلب البحث", "Could not send sweep request")
     }
 
     private func scanTroubleCodes() {

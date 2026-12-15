@@ -44,6 +44,7 @@ enum BenchAction: String, Codable, Hashable {
     case cellularForget = "cellular_forget"
     case connectionPriority = "connection_priority"
     case fuelCalibrate = "fuel_calibrate"
+    case canSniff = "can_sniff"
 }
 
 struct KeylessEntryConfig: Codable, Equatable {
@@ -312,6 +313,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .fuelCalibrate:
             title = JL("معايرة البانزين", "Calibrate fuel gauge")
             icon = "fuelpump.fill"
+        case .canSniff:
+            title = JL("بحث بكل رسائل CAN", "Sweep all CAN messages")
+            icon = "magnifyingglass.circle.fill"
         }
     }
 
