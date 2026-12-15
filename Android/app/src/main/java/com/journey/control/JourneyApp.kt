@@ -155,16 +155,16 @@ private val English=staticCompositionLocalOf{false}
 @Composable private fun StatusStrip(s:VehicleState){
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
   val lockKnown=s.online&&s.canLockValid
-  StatusPill(if(lockKnown){if(s.canLocked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("القفل غير معروف","Lock unknown"),if(lockKnown&&!s.canLocked)Icons.Default.LockOpen else if(lockKnown)Icons.Default.Lock else Icons.Default.HelpOutline,lockKnown&&!s.canLocked,Modifier.weight(1f))
+  StatusPill(if(lockKnown){if(s.canLocked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("القفل ؟","Lock ?"),if(lockKnown&&!s.canLocked)Icons.Default.LockOpen else if(lockKnown)Icons.Default.Lock else Icons.Default.HelpOutline,lockKnown&&!s.canLocked,Modifier.weight(1f))
   StatusPill(engineText(s),Icons.Default.PrecisionManufacturing,s.online&&s.engineRunning,Modifier.weight(1f))
-  StatusPill(if(s.online&&s.gpsValid)L("GPS متصل","GPS connected")else L("GPS غير متاح","GPS unavailable"),Icons.Default.NearMe,s.online&&s.gpsValid,Modifier.weight(1f))
+  StatusPill(if(s.online&&s.gpsValid)L("GPS متصل","GPS on")else L("بدون GPS","No GPS"),Icons.Default.NearMe,s.online&&s.gpsValid,Modifier.weight(1f))
  }
 }
 @Composable private fun StatusPill(text:String,icon:ImageVector,active:Boolean,m:Modifier){
  val ink=MaterialTheme.colorScheme.onSurface
  val c=if(active)Cyan else ink.copy(alpha=.65f)
  Row(m.clip(CircleShape).background(if(active)Cyan.copy(alpha=.13f)else ink.copy(alpha=.055f)).border(1.dp,if(active)Cyan.copy(alpha=.30f)else ink.copy(alpha=.07f),CircleShape).padding(horizontal=8.dp,vertical=9.dp),horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
-  Icon(icon,null,Modifier.size(15.dp),tint=c);Text(text,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,color=c)
+  Icon(icon,null,Modifier.size(14.dp),tint=c);Text(text,fontSize=11.sp,lineHeight=13.sp,fontWeight=FontWeight.SemiBold,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=c)
  }
 }
 // iPhone quick navigation: OBD · ESP · NFC · HUD in one glass bar.
