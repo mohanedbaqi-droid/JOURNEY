@@ -34,6 +34,8 @@ private val English=staticCompositionLocalOf{false}
 @Composable private fun L(ar:String,en:String)=if(English.current)en else ar
 @Composable fun JourneyApp(vm:JourneyViewModel){
  val s by vm.state.collectAsState();val en by vm.english.collectAsState();val dark by vm.dark.collectAsState();var tab by rememberSaveable{mutableIntStateOf(2)}
+ // 2.4.114: Back returns to the home page instead of closing the app.
+ androidx.activity.compose.BackHandler(enabled=tab!=2){tab=2}
  CompositionLocalProvider(English provides en,LocalLayoutDirection provides if(en)LayoutDirection.Ltr else LayoutDirection.Rtl){
   MaterialTheme(colorScheme=if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
@@ -281,7 +283,13 @@ private val English=staticCompositionLocalOf{false}
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button({vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("موافقة","Approve"))};OutlinedButton({vm.send("owner_reject",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("رفض","Reject"))}}
    }
   }
-  else->{Text(L("الهاتف الإداري يوافق على ربط هذا الجهاز قبل تفعيل الأوامر.","The administrator phone must approve this device before commands are enabled."),fontSize=12.sp,color=small);OutlinedButton({vm.send("owner_request")},enabled=s.online){Text(L("إرسال طلب ربط","Request pairing"))}}
+  else->{
+   var sent by remember{mutableStateOf<Boolean?>(null)}
+   Text(L("الهاتف الإداري يوافق على ربط هذا الجهاز قبل تفعيل الأوامر.","The administrator phone must approve this device before commands are enabled."),fontSize=12.sp,color=small)
+   OutlinedButton({sent=vm.send("owner_request")}){Text(L("إرسال طلب ربط","Request pairing"))}
+   if(sent==true)Text(L("انرسل الطلب؛ وافق عليه من الآيفون (أجهزة المالك).","Request sent; approve it on the iPhone (Owner devices)."),fontSize=12.sp,color=Color(0xFF22C55E))
+   if(sent==false)Text(L("ما انرسل: البلوتوث مو جاهز. انتظر ثواني وأعد.","Not sent: Bluetooth not ready. Wait a moment and retry."),fontSize=12.sp,color=Color(0xFFF97316))
+  }
  }
 }
 @Composable private fun GlassCard(content:@Composable ColumnScope.()->Unit){
