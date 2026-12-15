@@ -1443,7 +1443,7 @@ private struct ESPStatusView: View {
                 Label(JLStored(bluetoothStatus), systemImage: "antenna.radiowaves.left.and.right")
                     .foregroundStyle(JLStored(bluetoothStatus).hasPrefix(JL("BLE متصل", "BLE connected")) ? .green : .orange)
                 statusRow(JL("حالة ESP", "ESP status"), fresh != nil ? JL("FRESH HID متصل", "FRESH HID connected") : (vehicle.online ? JL("متصل", "Connected") : JL("بانتظار الاتصال", "Waiting for connection")))
-                statusRow(JL("وقت التشغيل", "Uptime"), fresh.map { JL("\($0.uptimeMs / 1000) ثانية", "\($0.uptimeMs / 1000) seconds") } ?? JL("\(vehicle.uptimeSeconds) ثانية", "\(vehicle.uptimeSeconds) seconds"))
+                statusRow(JL("وقت التشغيل", "Uptime"), journeyUptimeText(fresh.map { Int($0.uptimeMs / 1000) } ?? Int(vehicle.uptimeSeconds)))
                 statusRow(JL("طاقة الريموت", "Remote power"), fresh.map { $0.remotePower ? JL("مشتغلة", "On") : JL("مطفأة", "Off") } ?? (!vehicle.online ? JL("غير متاح", "Unavailable") : (vehicle.remotePowered ? JL("مشتغلة", "On") : JL("مطفأة", "Off"))))
                 statusRow(JL("أجهزة المالك", "Owner devices"), fresh.map { JL("\($0.owners) / 10 مسجّل", "\($0.owners) / 10 registered") } ?? (vehicle.ownerStateKnown ? JL("\(vehicle.authorizedPhoneCount) / 10 مسجّل", "\(vehicle.authorizedPhoneCount) / 10 registered") : JL("بانتظار ESP", "Waiting for ESP")))
                 if let fresh {
@@ -3207,4 +3207,16 @@ private struct JourneyIsolatedDemoView: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+/// v2.4.110: uptime as days, hours, minutes and seconds (largest units only).
+func journeyUptimeText(_ totalSeconds: Int) -> String {
+    let t = max(0, totalSeconds)
+    let d = t / 86400, h = (t % 86400) / 3600, m = (t % 3600) / 60, sec = t % 60
+    var ar: [String] = [], en: [String] = []
+    if d > 0 { ar.append("\(d) يوم"); en.append("\(d)d") }
+    if h > 0 || d > 0 { ar.append("\(h) ساعة"); en.append("\(h)h") }
+    if m > 0 || h > 0 || d > 0 { ar.append("\(m) دقيقة"); en.append("\(m)m") }
+    if d == 0 { ar.append("\(sec) ثانية"); en.append("\(sec)s") }
+    return JL(ar.joined(separator: " و"), en.joined(separator: " "))
 }
