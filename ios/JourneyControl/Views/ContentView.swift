@@ -566,7 +566,7 @@ struct ContentView: View {
                 Button { showingDevices = true } label: {
                     JourneyBatteryGauge(
                         carVoltage: vehicle.batteryVoltage,
-                        espPercent: vehicle.espBatteryValid ? vehicle.espBatteryPercent : nil,
+                        espPercent: vehicle.online ? vehicle.espBatteryPercent : nil,
                         espCharging: (vehicle.espBatteryPowerState ?? 0) >= 1
                     )
                     .frame(width: 60, height: 60)
