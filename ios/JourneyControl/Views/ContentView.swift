@@ -988,7 +988,7 @@ struct ContentView: View {
             }
             .font(.caption)
             .foregroundStyle(JourneyTheme.ink.opacity(0.47))
-                Label(JL("RPM والحرارة وحالة الأبواب واللايت والإشارات من إطارات CAN المؤكدة عبر OBD؛ السرعة والبنزين من PIDs القياسية", "RPM, coolant, doors, lights and turn signals use confirmed CAN frames through OBD; speed and fuel use standard PIDs."), systemImage: "info.circle.fill")
+                Label(JL("RPM والحرارة والأبواب واللايت والإشارات والسرعة والبانزين من إطارات CAN عبر OBD؛ البانزين بعد المعايرة", "RPM, coolant, doors, lights, signals, speed and fuel come from CAN frames through OBD; fuel after calibration."), systemImage: "info.circle.fill")
                 .font(.caption)
                 .foregroundStyle(JourneyTheme.accent)
         }
@@ -1913,6 +1913,23 @@ private struct OBDStatusView: View {
                     .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 10) {
+                        Text(JL("البانزين", "Fuel")).font(.headline)
+                        obdRow(JL("القراءة الخام", "Raw reading"), vehicle.fuelCandidateRaw.map { "\($0)" } ?? "—")
+                        obdRow(JL("النسبة", "Level"), vehicle.fuelLevelValid ? "\(vehicle.fuelLevelPercent)%" : JL("تحتاج معايرة الممتلئ", "Needs the full point"))
+                        Text(JL("الفارغ مسجّل (63). بعد ما تملي الخزان والسيارة شغالة اضغط «الخزان ممتلئ الآن».", "Empty is recorded (63). After filling up, with the car on, tap “Tank is full now”."))
+                            .font(.caption).foregroundStyle(.secondary)
+                        HStack {
+                            Button(JL("الخزان ممتلئ الآن", "Tank is full now"), systemImage: "fuelpump.fill") { calibrateFuel("full") }
+                                .buttonStyle(.borderedProminent)
+                            Button(JL("فارغ الآن", "Empty now"), systemImage: "fuelpump") { calibrateFuel("empty") }
+                                .buttonStyle(.bordered)
+                        }
+                        .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
+                    }
+                    .padding(14)
+                    .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+
+                    VStack(alignment: .leading, spacing: 10) {
                         Text(JL("الأخطاء والتحليل", "Faults and analysis")).font(.headline)
                         obdRow(JL("الأكواد", "Codes"), vehicle.diagnosticCodes.isEmpty ? JL("لا توجد أكواد", "No codes") : vehicle.diagnosticCodes.joined(separator: ", "))
                         Text(JL("فحص الأكواد يدوي فقط؛ لا يوجد فحص دوري بالخلفية.", "Code scanning is manual only. There is no periodic background scan."))
@@ -1950,6 +1967,12 @@ private struct OBDStatusView: View {
             }
         }
         .tint(JourneyTheme.accent)
+    }
+
+    private func calibrateFuel(_ point: String) {
+        guard let deviceID else { return }
+        let command = VehicleCommand(action: .fuelCalibrate, fuelPoint: point)
+        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("انحفظت نقطة البانزين.", "Fuel point saved.") : JL("تعذر إرسال المعايرة", "Could not send calibration")
     }
 
     private func scanTroubleCodes() {

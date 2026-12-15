@@ -43,6 +43,7 @@ enum BenchAction: String, Codable, Hashable {
     case cellularTest = "cellular_test"
     case cellularForget = "cellular_forget"
     case connectionPriority = "connection_priority"
+    case fuelCalibrate = "fuel_calibrate"
 }
 
 struct KeylessEntryConfig: Codable, Equatable {
@@ -81,6 +82,7 @@ struct VehicleCommand: Codable {
     let diagnosticSince: UInt32?
     let cellularSettings: ESPCellularSettings?
     let connectionPriority: ESPConnectionPriority?
+    let fuelPoint: String?
 
     /// BLE commands must stay compact.  Encoding Swift optionals with the
     /// compiler-generated encoder writes every unused field as `null`, which
@@ -89,10 +91,10 @@ struct VehicleCommand: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
-        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority
+        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint
     }
 
-    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil) {
+    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil) {
         self.id = UUID().uuidString
         self.phoneID = AppConfig.phoneID
         self.action = action
@@ -110,6 +112,7 @@ struct VehicleCommand: Codable {
         self.diagnosticSince = diagnosticSince
         self.cellularSettings = cellularSettings
         self.connectionPriority = connectionPriority
+        self.fuelPoint = fuelPoint
     }
 
     func encode(to encoder: Encoder) throws {
@@ -131,6 +134,7 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(diagnosticSince, forKey: .diagnosticSince)
         try container.encodeIfPresent(cellularSettings, forKey: .cellularSettings)
         try container.encodeIfPresent(connectionPriority, forKey: .connectionPriority)
+        try container.encodeIfPresent(fuelPoint, forKey: .fuelPoint)
     }
 }
 
@@ -305,6 +309,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .connectionPriority:
             title = JL("تحديث أولوية الاتصال", "Update connection priority")
             icon = "arrow.up.arrow.down"
+        case .fuelCalibrate:
+            title = JL("معايرة البانزين", "Calibrate fuel gauge")
+            icon = "fuelpump.fill"
         }
     }
 

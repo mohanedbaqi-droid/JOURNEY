@@ -131,6 +131,8 @@ struct VehicleState: Codable {
     var throttlePercent = 0
     var fuelLevelPercent = 0
     var fuelLevelValid = false
+    /// 2.4.106: raw fuel byte (CAN 0x180 B6), for calibrating empty/full on the ESP.
+    var fuelCandidateRaw: Int? = nil
     var engineRuntimeSeconds = 0
     var controlVoltage = 0.0
     var batteryVoltage = 0.0
@@ -198,6 +200,8 @@ struct VehicleState: Codable {
         case ignition = "ig"
         case fuelLevel = "fl"
         case fuelValid = "fv"
+        case fuelCandidateRaw = "fcr"
+        case fuelCandidateValid = "fcv"
     }
 
     enum CodingKeys: String, CodingKey {
@@ -343,6 +347,9 @@ struct VehicleState: Codable {
         throttlePercent = try box.decodeIfPresent(Int.self, forKey: .throttlePercent) ?? 0
         fuelLevelPercent = try box.decodeIfPresent(Int.self, forKey: .fuelLevelPercent) ?? (try compact.decodeIfPresent(Int.self, forKey: .fuelLevel) ?? 0)
         fuelLevelValid = try box.decodeIfPresent(Bool.self, forKey: .fuelLevelValid) ?? ((try compact.decodeIfPresent(Int.self, forKey: .fuelValid) ?? 0) == 1)
+        if (try compact.decodeIfPresent(Int.self, forKey: .fuelCandidateValid) ?? 0) == 1 {
+            fuelCandidateRaw = try compact.decodeIfPresent(Int.self, forKey: .fuelCandidateRaw)
+        }
         engineRuntimeSeconds = try box.decodeIfPresent(Int.self, forKey: .engineRuntimeSeconds) ?? 0
         controlVoltage = try box.decodeIfPresent(Double.self, forKey: .controlVoltage) ?? 0
         batteryVoltage = try box.decodeIfPresent(Double.self, forKey: .batteryVoltage) ?? (try compact.decodeIfPresent(Double.self, forKey: .batteryVoltage) ?? 0)
