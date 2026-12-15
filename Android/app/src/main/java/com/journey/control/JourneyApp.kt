@@ -3,6 +3,11 @@ package com.journey.control
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
@@ -35,7 +40,7 @@ private val English=staticCompositionLocalOf{false}
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
-   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s);3->Car(vm,s);4->MapPage(s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};else->Settings(vm,s)}}}
+   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->Car(vm,s);4->MapPage(s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
   }
  }
 }
@@ -72,18 +77,66 @@ private val English=staticCompositionLocalOf{false}
  }
 }
 @Composable private fun statusText(s:String):String=when(s){"MQTT_CONNECTED"->L("إنترنت متصل عبر MQTT","Internet MQTT connected");"MQTT_CONNECTING"->L("جاري ربط MQTT","Connecting MQTT");"DEMO"->"DEMO • "+L("محاكاة آمنة","Safe simulation");"CONNECTED"->L("BLE متصل","BLE connected");"SEARCHING"->L("جاري البحث عن ESP","Searching for ESP");"CONNECTING"->L("جاري الربط","Connecting");"SENT_WAITING_ESP"->L("تم الإرسال؛ بانتظار رد ESP","Sent; waiting for ESP");"BLE_PERMISSION"->L("اسمح بالبلوتوث من إعدادات التطبيق","Allow Bluetooth in app settings");"BLE_DISABLED"->L("فعّل البلوتوث","Enable Bluetooth");"NOT_FOUND"->L("لم نجد ESP؛ أعد البحث","ESP not found; search again");"NO_CONNECTION","DISCONNECTED"->L("غير متصل","Disconnected");else->s}
+// 2.4.114: iPhone liquid tab bar. Glass capsule, big home circle in the middle
+// sticking out above and below, a glass droplet that slides to the selected
+// tab and follows the finger when dragged. Order matches the iPhone:
+// Arabic  Map · Car · Home · OBD · About, English the mirror image.
 @Composable private fun Nav(sel:Int,set:(Int)->Unit){
- val labels=listOf(L("معلومات","About"),"OBD",L("الرئيسية","Home"),L("السيارة","Car"),L("الخريطة","Map"))
- val icons=listOf(Icons.Default.Info,Icons.Default.Build,Icons.Default.Home,Icons.Default.DirectionsCar,Icons.Default.Map)
- val scheme=MaterialTheme.colorScheme
- Box(Modifier.fillMaxWidth().background(scheme.background).navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp)){
+ val en=English.current
+ val order=if(en)listOf(0,1,2,3,4) else listOf(4,3,2,1,0)
+ val labels=mapOf(0 to L("معلومات","About"),1 to "OBD",2 to L("الرئيسية","Home"),3 to L("السيارة","Vehicle"),4 to L("الخريطة","Map"))
+ val icons=mapOf(0 to Icons.Default.Info,1 to Icons.Default.MedicalServices,2 to Icons.Default.Home,3 to Icons.Default.DirectionsCar,4 to Icons.Default.Map)
+ val ink=MaterialTheme.colorScheme.onSurface
+ var dragX by remember{mutableStateOf<Float?>(null)}
+ Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=14.dp).padding(bottom=2.dp)){
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
-   Row(Modifier.fillMaxWidth().border(1.dp,scheme.outline.copy(alpha=.6f),RoundedCornerShape(34.dp)).background(scheme.surface,RoundedCornerShape(34.dp)).padding(5.dp),verticalAlignment=Alignment.CenterVertically){
-    for(i in labels.indices){
-     Column(Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).clickable{set(i)}.testTag("nav_$i").padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
-      if(i==2)Box(Modifier.size(46.dp).background(if(sel==i)scheme.primary else scheme.primaryContainer,CircleShape),contentAlignment=Alignment.Center){Icon(icons[i],labels[i],Modifier.size(27.dp),tint=if(sel==i)scheme.onPrimary else scheme.primary)}
-      else Icon(icons[i],labels[i],Modifier.size(24.dp),tint=if(sel==i)scheme.primary else scheme.onSurfaceVariant)
-      Text(labels[i],color=if(sel==i)scheme.primary else scheme.onSurfaceVariant,style=MaterialTheme.typography.labelSmall,maxLines=1)
+   BoxWithConstraints(Modifier.fillMaxWidth().height(84.dp).pointerInput(order){
+    detectHorizontalDragGestures(onDragEnd={dragX=null},onDragCancel={dragX=null}){change,_->
+     dragX=change.position.x
+     val slotPx=(size.width-12.dp.toPx())/order.size
+     val i=((change.position.x-6.dp.toPx())/slotPx).toInt().coerceIn(0,order.size-1)
+     if(order[i]!=sel)set(order[i])
+    }
+   },contentAlignment=Alignment.Center){
+    val inset=6.dp
+    val slot=(maxWidth-inset*2)/order.size
+    val index=order.indexOf(sel).coerceAtLeast(0)
+    val density=androidx.compose.ui.platform.LocalDensity.current
+    val dragging=dragX!=null
+    val target=dragX?.let{with(density){it.toDp()}}?:(inset+slot*(index+0.5f))
+    val x by animateDpAsState(target.coerceIn(inset+slot/2,maxWidth-inset-slot/2),spring(dampingRatio=.62f,stiffness=380f),label="drop")
+    val dw by animateDpAsState(if(dragging)slot+18.dp else slot-4.dp,spring(dampingRatio=.66f),label="dw")
+    val dh by animateDpAsState(if(dragging)80.dp else 56.dp,spring(dampingRatio=.66f),label="dh")
+    // glass bar
+    Box(Modifier.fillMaxWidth().height(64.dp).clip(CircleShape)
+     .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.86f),MaterialTheme.colorScheme.surface.copy(alpha=.80f))))
+     .border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.24f),Cyan.copy(alpha=.22f))),CircleShape))
+    // droplet (hidden under the home circle unless dragging)
+    if(sel!=2||dragging)Box(Modifier.align(Alignment.CenterStart).offset(x=x-dw/2).size(dw,dh).clip(CircleShape)
+     .background(Brush.verticalGradient(listOf(Color.White.copy(alpha=if(dragging).22f else .13f),Cyan.copy(alpha=.10f))))
+     .border(1.dp,Brush.linearGradient(listOf(Color.White.copy(alpha=.45f),Cyan.copy(alpha=.25f))),CircleShape))
+    Row(Modifier.fillMaxWidth().padding(horizontal=inset),verticalAlignment=Alignment.CenterVertically){
+     for(tag in order){
+      val selected=sel==tag
+      if(tag==2){
+       val scale by animateFloatAsState(if(selected)1f else .94f,spring(dampingRatio=.62f),label="home")
+       Box(Modifier.weight(1f),contentAlignment=Alignment.Center){
+        Column(Modifier.size(84.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(CircleShape)
+         .background(if(selected)Brush.verticalGradient(listOf(Cyan,Color(0xFF0A8FB5))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant,MaterialTheme.colorScheme.surface)))
+         .border(1.5.dp,Cyan.copy(alpha=if(selected).9f else .5f),CircleShape).clickable{set(2)}.testTag("nav_2"),
+         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+         Icon(Icons.Default.Home,labels[2],Modifier.size(28.dp),tint=if(selected)Color.White else Cyan)
+         Text(labels[2]!!,fontSize=11.sp,fontWeight=FontWeight.Black,maxLines=1,color=if(selected)Color.White else Cyan)
+        }
+       }
+      }else{
+       val scale by animateFloatAsState(if(selected)(if(dragging)1.28f else 1.12f) else 1f,spring(dampingRatio=.7f),label="tab$tag")
+       Column(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(27.dp)).clickable{set(tag)}.testTag("nav_$tag"),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterVertically)){
+        Icon(icons[tag]!!,labels[tag],Modifier.size(20.dp).graphicsLayer{scaleX=scale;scaleY=scale},tint=if(selected)Cyan else ink.copy(alpha=.62f))
+        Text(labels[tag]!!,fontSize=10.sp,fontWeight=FontWeight.Bold,maxLines=1,color=if(selected)Cyan else ink.copy(alpha=.62f))
+       }
+      }
      }
     }
    }
@@ -96,32 +149,144 @@ private val English=staticCompositionLocalOf{false}
 ){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}}
 @Composable private fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
  val angled by vm.angled.collectAsState()
- val scheme=MaterialTheme.colorScheme
- Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(scheme.surfaceVariant,scheme.background))),verticalArrangement=Arrangement.spacedBy(8.dp)){
-  JourneyCarVisual(s,angled)
-  Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   // 2.4.114: same three pills as the iPhone: lock (from CAN), engine, GPS.
-   StatusPill(if(s.online&&s.canLockValid){if(s.canLocked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("حالة القفل غير معروفة","Lock state unknown"),if(s.online&&s.canLockValid&&!s.canLocked)Icons.Default.LockOpen else Icons.Default.Lock,Modifier.weight(1f))
-   StatusPill(if(!s.online||!s.rpmValid)L("غير متاح","Unavailable")else if(s.engineRunning)L("تعمل","Running")else L("متوقفة","Stopped"),Icons.Default.DirectionsCar,Modifier.weight(1f))
-   StatusPill(if(s.online&&s.gpsValid)"GPS" else L("GPS غير متاح","GPS unavailable"),Icons.Default.NearMe,Modifier.weight(1f))
+ JourneyCarVisual(s,angled)
+}
+// iPhone status strip: three capsules, cyan when active.
+@Composable private fun StatusStrip(s:VehicleState){
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  val lockKnown=s.online&&s.canLockValid
+  StatusPill(if(lockKnown){if(s.canLocked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("القفل غير معروف","Lock unknown"),if(lockKnown&&!s.canLocked)Icons.Default.LockOpen else if(lockKnown)Icons.Default.Lock else Icons.Default.HelpOutline,lockKnown&&!s.canLocked,Modifier.weight(1f))
+  StatusPill(engineText(s),Icons.Default.PrecisionManufacturing,s.online&&s.engineRunning,Modifier.weight(1f))
+  StatusPill(if(s.online&&s.gpsValid)L("GPS متصل","GPS connected")else L("GPS غير متاح","GPS unavailable"),Icons.Default.NearMe,s.online&&s.gpsValid,Modifier.weight(1f))
+ }
+}
+@Composable private fun StatusPill(text:String,icon:ImageVector,active:Boolean,m:Modifier){
+ val ink=MaterialTheme.colorScheme.onSurface
+ val c=if(active)Cyan else ink.copy(alpha=.65f)
+ Row(m.clip(CircleShape).background(if(active)Cyan.copy(alpha=.13f)else ink.copy(alpha=.055f)).border(1.dp,if(active)Cyan.copy(alpha=.30f)else ink.copy(alpha=.07f),CircleShape).padding(horizontal=8.dp,vertical=9.dp),horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+  Icon(icon,null,Modifier.size(15.dp),tint=c);Text(text,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,color=c)
+ }
+}
+// iPhone quick navigation: OBD · ESP · NFC · HUD in one glass bar.
+@Composable private fun QuickNav(go:(Int)->Unit){
+ val ink=MaterialTheme.colorScheme.onSurface
+ Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.22f),Cyan.copy(alpha=.24f))),RoundedCornerShape(25.dp))){
+  val items=listOf(Triple("OBD",Icons.Default.Hub,1),Triple("ESP",Icons.Default.Memory,6),Triple("NFC",Icons.Default.Nfc,8),Triple("HUD",Icons.Default.Monitor,7))
+  items.forEachIndexed{i,(t,icon,tab)->
+   Column(Modifier.weight(1f).clickable{go(tab)}.padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+    Icon(icon,t,Modifier.size(22.dp),tint=Cyan);Text(t,fontSize=12.sp,fontWeight=FontWeight.Bold,color=ink.copy(alpha=.85f))
+   }
+   if(i<items.size-1)Box(Modifier.width(1.dp).height(56.dp).align(Alignment.CenterVertically).background(Cyan.copy(alpha=.18f)))
   }
  }
 }
-@Composable private fun StatusPill(text:String,icon:ImageVector,m:Modifier)=Row(m.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(20.dp)).padding(horizontal=10.dp,vertical=9.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){Icon(icon,null,Modifier.size(17.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant);Text(text,style=MaterialTheme.typography.labelMedium,maxLines=2,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-@Composable private fun Home(vm:JourneyViewModel,s:VehicleState){
+@Composable private fun Home(vm:JourneyViewModel,s:VehicleState,go:(Int)->Unit){
  val demo by vm.demoEnabled.collectAsState()
- Page{VehicleHero(vm,s);if(demo)DemoControls(vm) else Controls(vm,s);Telemetry(s)}
+ Page{
+  QuickNav(go)
+  VehicleHero(vm,s)
+  StatusStrip(s)
+  if(demo)DemoControls(vm) else Controls(vm,s)
+  Telemetry(s)
+  KeylessCard(s)
+  HealthCard(s)
+  OwnerCard(vm,s)
+  Text("JOURNEY CONNECTED CONTROL",Modifier.fillMaxWidth().padding(vertical=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.34f))
+ }
 }
-@Composable private fun engineText(s:VehicleState)=if(!s.online||!s.rpmValid)L("المحرك غير متاح","Engine unavailable")else if(s.engineRunning)L("المحرك يعمل","Engine running")else L("المحرك متوقف","Engine stopped")
+@Composable private fun engineText(s:VehicleState)=if(!s.online||!s.rpmValid)L("غير متاح","Unavailable")else if(s.engineRunning)L("تعمل","Running")else L("متوقفة","Stopped")
+// iPhone controls: 2×2 large buttons, then remote power the full width.
 @Composable private fun Controls(vm:JourneyViewModel,s:VehicleState){
  val context=LocalContext.current
- Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){Action(L("قفل","Lock"),Icons.Default.Lock,s.online,s.feedbackLock,Modifier.weight(1f)){vm.send("lock")};Action(L("فتح","Unlock"),Icons.Default.LockOpen,s.online,s.feedbackUnlock,Modifier.weight(1f)){vm.send("unlock")}}
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){Action(L("تشغيل","Remote start"),Icons.Default.PowerSettingsNew,s.online,s.feedbackStart,Modifier.weight(1f)){(context as? MainActivity)?.requestAction("start")};Action(L("إنذار","Alarm"),Icons.Default.Notifications,s.online,s.feedbackAlarm,Modifier.weight(1f)){vm.send("horn")}}
-  val remoteText=if(!s.online)L("غير متصل","Disconnected")else if(s.remotePowered)L("شغالة","On")else L("طافية","Off")
-  Action(L("طاقة الريموت","Remote power")+" · "+remoteText,Icons.Default.VpnKey,s.online,s.online&&s.remotePowered,Modifier.fillMaxWidth(),compact=true){vm.send(if(s.remotePowered)"remote_power_off" else "remote_power_on")}
-  if(!s.online)Text(L("اربط ESP لتفعيل التحكم والقراءات.","Connect ESP to enable controls and live readings."),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+ Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   BigControl(L("قفل","Lock"),"Lock",Icons.Default.Lock,Color(0xFF3B82F6),s.feedbackLock,Modifier.weight(1f)){vm.send("lock")}
+   BigControl(L("فتح","Unlock"),"Unlock",Icons.Default.LockOpen,Color(0xFF22C55E),s.feedbackUnlock,Modifier.weight(1f)){vm.send("unlock")}
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   BigControl(L("تشغيل","Start"),"Remote start",Icons.Default.PowerSettingsNew,Color(0xFFF97316),s.feedbackStart,Modifier.weight(1f)){(context as? MainActivity)?.requestAction("start")}
+   BigControl(L("إنذار","Alarm"),"Alarm",Icons.Default.NotificationsActive,Color(0xFFEF4444),s.feedbackAlarm,Modifier.weight(1f)){vm.send("horn")}
+  }
+  BigControl(
+   if(s.remotePowered)L("إطفاء طاقة الريموت","Turn remote power off")else L("تشغيل طاقة الريموت","Turn remote power on"),
+   if(!s.online)L("ESP غير متصل","ESP disconnected")else if(s.remotePowered)L("مشتغل الآن • اضغط للإطفاء","On now • Tap to turn off")else L("طافي • اضغط للتشغيل","Off • Tap to turn on"),
+   Icons.Default.VpnKey,if(s.remotePowered)Color(0xFF22C55E)else Color(0xFFF97316),s.online&&s.remotePowered,Modifier.fillMaxWidth(),
+   status=if(!s.online)L("غير متاح","Unavailable")else if(s.remotePowered)L("مشتغل","On")else L("طافي","Off")
+  ){vm.send(if(s.remotePowered)"remote_power_off" else "remote_power_on")}
  }
+}
+@Composable private fun BigControl(title:String,subtitle:String,icon:ImageVector,tint:Color,active:Boolean,m:Modifier,status:String?=null,on:()->Unit){
+ val ink=MaterialTheme.colorScheme.onSurface
+ val accent=if(active)Color(0xFF22C55E)else Cyan
+ var pressed by remember{mutableStateOf(false)}
+ val scale by animateFloatAsState(if(pressed).975f else 1f,tween(120),label="press")
+ val haptic=androidx.compose.ui.platform.LocalHapticFeedback.current
+ val scope=rememberCoroutineScope()
+ Row(m.heightIn(min=78.dp).graphicsLayer{scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(18.dp))
+  .background(accent.copy(alpha=if(active).16f else .07f)).border(1.dp,accent.copy(alpha=.55f),RoundedCornerShape(18.dp))
+  .clickable{haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress);pressed=true;scope.launch{kotlinx.coroutines.delay(320);pressed=false};on()}
+  .padding(13.dp),horizontalArrangement=Arrangement.spacedBy(13.dp),verticalAlignment=Alignment.CenterVertically){
+  Box(Modifier.size(44.dp).clip(CircleShape).background(tint.copy(alpha=.16f)),contentAlignment=Alignment.Center){Icon(icon,null,Modifier.size(24.dp),tint=accent)}
+  Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+   Text(title,fontWeight=FontWeight.Bold,fontSize=17.sp,maxLines=1,color=accent)
+   Text(subtitle,fontSize=11.sp,maxLines=1,color=if(active)Color(0xFF22C55E)else ink.copy(alpha=.50f))
+  }
+  if(status!=null)Text(status,Modifier.clip(CircleShape).background(if(active)Color(0xFF22C55E).copy(alpha=.14f)else ink.copy(alpha=.07f)).padding(horizontal=8.dp,vertical=5.dp),fontSize=11.sp,fontWeight=FontWeight.Bold,color=if(active)Color(0xFF22C55E)else ink.copy(alpha=.55f))
+ }
+}
+// iPhone "smart entry" card. Keyless runs on the ESP; the app only shows it.
+@Composable private fun KeylessCard(s:VehicleState)=GlassCard{
+ Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
+  Box(Modifier.size(42.dp).clip(CircleShape).background(Cyan.copy(alpha=.14f)),contentAlignment=Alignment.Center){Icon(Icons.Default.Key,null,tint=Cyan)}
+  Column(Modifier.weight(1f)){
+   Text(L("الدخول الذكي","Smart entry"),fontWeight=FontWeight.Bold)
+   Text(L("فتح عند الاقتراب وقفل عند الابتعاد — يقرر الـ ESP","Unlock nearby and lock on departure — decided by the ESP"),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.5f))
+  }
+ }
+}
+@Composable private fun HealthCard(s:VehicleState)=GlassCard{
+ val ink=MaterialTheme.colorScheme.onSurface
+ val age=if(s.lastPacket>0)(android.os.SystemClock.elapsedRealtime()-s.lastPacket)/1000 else -1
+ val update=if(age<0)(if(s.online)L("بانتظار قراءة","Waiting for a reading")else L("غير متصل","Disconnected"))else if(age<60)L("الآن","Now")else L("قبل ${age/60} د","${age/60} min ago")
+ Row(verticalAlignment=Alignment.CenterVertically){
+  Icon(Icons.Default.Shield,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(L("سلامة ومتابعة","Safety and monitoring"),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+  Icon(Icons.Default.NotificationsActive,null,Modifier.size(16.dp),tint=Color(0xFFF97316));Spacer(Modifier.width(4.dp));Text(L("الإنذار جاهز","Alarm ready"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFFF97316))
+ }
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+  HealthMetric(L("البطارية","Battery"),if(s.battery>0)"%.1f V".format(java.util.Locale.US,s.battery)else "—",Icons.Default.BatteryFull,if(s.battery>=12)Color(0xFF22C55E)else Color(0xFFF97316),Modifier.weight(1f))
+  HealthMetric(L("آخر تحديث","Last update"),update,Icons.Default.Update,if(s.online)Cyan else Color(0xFFF97316),Modifier.weight(1f))
+ }
+ Text(if(s.online&&s.lastEvent.isNotBlank()&&s.lastEvent!="waiting")s.lastEvent else L("لا توجد أوامر بعد","No commands yet"),fontSize=11.sp,maxLines=1,color=ink.copy(alpha=.55f))
+}
+@Composable private fun HealthMetric(title:String,value:String,icon:ImageVector,tint:Color,m:Modifier){
+ val ink=MaterialTheme.colorScheme.onSurface
+ Row(m.clip(RoundedCornerShape(14.dp)).background(ink.copy(alpha=.05f)).padding(11.dp),horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically){
+  Icon(icon,null,tint=tint);Column{Text(title,fontSize=11.sp,color=ink.copy(alpha=.48f));Text(value,fontWeight=FontWeight.Bold,fontSize=14.sp,maxLines=1)}
+ }
+}
+@Composable private fun OwnerCard(vm:JourneyViewModel,s:VehicleState)=GlassCard{
+ Row(verticalAlignment=Alignment.CenterVertically){
+  Icon(Icons.Default.ManageAccounts,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(L("أجهزة المالك","Owner devices"),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+  Text("${s.ownerCount} / 10",fontSize=12.sp,fontWeight=FontWeight.Bold,color=Cyan)
+ }
+ val isAdmin=s.adminPhone.isNotBlank()&&s.adminPhone==vm.phoneId
+ val small=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f)
+ when{
+  !s.ownerKnown->Text(L("جاري التحقق من المدير المحفوظ في ESP…","Checking the administrator saved on ESP…"),fontSize=12.sp,color=small)
+  s.ownerCount==0->{Text(L("لا يوجد مالك مسجّل. سجّل هذا الهاتف كمدير.","No registered owner. Register this phone as administrator."),fontSize=12.sp,color=Color(0xFFF97316));Button({vm.send("owner_register")},enabled=s.online){Text(L("تسجيل هذا الهاتف كمدير","Register this phone as administrator"))}}
+  isAdmin->{
+   Text(L("هذا الهاتف هو المدير. الأجهزة الجديدة تحتاج موافقتك.","This phone is the administrator. New devices require your approval."),fontSize=12.sp,color=small)
+   if(s.pendingPhone.isNotBlank()){
+    Text(L("طلب جديد: ${s.pendingPhone.take(8)}…","New request: ${s.pendingPhone.take(8)}…"),fontSize=12.sp,color=Color(0xFFF97316))
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button({vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("موافقة","Approve"))};OutlinedButton({vm.send("owner_reject",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("رفض","Reject"))}}
+   }
+  }
+  else->{Text(L("الهاتف الإداري يوافق على ربط هذا الجهاز قبل تفعيل الأوامر.","The administrator phone must approve this device before commands are enabled."),fontSize=12.sp,color=small);OutlinedButton({vm.send("owner_request")},enabled=s.online){Text(L("إرسال طلب ربط","Request pairing"))}}
+ }
+}
+@Composable private fun GlassCard(content:@Composable ColumnScope.()->Unit){
+ val ink=MaterialTheme.colorScheme.onSurface
+ Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.16f),Cyan.copy(alpha=.14f))),RoundedCornerShape(24.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
 
 @Composable private fun DemoControls(vm:JourneyViewModel)=CardX(L("التحكم بالديمو تحت صورة الجورني","Demo controls below Journey image")){
@@ -178,31 +343,83 @@ private val English=staticCompositionLocalOf{false}
   else Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)){Icon(i,null,Modifier.size(27.dp));Text(t,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)}
  }
 }
-@Composable private fun Metric(label:String,value:String,unit:String,m:Modifier=Modifier){
- Column(m.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f),RoundedCornerShape(16.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){Row(verticalAlignment=Alignment.Bottom,horizontalArrangement=Arrangement.spacedBy(4.dp)){Text(value,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge);if(unit.isNotEmpty())Text(unit,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
-  Text(label,color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
+@Composable private fun telemetryStatus(s:VehicleState)=when{!s.online->L("ESP غير متصل","ESP disconnected");!s.rpmValid->L("قراءة المحرك غير متاحة","Engine reading unavailable");s.obdConnected&&s.engineRunning->L("OBD مباشر • المحرك شغال","Live OBD • Engine running");s.obdConnected->L("OBD مباشر","Live OBD");else->L("بانتظار OBD","Waiting for OBD")}
+// iPhone vehicle data card: 3 + 3 values, then GPS / OBD and the source note.
+@Composable private fun Telemetry(s:VehicleState)=GlassCard{
+ val ink=MaterialTheme.colorScheme.onSurface
+ Row(verticalAlignment=Alignment.CenterVertically){Text(L("بيانات السيارة","Vehicle data"),fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.weight(1f));Text(telemetryStatus(s),fontSize=12.sp,color=Cyan.copy(alpha=.75f))}
+ HorizontalDivider(color=ink.copy(alpha=.08f))
+ Row(Modifier.fillMaxWidth()){
+  Metric("RPM",if(s.online&&s.rpmValid)"${s.rpm}"else "—",Modifier.weight(1f))
+  Metric(L("السرعة","Speed"),if(s.online&&s.speedValid)"${s.speed} km/h"else "—",Modifier.weight(1f))
+  Metric(L("الحرارة","Temperature"),if(s.online&&s.coolantValid)"${s.coolant}°C"else "—",Modifier.weight(1f))
+ }
+ Row(Modifier.fillMaxWidth()){
+  Metric(L("فولت البطارية","Battery voltage"),if(s.battery>0)"%.2f V".format(java.util.Locale.US,s.battery)else "—",Modifier.weight(1f))
+  Metric(L("بنزين","Fuel"),if(s.online&&s.obdConnected&&s.fuelValid)"${s.fuel}%"else "—",Modifier.weight(1f))
+  Metric(L("الكير","Gear"),if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "—",Modifier.weight(1f))
+ }
+ Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween){
+  Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.NearMe,null,Modifier.size(14.dp),tint=ink.copy(alpha=.47f));Spacer(Modifier.width(4.dp));Text(if(s.online&&s.gpsValid)L("GPS متصل","GPS connected")else L("بانتظار GPS","Waiting for GPS"),fontSize=12.sp,color=ink.copy(alpha=.47f))}
+  Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Hub,null,Modifier.size(14.dp),tint=ink.copy(alpha=.47f));Spacer(Modifier.width(4.dp));Text(if(s.online&&s.obdConnected)L("OBD متصل","OBD connected")else L("OBD غير متصل","OBD disconnected"),fontSize=12.sp,color=ink.copy(alpha=.47f))}
+ }
+ Row(verticalAlignment=Alignment.Top){Icon(Icons.Default.Info,null,Modifier.size(14.dp),tint=Cyan);Spacer(Modifier.width(4.dp));Text(L("RPM والحرارة والأبواب واللايت والإشارات والسرعة والبانزين من إطارات CAN عبر OBD؛ البانزين بعد المعايرة","RPM, coolant, doors, lights, signals, speed and fuel come from CAN frames through OBD; fuel after calibration."),fontSize=12.sp,color=Cyan)}
+}
+@Composable private fun Metric(label:String,value:String,m:Modifier=Modifier){
+ Column(m,verticalArrangement=Arrangement.spacedBy(4.dp)){
+  Text(label,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.5f),maxLines=1)
+  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){Text(value,fontWeight=FontWeight.Bold,fontSize=17.sp,maxLines=1)}
  }
 }
-@Composable private fun Telemetry(s:VehicleState)=CardX(L("بيانات السيارة","Vehicle data")){
- Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-  Metric("RPM",if(s.online&&s.rpmValid)s.rpm.toString()else "—","",Modifier.weight(1f))
-  Metric(L("السرعة","Speed"),if(s.online&&s.speedValid)s.speed.toString()else "—","km/h",Modifier.weight(1f))
-  Metric(L("الحرارة","Coolant"),if(s.online&&s.coolantValid)s.coolant.toString()else "—","°C",Modifier.weight(1f))
- }
- Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-  Metric(L("البطارية","Battery"),if(s.online&&s.battery>0)"%.2f".format(java.util.Locale.US,s.battery)else "—","V",Modifier.weight(1f))
-  Metric(L("البنزين","Fuel"),if(s.online&&s.fuelValid)s.fuel.toString()else "—","%",Modifier.weight(1f))
- }
- Text(if(s.online)"OBD · ${s.obdStatus}"else L("بانتظار اتصال ESP · — قراءة غير متاحة","Waiting for ESP · — reading unavailable"),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
-}
+// iPhone vehicle page: controls, status, smart entry, data.
 @Composable private fun Car(vm:JourneyViewModel,s:VehicleState){
  val demo by vm.demoEnabled.collectAsState()
  Page{
-  VehicleHero(vm,s)
   if(demo)DemoControls(vm)else Controls(vm,s)
+  StatusStrip(s)
+  KeylessCard(s)
   Telemetry(s)
-  CardX(L("آخر حدث","Last event")){Text(if(demo)"DEMO • local only"else if(s.online)s.lastEvent else L("غير متصل","Disconnected"))}
+ }
+}
+// HUD page: same local settings as the iPhone HUD screen.
+@Composable private fun HudPage(vm:JourneyViewModel,s:VehicleState)=Page{
+ val ctx=LocalContext.current
+ val prefs=remember{ctx.getSharedPreferences("hud",android.content.Context.MODE_PRIVATE)}
+ var enabled by remember{mutableStateOf(prefs.getBoolean("enabled",true))}
+ var mode by remember{mutableStateOf(prefs.getString("mode","auto")?:"auto")}
+ var brightness by remember{mutableFloatStateOf(prefs.getFloat("brightness",5f))}
+ var tempAlert by remember{mutableFloatStateOf(prefs.getInt("tempAlert",105).toFloat())}
+ var rpmAlert by remember{mutableFloatStateOf(prefs.getInt("rpmAlert",4000).toFloat())}
+ val modes=listOf("auto" to L("تلقائي","Automatic"),"speed" to L("سرعة","Speed"),"temp" to L("حرارة","Temperature"),"rpm" to "RPM","gear" to L("كير","Gear"))
+ val value=when(mode){"speed"->if(s.speedValid)"${s.speed}" else "—";"temp"->if(s.coolantValid)"${s.coolant}°" else "—";"rpm"->if(s.rpmValid)"${s.rpm}" else "—";"gear"->if(s.gearValid)s.gear else "—";else->if(s.speedValid&&s.speed>0)"${s.speed}" else if(s.rpmValid)"${s.rpm}" else "—"}
+ GlassCard{
+  Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black),contentAlignment=Alignment.Center){
+   Text(if(enabled)value else "OFF",fontSize=64.sp,fontWeight=FontWeight.Black,color=Color(0xFF35FF9A).copy(alpha=(0.35f+brightness/10f*0.65f).coerceIn(0f,1f)))
+  }
+ }
+ GlassCard{
+  Row(verticalAlignment=Alignment.CenterVertically){Text(L("تشغيل الشاشة","Display on"),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Switch(enabled,{enabled=it;prefs.edit().putBoolean("enabled",it).apply()})}
+  Text(L("السطوع","Brightness")+": ${brightness.toInt()}",fontSize=13.sp)
+  Slider(brightness,{brightness=it},onValueChangeFinished={prefs.edit().putFloat("brightness",brightness).apply()},valueRange=1f..10f,steps=8)
+ }
+ GlassCard{
+  Text(L("المعلومة المعروضة","Displayed information"),fontWeight=FontWeight.Bold)
+  Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){for((k,t) in modes)FilterChip(mode==k,{mode=k;prefs.edit().putString("mode",k).apply()},{Text(t)})}
+ }
+ GlassCard{
+  Text(L("ترتيب الوضع التلقائي","Automatic mode order"),fontWeight=FontWeight.Bold)
+  Text(L("حرارة الماء فوق","Coolant above")+" ${tempAlert.toInt()}°C",fontSize=13.sp)
+  Slider(tempAlert,{tempAlert=it},onValueChangeFinished={prefs.edit().putInt("tempAlert",tempAlert.toInt()).apply()},valueRange=90f..120f)
+  Text(L("الدوران فوق","RPM above")+" ${rpmAlert.toInt()}",fontSize=13.sp)
+  Slider(rpmAlert,{rpmAlert=it},onValueChangeFinished={prefs.edit().putInt("rpmAlert",rpmAlert.toInt()).apply()},valueRange=2500f..6500f)
+ }
+}
+// NFC page: the reader is on the main ESP board.
+@Composable private fun NfcPage(s:VehicleState)=Page{
+ GlassCard{
+  Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Nfc,null,Modifier.size(32.dp),tint=Cyan);Spacer(Modifier.width(10.dp));Text(L("بطاقة NFC","NFC card"),fontWeight=FontWeight.Bold,fontSize=18.sp)}
+  Text(L("قارئ NFC موجود على لوحة الـ ESP الرئيسية. قرّب البطاقة أو الهاتف من القارئ حتى يفتح أو يقفل.","The NFC reader is on the main ESP board. Hold the card or phone near the reader to unlock or lock."),fontSize=13.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.65f))
+  Text(if(s.online)L("الـ ESP متصل","ESP connected")else L("الـ ESP غير متصل","ESP disconnected"),fontSize=12.sp,color=if(s.online)Color(0xFF22C55E)else Color(0xFFF97316))
  }
 }
 @Composable private fun MapPage(s:VehicleState)=Page{
