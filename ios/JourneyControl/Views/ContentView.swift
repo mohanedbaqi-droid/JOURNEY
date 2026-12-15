@@ -1463,13 +1463,9 @@ private struct ESPStatusView: View {
                 statusRow(JL("حرارة شريحة ESP", "ESP chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
                 if vehicle.bleTemperatureC != nil || !vehicle.bleFirmwareVersion.isEmpty {
                     statusRow(JL("حرارة قطعة البلوتوث", "Bluetooth module temperature"), vehicle.online ? vehicle.bleTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
-                    if !vehicle.bleFirmwareVersion.isEmpty {
-                        statusRow(JL("نسخة قطعة البلوتوث", "Bluetooth module firmware"), vehicle.bleFirmwareVersion)
-                    }
                 }
-                // Both firmware versions sit together so a mismatch is easy to spot.
-                statusRow(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير ESP", "ESP firmware") : JL("نسخة اللوحة الرئيسية", "Main board firmware"),
-                          fresh?.version ?? (vehicle.online ? (vehicle.firmwareVersion.isEmpty ? "—" : vehicle.firmwareVersion) : "—"))
+                // App, Bluetooth board and main board versions sit together as one block.
+                JourneyVersionRows(vehicle: vehicle, mainOverride: fresh?.version)
                 statusRow(JL("بطارية ESP", "ESP battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
                 if vehicle.online, vehicle.espBatteryPercent != nil, let power = vehicle.espBatteryPowerState {
                     HStack {
@@ -2716,7 +2712,7 @@ private struct MQTTSettingsView: View {
 
                 Section {
                     NavigationLink {
-                        SettingsAboutView()
+                        SettingsAboutView(vehicle: vehicle)
                     } label: {
                         Label(JL("النظام والتحديث", "System and updates"), systemImage: "gearshape.2.fill")
                     }
@@ -2837,12 +2833,48 @@ private struct MQTTSettingsView: View {
     }
 }
 
+/// The three versions that must match each other, always shown as one block.
+struct JourneyVersionRows: View {
+    let vehicle: VehicleState
+    let mainOverride: String?
+
+    static var appVersion: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        return "\(short) (\(build))"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(JL("الإصدارات", "Versions"), systemImage: "square.stack.3d.up.fill")
+                .font(.subheadline.weight(.semibold))
+            row(JL("التطبيق", "App"), Self.appVersion, icon: "iphone")
+            if !vehicle.bleFirmwareVersion.isEmpty {
+                row(JL("قطعة البلوتوث", "Bluetooth board"), vehicle.online ? vehicle.bleFirmwareVersion : "—", icon: "antenna.radiowaves.left.and.right")
+            }
+            row(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير ESP", "ESP firmware") : JL("اللوحة الرئيسية", "Main board"),
+                mainOverride ?? (vehicle.online && !vehicle.firmwareVersion.isEmpty ? vehicle.firmwareVersion : "—"),
+                icon: "cpu")
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func row(_ title: String, _ value: String, icon: String) -> some View {
+        HStack {
+            Label(title, systemImage: icon).font(.subheadline)
+            Spacer()
+            Text(value).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .padding(.leading, 12)
+    }
+}
+
 private struct SettingsAboutView: View {
+    let vehicle: VehicleState
     var body: some View {
         List {
             Section("JOURNEY") {
-                LabeledContent(JL("إصدار التطبيق", "App version"), value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"))")
-                LabeledContent(JL("Firmware المطلوب", "Required firmware"), value: "v12.76")
+                JourneyVersionRows(vehicle: vehicle, mainOverride: nil)
             }
             Section(JL("التحديث", "Updates")) {
                 Label(JL("تحديث ESP عبر OTA يبقى من صفحة الفحص/الصيانة.", "ESP OTA updates are available on the diagnostics and maintenance page."), systemImage: "arrow.triangle.2.circlepath")
