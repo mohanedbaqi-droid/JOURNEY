@@ -178,8 +178,8 @@ struct JourneyDuoGauge: View {
 }
 
 /// v2.4.112: battery twin of `JourneyDuoGauge` for the other header corner.
-///  - ring: car battery level from its voltage (11.8 V empty … 12.7 V full);
-///    cyan while the alternator charges (13.2 V and up);
+///  - ring: car battery level from its voltage (11.8 V empty … 12.7 V full,
+///    full while the alternator charges); one colour, like the network gauge;
 ///  - dots: ESP battery (0–4, a quarter each);
 ///  - centre: car voltage in whole volts (12V, 13V, …) or a dash.
 struct JourneyBatteryGauge: View {
@@ -195,12 +195,6 @@ struct JourneyBatteryGauge: View {
         guard hasVoltage else { return 0 }
         if carVoltage >= 13.2 { return 1 }
         return min(max((carVoltage - 11.8) / 0.9, 0.04), 1)
-    }
-    private var ringColor: Color {
-        if carVoltage >= 13.2 { return .cyan }
-        if carVoltage >= 12.4 { return .green }
-        if carVoltage >= 12.0 { return .yellow }
-        return .red
     }
     private var espDots: Int {
         guard let p = espPercent else { return 0 }
@@ -220,7 +214,7 @@ struct JourneyBatteryGauge: View {
                     .stroke(JourneyTheme.ink.opacity(0.18), style: stroke)
                 if carLevel > 0 {
                     arc(ringStart, filledEnd, radius, center)
-                        .stroke(ringColor, style: stroke)
+                        .stroke(Color.cyan, style: stroke)
                 }
 
                 Text(label)
@@ -234,7 +228,7 @@ struct JourneyBatteryGauge: View {
                 ForEach(0..<4, id: \.self) { index in
                     let angle = (62.0 + Double(index) * 18.67) * .pi / 180
                     Circle()
-                        .fill(index < espDots ? (espCharging ? Color.cyan : (espDots <= 1 ? Color.orange : Color.green)) : JourneyTheme.ink.opacity(0.22))
+                        .fill(index < espDots ? Color.green : JourneyTheme.ink.opacity(0.22))
                         .frame(width: 4.5, height: 4.5)
                         .position(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
                 }
