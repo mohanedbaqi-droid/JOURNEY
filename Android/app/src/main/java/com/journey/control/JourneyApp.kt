@@ -42,17 +42,32 @@ private val English=staticCompositionLocalOf{false}
 @Composable private fun Header(vm:JourneyViewModel,s:VehicleState,settings:()->Unit,esp:()->Unit){
  val status by vm.status.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
+ val device by vm.selectedDeviceID.collectAsState()
+ // 2.4.114: same header as the iPhone: network gauge, title, battery gauge.
+ val phoneRssi=s.bluetoothRssi
+ val linkRssi=if(phoneRssi<0&&phoneRssi>-120&&s.espSeenRssi!=null)minOf(phoneRssi,s.espSeenRssi) else phoneRssi
+ val netActive=s.cloudConnected||(s.cellularRegistered&&s.cellularDataAttached)
  Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal=16.dp,vertical=6.dp)){
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
-    IconButton(settings,Modifier.testTag("settings")){Icon(Icons.Default.Menu,L("الإعدادات","Settings"),tint=MaterialTheme.colorScheme.primary)}
-    Column(horizontalAlignment=Alignment.CenterHorizontally){Text("J O U R N E Y",fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge);Text(if(demo)"DEMO • JOURNEY" else L("سيارة جورني","Journey vehicle"),color=if(demo)Color(0xFFFFB05C)else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)}
-    Column(horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),contentAlignment=Alignment.Center){Icon(Icons.Default.Bluetooth,L("البلوتوث","Bluetooth"),tint=if(s.online)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)};TextButton(esp,contentPadding=PaddingValues(0.dp),modifier=Modifier.height(26.dp)){Text("ESP",style=MaterialTheme.typography.labelMedium)}}
+    JourneyDuoGauge(
+     ringLevel=JourneyGaugeMath.bluetoothBars(if(s.online)linkRssi else 0)/4f,
+     dots=JourneyGaugeMath.cellularBars(s.cellularSignalDbm,s.cellularRegistered&&s.cellularDataAttached),
+     label=JourneyGaugeMath.networkLabel(s),labelActive=netActive,description=L("الإعدادات","Settings"),onClick=settings,modifier=Modifier.testTag("settings"))
+    Column(horizontalAlignment=Alignment.CenterHorizontally){
+     Text("JOURNEY",fontWeight=FontWeight.Black,fontSize=23.sp,letterSpacing=5.sp)
+     Text(if(demo)"DEMO" else device.ifEmpty{L("سيارة جورني","Journey vehicle")},fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+     Text(if(s.online)(if(s.cloudConnected&&status=="MQTT_CONNECTED")"ONLINE • 4G" else device.ifEmpty{"BLE"}) else L("غير متصل","Disconnected"),
+      color=if(s.cloudConnected)Color(0xFF40D89C).copy(alpha=.82f) else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
+    }
+    JourneyDuoGauge(
+     ringLevel=JourneyGaugeMath.carLevel(s.battery),dots=JourneyGaugeMath.espDots(if(s.online)s.espBatteryPercent else null),
+     label=JourneyGaugeMath.carLabel(s.battery),labelActive=s.battery in 6.0..18.0,description="ESP",onClick=esp)
    }
   }
-  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
-   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Box(Modifier.size(6.dp).background(if(s.online)Color(0xFF40D89C)else Color(0xFF71828D),CircleShape));Text(statusText(status),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelSmall,modifier=Modifier.widthIn(max=240.dp),maxLines=2)}
-   if(!s.online&&!demo)TextButton({vm.connect()},contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)){Text(L("ربط ESP","Connect ESP"),style=MaterialTheme.typography.labelMedium)}
+  if(!s.online&&!demo)Row(Modifier.fillMaxWidth().padding(top=4.dp),Arrangement.SpaceBetween,Alignment.CenterVertically){
+   Text(statusText(status),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelSmall,modifier=Modifier.widthIn(max=240.dp),maxLines=2)
+   TextButton({vm.connect()},contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)){Text(L("ربط ESP","Connect ESP"),style=MaterialTheme.typography.labelMedium)}
   }
  }
 }
@@ -85,8 +100,10 @@ private val English=staticCompositionLocalOf{false}
  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(scheme.surfaceVariant,scheme.background))),verticalArrangement=Arrangement.spacedBy(8.dp)){
   JourneyCarVisual(s,angled)
   Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   StatusPill(if(s.online&&s.doorsValid){if(s.locked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("القفل —","Lock —"),Icons.Default.Lock,Modifier.weight(1f))
-   StatusPill(engineText(s),Icons.Default.DirectionsCar,Modifier.weight(1f))
+   // 2.4.114: same three pills as the iPhone: lock (from CAN), engine, GPS.
+   StatusPill(if(s.online&&s.canLockValid){if(s.canLocked)L("مقفلة","Locked")else L("مفتوحة","Unlocked")}else L("حالة القفل غير معروفة","Lock state unknown"),if(s.online&&s.canLockValid&&!s.canLocked)Icons.Default.LockOpen else Icons.Default.Lock,Modifier.weight(1f))
+   StatusPill(if(!s.online||!s.rpmValid)L("غير متاح","Unavailable")else if(s.engineRunning)L("تعمل","Running")else L("متوقفة","Stopped"),Icons.Default.DirectionsCar,Modifier.weight(1f))
+   StatusPill(if(s.online&&s.gpsValid)"GPS" else L("GPS غير متاح","GPS unavailable"),Icons.Default.NearMe,Modifier.weight(1f))
   }
  }
 }

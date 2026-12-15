@@ -18,7 +18,11 @@ data class VehicleState(
     val latitude:Double=0.0, val longitude:Double=0.0, val gpsValid:Boolean=false,
     val ownerKnown:Boolean=false, val ownerCount:Int=0, val adminPhone:String="", val pendingPhone:String="", val lastEvent:String="waiting",
     val connectionPriority:String="CELLULAR,WIFI,BLE", val dtc:String="", val adapterList:String="", val wifiList:String="",
-    val lastPacket:Long=0, val lastObd:Long=0, val lastBody:Long=0, val lastFeedback:Long=0
+    val lastPacket:Long=0, val lastObd:Long=0, val lastBody:Long=0, val lastFeedback:Long=0,
+    // 2.4.114 parity with the iPhone app
+    val cellularRegistered:Boolean=false, val cellularDataAttached:Boolean=false, val cellularSignalDbm:Int=-120,
+    val cloudConnected:Boolean=false, val espBatteryPowerState:Int=-1, val espSeenRssi:Int?=null, val bluetoothRssi:Int=0,
+    val canLockValid:Boolean=false, val canLocked:Boolean=false, val gear:String="", val gearValid:Boolean=false
 ) {
     fun doorKnown(bit:Int)=online && doorsValid && doorKnownMask.and(bit)!=0
     fun doorOpen(bit:Int)=doorKnown(bit) && doorOpenMask.and(bit)!=0
@@ -85,7 +89,13 @@ object JourneyStateDecoder {
             ownerKnown=old.ownerKnown||j.optInt("p")==1||j.has("authorizedPhoneCount"),ownerCount=i("authorizedPhoneCount","ac",old.ownerCount),adminPhone=t("ownerAdminPhone","oa",old.adminPhone),pendingPhone=t("pendingOwnerPhone","po",old.pendingPhone),
             lastEvent=t("lastEvent","ev",old.lastEvent),connectionPriority=t("connectionPriority",fallback=old.connectionPriority),
             dtc=if(j.has("diagnosticCodes"))j.opt("diagnosticCodes").toString() else old.dtc,
-            adapterList=t("obdDiscoveredAdapters",fallback=old.adapterList),wifiList=t("wifiDiscoveredNetworks",fallback=old.wifiList)
+            adapterList=t("obdDiscoveredAdapters",fallback=old.adapterList),wifiList=t("wifiDiscoveredNetworks",fallback=old.wifiList),
+            cellularRegistered=b("cellularRegistered",fallback=old.cellularRegistered),cellularDataAttached=b("cellularDataAttached",fallback=old.cellularDataAttached),
+            cellularSignalDbm=i("cellularSignalDBm",fallback=old.cellularSignalDbm),cloudConnected=b("cloudConnected","cl",old.cloudConnected),
+            espBatteryPowerState=if(j.has("espBatteryPowerState"))i("espBatteryPowerState",fallback=-1).takeIf{it in 0..2}?:-1 else old.espBatteryPowerState,
+            espSeenRssi=if(j.has("espSeenRssi"))i("espSeenRssi").takeIf{it in -126..-1} else old.espSeenRssi,
+            canLockValid=b("canLockValid",fallback=old.canLockValid),canLocked=b("canLocked",fallback=old.canLocked),
+            gear=t("gearSelector","gs",old.gear),gearValid=if(j.has("gearSelectorValid")||j.has("gsv"))b("gearSelectorValid","gsv") else old.gearValid
         )
         return result
     }

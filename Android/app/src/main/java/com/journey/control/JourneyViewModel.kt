@@ -62,6 +62,10 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     publish(_realState.value)
    }
   }
+ },{rssi->
+  // 2.4.114: header ring. Only the screen state; widgets do not need 2 s updates.
+  _realState.value=_realState.value.copy(bluetoothRssi=rssi)
+  if(!demoEnabled.value)_state.value=_state.value.copy(bluetoothRssi=rssi)
  })
 
  init{

@@ -15,7 +15,7 @@ import java.util.ArrayDeque
 
 /** All GATT operations are serialized; a successful write is never actuator feedback. */
 @SuppressLint("MissingPermission")
-class JourneyBleManager(private val context:Context, private val onState:(String)->Unit, private val onStatus:(Boolean,String)->Unit){
+class JourneyBleManager(private val context:Context, private val onState:(String)->Unit, private val onStatus:(Boolean,String)->Unit, private val onRssi:(Int)->Unit={}){
  private val handler=Handler(Looper.getMainLooper())
  private val adapter=(context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
  private var gatt:BluetoothGatt?=null
@@ -72,12 +72,15 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   override fun onDescriptorWrite(g:BluetoothGatt,d:BluetoothGattDescriptor,status:Int){handler.post{
    if(g!==gatt)return@post
    if(status!=BluetoothGatt.GATT_SUCCESS){fail(g,"NOTIFICATIONS_FAILED");return@post}
-   ready=true;onStatus(true,"CONNECTED");send(JourneyProtocol.command(phoneId,"owner_status"))
+   ready=true;onStatus(true,"CONNECTED");send(JourneyProtocol.command(phoneId,"owner_status"));pollRssi(g)
   }}
   @Deprecated("Deprecated in Java") override fun onCharacteristicChanged(g:BluetoothGatt,c:BluetoothGattCharacteristic){val bytes=c.value?.clone()?:return;deliver(g,c.uuid,bytes)}
   override fun onCharacteristicChanged(g:BluetoothGatt,c:BluetoothGattCharacteristic,value:ByteArray){deliver(g,c.uuid,value.clone())}
+  override fun onReadRemoteRssi(g:BluetoothGatt,rssi:Int,status:Int){handler.post{if(g===gatt&&status==BluetoothGatt.GATT_SUCCESS)onRssi(rssi)}}
   override fun onCharacteristicWrite(g:BluetoothGatt,c:BluetoothGattCharacteristic,status:Int){handler.post{if(g===gatt){writeTimeout?.let{handler.removeCallbacks(it)};busy=false;if(status!=BluetoothGatt.GATT_SUCCESS){queue.clear();onStatus(true,"WRITE_FAILED")}else drain()}}}
  }
+ // 2.4.114: Bluetooth strength for the header gauge, read every 2 s.
+ private fun pollRssi(g:BluetoothGatt){handler.postDelayed({if(g===gatt&&ready){if(!busy&&permitted())runCatching{g.readRemoteRssi()};pollRssi(g)}},2000)}
  private fun deliver(g:BluetoothGatt,id:UUID,value:ByteArray){handler.post{if(g===gatt&&id==state)onState(value.toString(Charsets.UTF_8))}}
  fun send(payload:String):Boolean {
   if(!ready||!permitted())return false
