@@ -77,6 +77,37 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  private fun stopScan(){scanTimeout?.let{handler.removeCallbacks(it)};scan?.let{if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(it)}};scan=null}
  private fun closeGatt(){directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null;ready=false;cmd=null;queue.clear();busy=false;discovering=false;mtu=23;writeTimeout?.let{handler.removeCallbacks(it)};if(permitted())runCatching{gatt?.disconnect();gatt?.close()};gatt=null}
  fun stop(){handler.post{active=false;stopScan();closeGatt();onStatus(false,"DISCONNECTED")}}
+ /** 152: device search page, like the iPhone. Lists every JOURNEY board in range. */
+ data class Found(val address:String,val name:String,val rssi:Int)
+ private var discoverCb:ScanCallback?=null
+ fun startDiscovery(onUpdate:(List<Found>)->Unit){handler.post{
+  stopDiscovery()
+  if(!permitted()||adapter?.isEnabled!=true){onUpdate(emptyList());return@post}
+  val seen=LinkedHashMap<String,Found>()
+  // A board already linked to this phone (HID) does not advertise to us: list it too.
+  runCatching{manager?.getConnectedDevices(BluetoothProfile.GATT)}.getOrNull()?.forEach{d->
+   seen[d.address]=Found(d.address,runCatching{d.name}.getOrNull()?:d.address,0)}
+  prefs.getString("address",null)?.let{a->if(!seen.containsKey(a))seen[a]=Found(a,L2("آخر جهاز متصل","Last connected device"),0)}
+  onUpdate(seen.values.toList())
+  val scanner=adapter?.bluetoothLeScanner?:return@post
+  val cb=object:ScanCallback(){
+   override fun onScanResult(type:Int,r:ScanResult){handler.post{if(discoverCb!==this)return@post
+    val name=r.scanRecord?.deviceName?:runCatching{r.device.name}.getOrNull()?:r.device.address
+    seen[r.device.address]=Found(r.device.address,name,r.rssi)
+    onUpdate(seen.values.sortedByDescending{if(it.rssi==0)-200 else it.rssi})}}
+  };discoverCb=cb
+  runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),cb)}
+  handler.postDelayed({if(discoverCb===cb)stopDiscovery()},30000)
+ }}
+ fun stopDiscovery(){discoverCb?.let{cb->if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(cb)}};discoverCb=null}
+ fun connectTo(address:String,id:String){handler.post{
+  stopDiscovery();stopScan();closeGatt();phoneId=id;active=true
+  prefs.edit().putString("address",address).apply()
+  candidates.clear()
+  runCatching{adapter?.getRemoteDevice(address)}.getOrNull()?.let{candidates.add(it)}
+  if(!tryNextCandidate())scanForEsp()
+ }}
+ private fun L2(ar:String,en:String)=if(java.util.Locale.getDefault().language=="ar")ar else en
  private fun connect(device:BluetoothDevice){onStatus(false,"CONNECTING");gatt=device.connectGatt(context,false,callback)}
  private fun discover(g:BluetoothGatt){if(!discovering){discovering=true;if(!g.discoverServices())fail(g,"DISCOVERY_FAILED")}}
  private fun fail(g:BluetoothGatt,message:String){if(g!==gatt)return;closeGatt();onStatus(false,message);if(active)handler.postDelayed({if(active&&gatt==null&&scan==null)start(phoneId)},6000)}

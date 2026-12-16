@@ -10,7 +10,7 @@ android {
         applicationId = "com.journey.control"
         minSdk = 21
         targetSdk = 35
-        versionCode = 152
+        versionCode = 153
         versionName = "2.4.114"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

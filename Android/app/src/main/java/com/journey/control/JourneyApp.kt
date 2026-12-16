@@ -744,7 +744,12 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  GlassCard{
   Text(L("الربط بالـ ESP","ESP connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
   Text(L("التحكم عبر البلوتوث محلياً، والإنترنت عبر شريحة الـ ESP.","Local control over Bluetooth; internet through the ESP SIM."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
-  Button({vm.connect()}){Text(L("بحث وإعادة ربط ESP","Search / reconnect ESP"))}
+  var showSearch by remember{mutableStateOf(false)}
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Button({showSearch=true}){Text(L("بحث عن الأجهزة","Search devices"))}
+   OutlinedButton({vm.connect()}){Text(L("إعادة ربط","Reconnect"))}
+  }
+  if(showSearch)DeviceSearchDialog(vm,s){showSearch=false}
   Text(L("معرّف هذا الهاتف: ","This phone ID: ")+vm.phoneId.take(8)+"…",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
  }
  MqttSettings(vm,s)
@@ -754,6 +759,38 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  OtaSettings(vm,s)
  AboutContent(s)
  Spacer(Modifier.height(90.dp))
+}
+/** 152: like the iPhone "Devices" page: search, see signal, pick one. */
+@Composable private fun DeviceSearchDialog(vm:JourneyViewModel,s:VehicleState,onClose:()->Unit){
+ var found by remember{mutableStateOf<List<JourneyBleManager.Found>>(emptyList())}
+ var scanning by remember{mutableStateOf(true)}
+ var round by remember{mutableIntStateOf(0)}
+ DisposableEffect(round){scanning=true;vm.startDiscovery{found=it};onDispose{vm.stopDiscovery()}}
+ LaunchedEffect(round){kotlinx.coroutines.delay(30000);scanning=false}
+ androidx.compose.material3.AlertDialog(onDismissRequest=onClose,
+  title={Text(L("الأجهزة","Devices"))},
+  text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text(L("إضافة من البلوتوث","Add via Bluetooth"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+   if(found.isEmpty())Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+    if(scanning)CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
+    Text(if(scanning)L("جاري البحث عن البوردات…","Searching for boards…")else L("ما لكيت أجهزة. اضغط بحث مرة ثانية","No boards found. Tap Search again"),color=MaterialTheme.colorScheme.onSurfaceVariant)
+   }
+   found.forEach{d->
+    Surface(onClick={vm.connectTo(d.address);onClose()},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.5f)){
+     Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+      Icon(Icons.Default.Bluetooth,null,tint=MaterialTheme.colorScheme.primary)
+      Column(Modifier.weight(1f)){
+       Text(d.name,fontWeight=FontWeight.SemiBold)
+       Text(if(d.rssi==0)L("متصل بهذا الهاتف / محفوظ","Linked to this phone / saved")+" · "+d.address else "${d.rssi} dBm · ${d.address}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      }
+      Icon(Icons.Default.AddCircle,null,tint=MaterialTheme.colorScheme.primary)
+     }
+    }
+   }
+   if(scanning&&found.isNotEmpty())LinearProgressIndicator(Modifier.fillMaxWidth())
+  }},
+  confirmButton={TextButton({round++}){Text(L("بحث بالبلوتوث","Search Bluetooth"))}},
+  dismissButton={TextButton(onClose){Text(L("تم","Done"))}})
 }
 @Composable private fun EspHealth(vm:JourneyViewModel,s:VehicleState)=CardX(L("صحة ESP","ESP health")){
  InfoRow(L("فيرموير ESP","ESP firmware"),if(s.online)s.firmwareVersion.ifBlank{"—"}else "—")
