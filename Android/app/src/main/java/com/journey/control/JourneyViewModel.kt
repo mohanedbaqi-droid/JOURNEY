@@ -211,6 +211,13 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
 
  private fun dispatch(action:String,extras:JSONObject,allowStart:Boolean):Boolean {
   if(demoEnabled.value || (action=="remote_start"&&!allowStart))return false
+  // 155: a phone that is not an owner yet gets no vehicle state from the ESP,
+  // so "online" stays false. Pairing requests go straight over Bluetooth.
+  if(action=="owner_request"||action=="owner_status"){
+   val ok=ble.send(JourneyProtocol.command(phoneId,action,extras))
+   _status.value=if(ok)"SENT_WAITING_ESP"else "NO_CONNECTION"
+   return ok
+  }
   if(!_realState.value.online){
    _status.value="NO_CONNECTION"
    return false
