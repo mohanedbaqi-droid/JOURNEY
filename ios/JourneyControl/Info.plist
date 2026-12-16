@@ -22,6 +22,8 @@
 	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>يعرض التطبيق موقع تلفونك على الخريطة ويرسم خط السير من مكانك إلى السيارة.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>يتصل التطبيق مباشرةً ببورد ESP32 للتحكم المحلي بالسيارة وقراءة حالتها عند عدم توفر الإنترنت أو الشريحة.</string>
 	<key>UIApplicationSceneManifest</key>

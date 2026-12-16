@@ -2076,6 +2076,12 @@ struct VehicleMapView: View {
     @State private var region: MKCoordinateRegion
     @State private var locationName = JL("بانتظار GPS", "Waiting for GPS")
     @State private var expandedMap = false
+    // 2.4.119: phone location + walking route on the streets to the car.
+    @StateObject private var phone = PhoneLocationProvider()
+    @State private var position: MapCameraPosition = .automatic
+    @State private var route: MKRoute?
+    @State private var routeFrom: CLLocation?
+    @State private var routeTo: CLLocation?
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
         self.vehicle = vehicle
@@ -2109,27 +2115,7 @@ struct VehicleMapView: View {
                 .padding(.vertical, 8)
 
                 ZStack(alignment: .topLeading) {
-                    Map(coordinateRegion: $region, annotationItems: points) { point in
-                        MapAnnotation(coordinate: point.coordinate) {
-                            VStack(spacing: 4) {
-                                Image(systemName: "car.fill")
-                                    .font(.title2)
-                                    .foregroundStyle(.white)
-                                    .padding(10)
-                                    .background(
-                                        vehicle.online && vehicle.rpmValid
-                                            ? (vehicle.simulatedEngineRunning ? Color.green : Color.yellow)
-                                            : Color.gray,
-                                        in: Circle()
-                                    )
-                                Text(vehicleName)
-                                    .font(.caption.bold())
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(.black.opacity(0.75), in: Capsule())
-                            }
-                        }
-                    }
+                    liveMap(showName: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .simultaneousGesture(TapGesture().onEnded { expandedMap = true })
 
@@ -2142,6 +2128,14 @@ struct VehicleMapView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 9)
                         .background(.black.opacity(0.78), in: Capsule())
+
+                        if let route {
+                            Label(routeText(route), systemImage: "figure.walk")
+                                .font(.caption.bold().monospacedDigit())
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(.black.opacity(0.78), in: Capsule())
+                        }
 
                         if vehicle.speedValid {
                             Text("\(vehicle.speedKph) كم/س")
@@ -2174,20 +2168,7 @@ struct VehicleMapView: View {
         .background(Color.black)
         .fullScreenCover(isPresented: $expandedMap) {
             NavigationStack {
-                Map(coordinateRegion: $region, annotationItems: points) { point in
-                    MapAnnotation(coordinate: point.coordinate) {
-                        Image(systemName: "car.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .padding(12)
-                            .background(
-                                vehicle.online && vehicle.rpmValid
-                                    ? (vehicle.simulatedEngineRunning ? Color.green : Color.yellow)
-                                    : Color.gray,
-                                in: Circle()
-                            )
-                    }
-                }
+                liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -2202,11 +2183,78 @@ struct VehicleMapView: View {
         // 2.4.115: follow the car. The region was set once when the map
         // opened, so the marker moved but the map stayed where it was.
         .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
-            guard vehicle.gpsValid else { return }
-            withAnimation(.easeInOut(duration: 0.8)) {
-                region.center = CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
+            Task { await refreshRoute() }
+        }
+        .onChange(of: phone.location) { _ in
+            Task { await refreshRoute() }
+        }
+        .onAppear { phone.start() }
+        .onDisappear { phone.stop() }
+    }
+
+
+    private var carCoordinate: CLLocationCoordinate2D? {
+        guard vehicle.gpsValid else { return nil }
+        return CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
+    }
+
+    @ViewBuilder
+    private func liveMap(showName: Bool) -> some View {
+        Map(position: $position) {
+            UserAnnotation()
+            if let route {
+                MapPolyline(route.polyline)
+                    .stroke(.cyan, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            }
+            if let car = carCoordinate {
+                Annotation(showName ? vehicleName : "", coordinate: car, anchor: .center) {
+                    Image(systemName: "car.fill")
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .padding(10)
+                    .background(
+                        vehicle.online && vehicle.rpmValid
+                            ? (vehicle.simulatedEngineRunning ? Color.green : Color.yellow)
+                            : Color.gray,
+                        in: Circle()
+                    )
+                }
             }
         }
+        .mapControls {
+            MapUserLocationButton()
+            MapCompass()
+        }
+    }
+
+    /// Walking route on the streets from the phone to the car. Recomputed only
+    /// when either end moved more than 25 m, so MapKit is not asked every second.
+    @MainActor
+    private func refreshRoute() async {
+        guard let car = carCoordinate, let me = phone.location else {
+            route = nil
+            if carCoordinate != nil { position = .automatic }
+            return
+        }
+        let to = CLLocation(latitude: car.latitude, longitude: car.longitude)
+        if let routeFrom, let routeTo, route != nil,
+           me.distance(from: routeFrom) < 25, to.distance(from: routeTo) < 25 { return }
+        routeFrom = me; routeTo = to
+        if me.distance(from: to) < 15 { route = nil; position = .automatic; return }
+        let request = MKDirections.Request()
+        request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
+        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: car))
+        request.transportType = me.distance(from: to) > 3000 ? .automobile : .walking
+        let response = try? await MKDirections(request: request).calculate()
+        route = response?.routes.first
+        withAnimation(.easeInOut(duration: 0.8)) { position = .automatic }
+    }
+
+    private func routeText(_ route: MKRoute) -> String {
+        let meters = route.distance
+        let distance = meters >= 1000 ? String(format: JL("%.1f كم", "%.1f km"), meters / 1000) : String(format: JL("%.0f م", "%.0f m"), meters)
+        let minutes = max(1, Int((route.expectedTravelTime / 60).rounded()))
+        return "\(distance) • \(minutes) \(JL("دقيقة", "min"))"
     }
 
     @MainActor
@@ -3244,4 +3292,36 @@ func journeyUptimeText(_ totalSeconds: Int) -> String {
     if m > 0 || h > 0 || d > 0 { ar.append("\(m) دقيقة"); en.append("\(m)m") }
     if d == 0 { ar.append("\(sec) ثانية"); en.append("\(sec)s") }
     return JL(ar.joined(separator: " و"), en.joined(separator: " "))
+}
+
+
+/// 2.4.119: the phone's own location for the map (when-in-use only).
+final class PhoneLocationProvider: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published var location: CLLocation?
+    private let manager = CLLocationManager()
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 10
+    }
+
+    func start() {
+        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
+        manager.startUpdatingLocation()
+    }
+
+    func stop() { manager.stopUpdatingLocation() }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
+            manager.startUpdatingLocation()
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let last = locations.last, last.horizontalAccuracy >= 0, last.horizontalAccuracy < 100 else { return }
+        DispatchQueue.main.async { self.location = last }
+    }
 }
