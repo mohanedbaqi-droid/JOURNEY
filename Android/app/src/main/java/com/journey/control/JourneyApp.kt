@@ -36,13 +36,15 @@ private val English=staticCompositionLocalOf{false}
  val s by vm.state.collectAsState();val en by vm.english.collectAsState();val dark by vm.dark.collectAsState();var tab by rememberSaveable{mutableIntStateOf(2)}
  // 2.4.114: Back returns to the home page instead of closing the app.
  androidx.activity.compose.BackHandler(enabled=tab!=2){tab=2}
+ val appCtx=LocalContext.current
+ LaunchedEffect(s.online,s.gpsValid,s.latitude,s.longitude){if(s.online&&s.gpsValid)JourneyHistory.record(appCtx,s.latitude,s.longitude)}
  CompositionLocalProvider(English provides en,LocalLayoutDirection provides if(en)LayoutDirection.Ltr else LayoutDirection.Rtl){
   MaterialTheme(colorScheme=if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
-   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->Car(vm,s);4->MapPage(s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->Car(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
   }
  }
 }
@@ -146,9 +148,7 @@ private val English=staticCompositionLocalOf{false}
  }
 }
 @Composable private fun Page(content:@Composable ColumnScope.()->Unit)=Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
-@Composable private fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=Card(
- modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),border=BorderStroke(1.dp,MaterialTheme.colorScheme.outline.copy(alpha=.6f)),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)
-){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}}
+@Composable private fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=GlassCard{Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}
 @Composable private fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
  val angled by vm.angled.collectAsState()
  JourneyCarVisual(s,angled)
@@ -430,30 +430,288 @@ private val English=staticCompositionLocalOf{false}
   Text(if(s.online)L("الـ ESP متصل","ESP connected")else L("الـ ESP غير متصل","ESP disconnected"),fontSize=12.sp,color=if(s.online)Color(0xFF22C55E)else Color(0xFFF97316))
  }
 }
-@Composable private fun MapPage(s:VehicleState)=Page{
- val context=LocalContext.current
- CardX(L("الخريطة والتتبع","Map and tracking")){
-  Column(Modifier.fillMaxWidth().padding(vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-   Icon(Icons.Default.LocationOn,null,Modifier.size(52.dp),tint=MaterialTheme.colorScheme.primary)
-   Text(if(s.online&&s.gpsValid)"${s.latitude}, ${s.longitude}"else L("بانتظار موقع السيارة","Waiting for vehicle location"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
-   if(!s.online||!s.gpsValid)Text(L("يظهر الموقع بعد وصول قراءة GPS من الجهاز.","Location appears when the device sends a GPS fix."),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
-   Button({runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("geo:${s.latitude},${s.longitude}?q=${s.latitude},${s.longitude}"))) }},enabled=s.online&&s.gpsValid){Text(L("فتح الخريطة","Open map"))}
+@Composable private fun Segments(items:List<String>,sel:Int,set:(Int)->Unit){
+ val ink=MaterialTheme.colorScheme.onSurface
+ Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ink.copy(alpha=.07f)).padding(3.dp)){
+  items.forEachIndexed{i,t->
+   Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if(i==sel)MaterialTheme.colorScheme.surface else Color.Transparent).clickable{set(i)}.padding(vertical=8.dp),contentAlignment=Alignment.Center){
+    Text(t,fontSize=13.sp,fontWeight=if(i==sel)FontWeight.Bold else FontWeight.Medium,color=if(i==sel)ink else ink.copy(alpha=.6f),maxLines=1)
+   }
   }
  }
 }
-@Composable private fun Obd(vm:JourneyViewModel,s:VehicleState)=Page{
- var name by remember{mutableStateOf("KONNWEI")};var wifi by remember{mutableStateOf(false)};var password by remember{mutableStateOf("")};var clear by remember{mutableStateOf(false)}
- Telemetry(s)
- CardX(L("قطعة OBD","OBD adapter")){
-  Row{FilterChip(!wifi,{wifi=false},{Text("BLE")});Spacer(Modifier.width(8.dp));FilterChip(wifi,{wifi=true},{Text("Wi-Fi")})}
-  Field(L("اسم القطعة / الشبكة","Adapter / SSID"),name){name=it};if(wifi)SecretField(L("كلمة المرور","Password"),password){password=it}
-  Button({vm.send("obd_search",JSONObject().put("obdAdapter",JSONObject().put("transport",if(wifi)"WIFI"else "BLE")))},enabled=s.online){Text(L("بحث من ESP","Scan from ESP"))}
-  if(s.adapterList.isNotEmpty())Text(s.adapterList,style=MaterialTheme.typography.bodySmall)
-  Button({vm.send("obd_select",JSONObject().put("obdAdapter",JSONObject().put("name",name).put("transport",if(wifi)"WIFI"else "BLE").put("password",password).put("host","192.168.0.10").put("port",35000)))},enabled=s.online&&name.isNotBlank()){Text(L("حفظ وربط","Save and connect"))}
+@Composable private fun Row2(label:String,value:String){
+ Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+  Text(label,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f),fontSize=14.sp)
+  Spacer(Modifier.width(10.dp))
+  Text(value,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.End)
  }
- CardX(L("الأعطال","Diagnostics")){Text(s.dtc.ifBlank{L("لم يُطلب فحص بعد","No scan requested yet")});Button({vm.send("obd_scan_dtc")},enabled=s.online){Text(L("قراءة الأعطال","Read DTCs"))};OutlinedButton({clear=true},enabled=s.online){Text(L("مسح الأعطال","Clear DTCs"))};if(s.diagnostics.isNotBlank())Text(s.diagnostics,style=MaterialTheme.typography.bodySmall)}
- if(clear)AlertDialog({clear=false},title={Text(L("تأكيد مسح الأعطال","Confirm clear DTCs"))},text={Text(L("يمسح رموز الأعطال وقد يصفر جاهزية فحص الانبعاثات.","Clears trouble codes and may reset emissions readiness."))},confirmButton={TextButton({clear=false;vm.send("obd_clear_dtc",JSONObject().put("obdClearConfirmed",true))}){Text(L("مسح","Clear"))}},dismissButton={TextButton({clear=false}){Text(L("إلغاء","Cancel"))}})
 }
+@Composable private fun SectionTitle(t:String,icon:ImageVector?=null){
+ Row(verticalAlignment=Alignment.CenterVertically){if(icon!=null){Icon(icon,null,tint=Cyan,modifier=Modifier.size(20.dp));Spacer(Modifier.width(8.dp))};Text(t,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)}
+}
+private fun fmtTime(t:Long)=java.text.SimpleDateFormat("d/M HH:mm",java.util.Locale.US).format(java.util.Date(t))
+private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m%60}m" else "${m}m"}
+
+// ---------------- Map (iPhone: الخريطة / الرحلات / التوقفات / الإحصائيات) ----------------
+@Composable private fun MapPage(vm:JourneyViewModel,s:VehicleState){
+ val ctx=LocalContext.current
+ var section by rememberSaveable{mutableIntStateOf(0)}
+ var follow by rememberSaveable{mutableStateOf(true)}
+ var refresh by remember{mutableIntStateOf(0)}
+ val pts=remember(s.latitude,s.longitude,refresh){JourneyHistory.load(ctx)}
+ val trips=remember(pts){JourneyHistory.trips(pts)}
+ val stops=remember(trips){JourneyHistory.stops(trips)}
+ var shownTrip by remember{mutableStateOf<HistTrip?>(null)}
+ val (dot,stateText)=when{
+  !s.online->Color.Gray to L("غير متصل","Offline")
+  !s.rpmValid->Color.Gray to L("حالة المحرك غير معروفة","Engine state unknown")
+  s.engineRunning->Color(0xFF22C55E) to L("المحرك يعمل","Engine running")
+  else->Color(0xFFEAB308) to L("المحرك متوقف","Engine stopped")
+ }
+ val ink=MaterialTheme.colorScheme.onSurface
+ Column(Modifier.fillMaxSize()){
+  Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.5f)).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+   Box(Modifier.size(11.dp).clip(CircleShape).background(dot));Spacer(Modifier.width(10.dp))
+   Text(stateText,fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
+   if(s.online&&s.speedValid){Text("${s.speed} "+L("كم/س","km/h"),fontSize=14.sp);Spacer(Modifier.width(10.dp))}
+   Icon(if(s.online&&s.gpsValid)Icons.Default.LocationOn else Icons.Default.LocationOff,null,tint=if(s.online&&s.gpsValid)Color(0xFF22C55E)else ink.copy(alpha=.45f))
+  }
+  Box(Modifier.padding(horizontal=10.dp,vertical=8.dp)){Segments(listOf(L("الخريطة","Map"),L("الرحلات","Trips"),L("التوقفات","Stops"),L("الإحصائيات","Statistics")),section){section=it;shownTrip=null;refresh++}}
+  when(section){
+   0->Column(Modifier.fillMaxSize()){
+    Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Button({vm.send("unlock")},Modifier.weight(1f),enabled=s.online,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF22C55E))){Icon(Icons.Default.LockOpen,null);Spacer(Modifier.width(6.dp));Text(L("فتح","Unlock"))}
+     Button({vm.send("lock")},Modifier.weight(1f),enabled=s.online,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF3B82F6))){Icon(Icons.Default.Lock,null);Spacer(Modifier.width(6.dp));Text(L("قفل","Lock"))}
+    }
+    Box(Modifier.fillMaxSize().padding(bottom=96.dp)){
+     val live=s.online&&s.gpsValid
+     val track=(shownTrip?.points?:trips.firstOrNull()?.points.orEmpty()).map{org.osmdroid.util.GeoPoint(it.lat,it.lon)}
+     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,"JOURNEY",Modifier.fillMaxSize())
+     Column(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha=.62f)).padding(10.dp)){
+      Text(if(live)L("الموقع الحي","Live location")else L("بانتظار GPS","Waiting for GPS"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+      if(live)Text("%.5f, %.5f".format(java.util.Locale.US,s.latitude,s.longitude),color=Color.White.copy(alpha=.8f),fontSize=11.sp)
+     }
+     FilledTonalButton({follow=!follow},Modifier.align(Alignment.BottomEnd).padding(12.dp)){
+      Icon(if(follow)Icons.Default.MyLocation else Icons.Default.LocationSearching,null);Spacer(Modifier.width(6.dp));Text(if(follow)L("يتبع السيارة","Following")else L("تتبع السيارة","Follow car"),fontSize=12.sp)
+     }
+    }
+   }
+   1->Page{
+    if(trips.isEmpty())GlassCard{SectionTitle(L("لا توجد رحلات بعد","No trips yet"),Icons.Default.Route);Text(L("الرحلات تتسجل من مواقع GPS أثناء فتح التطبيق، وتنحفظ 7 أيام.","Trips are recorded from GPS while the app is open and kept for 7 days."),fontSize=12.sp,color=ink.copy(alpha=.6f))}
+    trips.forEach{tr->GlassCard{
+     Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Route,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(fmtTime(tr.start.t),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text("%.1f ".format(java.util.Locale.US,tr.km)+L("كم","km"),color=Cyan,fontWeight=FontWeight.Bold)}
+     Row2(L("المدة","Duration"),fmtSpan(tr.end.t-tr.start.t))
+     Row2(L("نقاط المسار","Track points"),"${tr.points.size}")
+     OutlinedButton({shownTrip=tr;section=0;follow=false}){Text(L("عرض على الخريطة","Show on map"))}
+    }}
+   }
+   2->Page{
+    if(stops.isEmpty())GlassCard{SectionTitle(L("لا توجد توقفات بعد","No stops yet"),Icons.Default.LocalParking);Text(L("التوقف يتسجل إذا السيارة وكفت أكثر من 5 دقايق بين رحلتين.","A stop is recorded when the car is parked over 5 minutes between two trips."),fontSize=12.sp,color=ink.copy(alpha=.6f))}
+    stops.forEach{st->GlassCard{
+     Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.LocalParking,null,tint=Color(0xFFEAB308));Spacer(Modifier.width(8.dp));Text(fmtTime(st.from),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text(fmtSpan(st.to-st.from),color=Cyan,fontWeight=FontWeight.Bold)}
+     Row2(L("الموقع","Location"),"%.5f, %.5f".format(java.util.Locale.US,st.at.lat,st.at.lon))
+     OutlinedButton({runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("geo:${st.at.lat},${st.at.lon}?q=${st.at.lat},${st.at.lon}")))}}){Text(L("فتح بالخرائط","Open in Maps"))}
+    }}
+   }
+   else->Page{
+    GlassCard{
+     SectionTitle(L("معلومات السيارة المباشرة","Live vehicle information"),Icons.Default.BarChart)
+     Row2(L("سرعة CAN","CAN speed"),if(s.online&&s.speedValid)"${s.speed} "+L("كم/س","km/h")else L("غير متاحة","Unavailable"))
+     Row2(L("حالة GPS","GPS status"),if(s.online&&s.gpsValid)L("متاح","Available")else L("غير متاح","Unavailable"))
+     Row2(L("حالة المحرك","Engine state"),stateText)
+     HorizontalDivider(color=ink.copy(alpha=.1f))
+     Row2(L("رحلات الأسبوع","Trips this week"),"${trips.size}")
+     Row2(L("المسافة المسجلة","Recorded distance"),"%.1f ".format(java.util.Locale.US,trips.sumOf{it.km})+L("كم","km"))
+     Row2(L("نقاط GPS المسجلة","Recorded GPS points"),"${pts.size}")
+     Text(L("المسافة المسجلة محلياً خلال أسبوع. التسجيل قد يتوقف عند إغلاق التطبيق.","Distance recorded locally over a week. Recording may stop when the app is closed."),fontSize=12.sp,color=ink.copy(alpha=.55f))
+     OutlinedButton({JourneyHistory.clear(ctx);refresh++}){Text(L("مسح السجل","Clear history"))}
+    }
+   }
+  }
+ }
+}
+
+// ---------------- OBD (iPhone OBDStatusView) ----------------
+@Composable private fun obdStatusText(raw:String)=when(raw){
+ "waiting_for_saved_adapter","waiting"->L("بانتظار القطعة الأساسية","Waiting for primary adapter")
+ "connecting_saved_adapter","connecting"->L("جاري الاتصال بـ KONNWEI","Connecting to KONNWEI")
+ "initializing_elm327"->L("تهيئة ELM327","Initializing ELM327")
+ "connecting_ecu"->L("الاتصال بكمبيوتر السيارة","Connecting to vehicle ECU")
+ "reading_vin"->L("قراءة رقم الشاصي VIN","Reading VIN")
+ "scanning_supported_pids"->L("فحص PIDs المدعومة","Scanning supported PIDs")
+ "reading_standard_pids"->L("قراءة بيانات السيارة","Reading vehicle data")
+ "reading_dtc_stored"->L("فحص الأخطاء المخزنة","Scanning stored codes")
+ "reading_dtc_pending"->L("فحص الأخطاء المعلقة","Scanning pending codes")
+ "reading_dtc_permanent"->L("فحص الأخطاء الدائمة","Scanning permanent codes")
+ "dtc_scan_complete"->L("اكتمل فحص الأخطاء","Code scan complete")
+ "adapter_not_found"->L("لم يتم العثور على القطعة","Adapter not found")
+ "obd_waiting_reply"->L("بانتظار رد OBD","Waiting for OBD response")
+ "waiting_for_can"->L("KONNWEI متصلة — بانتظار CAN","KONNWEI connected — Waiting for CAN")
+ "probing_can"->L("فحص استيقاظ CAN","Checking CAN wake-up")
+ "can_awake_reading_vin"->L("CAN اشتغل — قراءة VIN","CAN awake — Reading VIN")
+ "obd_live"->L("متصل — قراءة مباشرة","Connected — Live readings")
+ "dtc_scan_requested"->L("بدء فحص الأخطاء","Starting code scan")
+ "obd_adapter_no_response_reconnecting","obd_no_response_reconnecting"->L("انقطع رد القطعة — إعادة اتصال","Adapter stopped responding — Reconnecting")
+ else->raw.replace('_',' ')
+}
+@Composable private fun ignitionText(raw:String)=when(raw){
+ "ENGINE_RUNNING"->L("المحرك شغال","Engine running")
+ "IGN_ON"->L("IGN/ACC صاحي — المحرك طافي","IGN/ACC awake — Engine off")
+ "OFF_OR_SLEEP"->L("طافي / CAN نايم","Off / CAN asleep")
+ else->L("غير معروف","Unknown")
+}
+@Composable private fun Obd(vm:JourneyViewModel,s:VehicleState)=Page{
+ val ink=MaterialTheme.colorScheme.onSurface
+ var clearOk by remember{mutableStateOf(false)}
+ var confirmClear by remember{mutableStateOf(false)}
+ var msg by remember{mutableStateOf("")}
+ val on=s.online
+ Row(verticalAlignment=Alignment.CenterVertically){
+  Icon(if(on&&s.obdConnected)Icons.Default.VerifiedUser else Icons.Default.Warning,null,tint=if(on&&s.obdConnected)Color(0xFF22C55E)else Color(0xFFF97316))
+  Spacer(Modifier.width(8.dp))
+  Text(if(on&&s.obdConnected)L("OBD متصل","OBD connected")else L("بانتظار قطعة OBD","Waiting for OBD adapter"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,color=if(on&&s.obdConnected)Color(0xFF22C55E)else Color(0xFFF97316))
+ }
+ Text(L("ESP يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.","ESP sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ GlassCard{
+  Row2(L("الحالة","Status"),if(on)obdStatusText(s.obdStatus)else "—")
+  Row2(L("الردود بالثانية","Responses per second"),"${s.obdRate}")
+  Row2(L("فحص PIDs","PID scan"),if(s.obdScanDone)L("اكتمل: ${s.obdSupported} مدعوم","Complete: ${s.obdSupported} supported")else "${s.obdProgress}% — ${s.obdScanned}/${s.obdSupported}")
+  Row2(L("PID الحالي","Current PID"),s.obdPid.ifBlank{"—"})
+  Row2(L("مجموع الردود","Total responses"),"${s.obdTotal}")
+  Row2(L("صلاحية المحرك","Engine reading"),if(on&&s.rpmValid)L("صالحة","Valid")else L("غير متاحة","Unavailable"))
+  Row2(L("الأبواب","Doors"),if(on&&s.doorsValid)(if(s.doorsOpen)L("مفتوحة","Open")else L("مغلقة","Closed"))else "—")
+  Row2(L("الإضاءة","Lights"),if(on&&s.lightsValid)(if(s.headlightsOn)"ON" else "OFF")else "—")
+  Row2(L("الإشارات","Turn signals"),if(on&&s.turnsValid)"L:${if(s.leftSignal)1 else 0} R:${if(s.rightSignal)1 else 0}" else "—")
+  if(s.diagnostics.isNotBlank())Text(s.diagnostics,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=11.sp,color=ink.copy(alpha=.7f))
+  Row2("RPM",if(on&&s.rpmValid)"${s.rpm}" else "—")
+  Row2(L("القير","Gear"),if(on&&s.gearValid)s.gear else "—")
+  Row2(L("السرعة","Speed"),if(on&&s.speedValid)"${s.speed} km/h" else "—")
+  Row2(L("فولت البطارية","Battery voltage"),if(s.battery>0)"%.2f V".format(java.util.Locale.US,s.battery)else "—")
+  Row2(L("حالة السويتش / ACC","Ignition / ACC status"),ignitionText(s.ignitionState))
+  Row2(L("حالة CAN","CAN status"),if(s.canAwake)L("صاحي","Awake")else L("نايم / بانتظار الاستيقاظ","Asleep / Waiting to wake"))
+  Row2(L("آخر رد","Last response"),s.obdLastReply.ifBlank{"—"})
+ }
+ GlassCard{
+  SectionTitle(L("قطعة OBD المعتمدة","Assigned OBD adapter"),Icons.Default.Bluetooth)
+  Text(L("يتصل ESP مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.","ESP automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Row2(L("القطعة","Adapter"),s.obdAdapterName.ifBlank{"KONNWEI"})
+  Row2(L("الاتصال","Connection"),if(on&&s.obdConnected)L("متصل","Connected")else L("بانتظار الاتصال التلقائي","Waiting for automatic connection"))
+ }
+ GlassCard{
+  SectionTitle(L("البانزين","Fuel"),Icons.Default.LocalGasStation)
+  Row2(L("القراءة الخام","Raw reading"),s.fuelRaw?.toString()?:"—")
+  Row2(L("النسبة","Level"),if(s.fuelValid)"${s.fuel}%" else L("تحتاج معايرة النص أو الممتلئ","Needs the half or full point"))
+  Text(L("الفارغ مسجّل (63). عبّي للنص واضغط «نص الخزان الآن»، وبعدين عبّي فول واضغط «الخزان ممتلئ الآن». السيارة لازم تكون شغالة والقراءة الخام ظاهرة.","Empty is recorded (63). Fill to half and tap “Half tank now”, then fill up and tap “Tank is full now”. The car must be on with the raw reading showing."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  val canCal=on&&s.fuelRaw!=null
+  fun cal(p:String){msg=if(vm.send("fuel_calibrate",JSONObject().put("fuelPoint",p)))"ok_fuel" else "fail"}
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Button({cal("half")},Modifier.weight(1f),enabled=canCal){Text(L("نص الخزان الآن","Half tank now"),fontSize=12.sp)}
+   Button({cal("full")},Modifier.weight(1f),enabled=canCal){Text(L("الخزان ممتلئ الآن","Tank is full now"),fontSize=12.sp)}
+  }
+  OutlinedButton({cal("empty")},enabled=canCal){Text(L("الخزان فارغ الآن","Tank is empty now"),fontSize=12.sp)}
+  HorizontalDivider(color=ink.copy(alpha=.1f))
+  Text(L("البحث عن رسالة البانزين: اضغط «بحث بكل رسائل CAN» قبل التعبئة، وبعد 40 ثانية اسحب التشخيص. عيدها بعد التعبئة.","Finding the fuel message: tap “Sweep all CAN messages” before filling up, pull diagnostics after 40 s, and repeat after filling."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  OutlinedButton({msg=if(vm.send("can_sniff"))"ok_sweep" else "fail"},enabled=on&&s.obdConnected){Icon(Icons.Default.Search,null);Spacer(Modifier.width(6.dp));Text(L("بحث بكل رسائل CAN","Sweep all CAN messages"))}
+ }
+ GlassCard{
+  SectionTitle(L("الأخطاء والتحليل","Faults and analysis"),Icons.Default.MedicalServices)
+  val codes=runCatching{val a=JSONArray(s.dtc);(0 until a.length()).map{a.getString(it)}}.getOrElse{if(s.dtc.isBlank())emptyList() else listOf(s.dtc)}
+  Row2(L("الأكواد","Codes"),if(codes.isEmpty())L("لا توجد أكواد","No codes")else codes.joinToString(", "))
+  Text(L("فحص الأكواد يدوي فقط؛ لا يوجد فحص دوري بالخلفية.","Code scanning is manual only. There is no periodic background scan."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
+  Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
+  Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){
+   Text(if(s.obdClearing)L("جاري مسح الأخطاء…","Clearing trouble codes…")else L("مسح أخطاء السيارة","Clear vehicle trouble codes"))
+  }
+  if(s.engineRunning)Text(L("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.","Stop the engine first. Clearing is blocked while running."),fontSize=12.sp,color=Color(0xFFF97316))
+  if(msg.isNotEmpty())Text(when(msg){
+   "ok_fuel"->L("انحفظت نقطة البانزين.","Fuel point saved.")
+   "ok_sweep"->L("بدأ البحث (40 ثانية). بعدها اسحب التشخيص.","Sweep started (40 s). Then pull diagnostics.")
+   "ok_scan"->L("بدأ فحص أخطاء OBD.","OBD trouble code scan started.")
+   "ok_clear"->L("أُرسل طلب المسح؛ سيتم فحص الأكواد من جديد.","Clear request sent. Codes will be scanned again.")
+   else->L("تعذر الإرسال؛ تأكد من الاتصال.","Could not send; check the connection.")
+  },fontSize=12.sp,color=Cyan)
+ }
+ Row(verticalAlignment=Alignment.Top){Icon(Icons.Default.Info,null,tint=Cyan,modifier=Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text(L("OBD القياسي يعطي سرعة وRPM وحرارة؛ الأبواب واللايتات والإشارات ليست ضمن PIDs القياسية.","Standard OBD provides speed, RPM and temperature. Doors, lights and turn signals are not standard PIDs."),fontSize=12.sp,color=Cyan)}
+ Spacer(Modifier.height(90.dp))
+ if(confirmClear)AlertDialog({confirmClear=false},title={Text(L("تأكيد مسح الأعطال","Confirm clearing codes"))},text={Text(L("يمسح رموز الأعطال وقد يصفر جاهزية فحص الانبعاثات.","Clears trouble codes and may reset emissions readiness."))},
+  confirmButton={TextButton({confirmClear=false;msg=if(vm.send("obd_clear_dtc",JSONObject().put("obdClearConfirmed",true)))"ok_clear" else "fail"}){Text(L("مسح","Clear"))}},
+  dismissButton={TextButton({confirmClear=false}){Text(L("إلغاء","Cancel"))}})
+}
+
+// ---------------- Keyless settings (iPhone KeylessEntrySettingsView) ----------------
+@Composable private fun KeylessSettings(vm:JourneyViewModel,s:VehicleState)=GlassCard{
+ val ctx=LocalContext.current
+ val p=remember{ctx.getSharedPreferences("journey.keyless",android.content.Context.MODE_PRIVATE)}
+ var enabled by remember{mutableStateOf(p.getBoolean("enabled",false))}
+ var unlockD by remember{mutableFloatStateOf(p.getFloat("unlock",1.5f))}
+ var lockD by remember{mutableFloatStateOf(p.getFloat("lock",4f))}
+ var hold by remember{mutableFloatStateOf(p.getFloat("hold",3f))}
+ var delay by remember{mutableFloatStateOf(p.getFloat("delay",20f))}
+ var keepRemote by remember{mutableStateOf(p.getBoolean("keepRemote",true))}
+ var result by remember{mutableStateOf<Boolean?>(null)}
+ val ink=MaterialTheme.colorScheme.onSurface
+ val effLock=maxOf(lockD,unlockD+1.5f)
+ SectionTitle(L("الدخول الذكي","Smart entry"),Icons.Default.Key)
+ Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("تفعيل الدخول الذكي","Enable smart entry"),modifier=Modifier.weight(1f));Switch(enabled,{enabled=it;result=null})}
+ Text(L("عند الاتصال الآمن بالـESP: يفتح عند الاقتراب ويقفل بعد الابتعاد. القرار داخل الـ ESP حتى لو التطبيق مسدود.","With a secure ESP connection it unlocks when you approach and locks after you leave. The ESP decides, even with the app closed."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ @Composable fun slider(title:String,v:Float,range:ClosedFloatingPointRange<Float>,steps:Int,suffix:String,tint:Color,set:(Float)->Unit){
+  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween){Text(title,fontSize=14.sp);Text((if(suffix==L(" م"," m"))"%.1f" else "%.0f").format(java.util.Locale.US,v)+suffix,color=tint,fontWeight=FontWeight.Bold)}
+  Slider(v,{set(it);result=null},valueRange=range,steps=steps,colors=SliderDefaults.colors(thumbColor=tint,activeTrackColor=tint))
+ }
+ Text(L("مسافات تقريبية","Approximate distances"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
+ slider(L("مسافة الفتح","Unlock distance"),unlockD,0.5f..3f,4,L(" م"," m"),Color(0xFF22C55E)){unlockD=it}
+ slider(L("مسافة القفل","Lock distance"),lockD,2f..8f,11,L(" م"," m"),Color(0xFFF97316)){lockD=it}
+ Text(L("القفل مضبوط على %.1f م أو أكثر حتى لا يفتح ويقفل بسرعة.".format(java.util.Locale.US,effLock),"Lock is set to %.1f m or more so it does not flip quickly.".format(java.util.Locale.US,effLock)),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ Text(L("ثبات الإشارة","Signal stability"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
+ slider(L("تثبيت القرب قبل الفتح","Confirm proximity before unlock"),hold,2f..8f,5,L(" ث"," s"),Cyan){hold=it}
+ slider(L("تأخير القفل بعد الابتعاد","Lock delay after departure"),delay,10f..45f,6,L(" ث"," s"),Cyan){delay=it}
+ Text(L("ريموت السيارة الاحتياطي","Spare vehicle remote"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
+ Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("يبقى الريموت مفعّل أثناء وجود الهاتف","Keep remote powered while the phone is nearby"),modifier=Modifier.weight(1f),fontSize=14.sp);Switch(keepRemote,{keepRemote=it;result=null})}
+ Text(L("المسافة تقديرية لأن BLE تقيس قوة الإشارة، وتتأثر بالجدران ومكان الهاتف.","Distance is an estimate: BLE measures signal strength, which walls and phone position affect."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ Button({
+  p.edit().putBoolean("enabled",enabled).putFloat("unlock",unlockD).putFloat("lock",effLock).putFloat("hold",hold).putFloat("delay",delay).putBoolean("keepRemote",keepRemote).apply()
+  lockD=effLock
+  result=vm.send("keyless_config",JSONObject().put("keyless",JSONObject().put("enabled",enabled).put("unlockDistanceMeters",unlockD.toDouble()).put("lockDistanceMeters",effLock.toDouble())
+   .put("unlockHoldSeconds",hold.toInt()).put("lockDelaySeconds",delay.toInt()).put("keepRemotePoweredWhilePresent",keepRemote).put("remoteWakeDelaySeconds",1).put("remotePowerOffDelaySeconds",2)))
+ },enabled=s.online){Text(L("حفظ وإرسال","Save and send"))}
+ if(result==true)Text(L("انرسلت الإعدادات للـ ESP.","Settings sent to the ESP."),fontSize=12.sp,color=Color(0xFF22C55E))
+ if(result==false)Text(L("ما انرسلت؛ تأكد من الاتصال.","Not sent; check the connection."),fontSize=12.sp,color=Color(0xFFF97316))
+}
+
+// ---------------- About (iPhone JourneyAppInfoView) ----------------
+@Composable private fun About(s:VehicleState)=Page{
+ val ctx=LocalContext.current
+ val ink=MaterialTheme.colorScheme.onSurface
+ Column(Modifier.fillMaxWidth().padding(top=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Box(Modifier.size(92.dp).clip(CircleShape).background(Cyan.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(Icons.Default.DirectionsCar,null,Modifier.size(54.dp),tint=Cyan)}
+  Text("JOURNEY",fontWeight=FontWeight.Black,fontSize=30.sp,letterSpacing=5.sp)
+  Text(L("نظام التحكم والتشخيص الذكي للسيارة","Smart vehicle control and diagnostics"),fontSize=14.sp,color=ink.copy(alpha=.62f))
+ }
+ GlassCard{
+  Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Brush,null,tint=Cyan,modifier=Modifier.size(16.dp));Spacer(Modifier.width(6.dp));Text(L("تصميم وتطوير","Design and development"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Cyan)}
+  Text(L("مهند الربيعي","Mohaned Al-Rubaie"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
+  Text(L("الريموت، NFC، OBD، التعقّب والتحليل الذكي ضمن نظام واحد.","Remote, NFC, OBD, tracking and intelligent analysis in one system."),fontSize=12.sp,color=ink.copy(alpha=.62f))
+ }
+ GlassCard{
+  @Composable fun link(title:String,value:String,icon:ImageVector,url:String){
+   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable{runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){
+    Icon(icon,null,tint=Cyan,modifier=Modifier.size(24.dp));Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f)){Text(title,fontSize=12.sp,color=ink.copy(alpha=.52f));Text(value,fontSize=14.sp,fontWeight=FontWeight.SemiBold)}
+    Icon(Icons.Default.OpenInNew,null,tint=ink.copy(alpha=.42f),modifier=Modifier.size(18.dp))
+   }
+  }
+  link(L("البريد الإلكتروني","Email"),"mohaned_baqi@yahoo.com",Icons.Default.Email,"mailto:mohaned_baqi@yahoo.com")
+  link(L("اتصال","Call"),"07811119127",Icons.Default.Phone,"tel:07811119127")
+  link("WhatsApp","07811119127",Icons.Default.Chat,"https://wa.me/9647811119127")
+  link("Instagram","@h0k38",Icons.Default.PhotoCamera,"https://instagram.com/h0k38")
+ }
+ AboutContent(s)
+ Text("© 2026 JOURNEY • Designed by Mohaned Al‑Rubaie",fontSize=11.sp,color=ink.copy(alpha=.38f),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+ Spacer(Modifier.height(90.dp))
+}
+
 @Composable private fun Field(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
 @Composable private fun SecretField(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
@@ -481,21 +739,21 @@ private val English=staticCompositionLocalOf{false}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("نموذج السيارة الجانبي","Angled car model"));Switch(angled,{vm.setAppearance(it)})}
  }
- CardX(L("الربط والمالك","Connection and owner")){
-  Text(L("التحكم بهذا الإصدار عبر BLE محلياً.","This version controls the ESP locally over BLE."))
+ KeylessSettings(vm,s)
+ OwnerCard(vm,s)
+ GlassCard{
+  Text(L("الربط بالـ ESP","ESP connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+  Text(L("التحكم عبر البلوتوث محلياً، والإنترنت عبر شريحة الـ ESP.","Local control over Bluetooth; internet through the ESP SIM."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
   Button({vm.connect()}){Text(L("بحث وإعادة ربط ESP","Search / reconnect ESP"))}
-  Text(L("أجهزة مسجلة: ","Registered phones: ")+s.ownerCount)
-  Text(L("معرّف هذا الهاتف: ","This phone ID: ")+vm.phoneId,style=MaterialTheme.typography.bodySmall)
-  Button({vm.send("owner_register")},enabled=s.online){Text(L("تسجيل / طلب موافقة المالك","Enroll / request owner approval"))}
-  if(s.pendingPhone.isNotBlank()&&s.adminPhone==vm.phoneId){Text(s.pendingPhone);Button({vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("موافقة","Approve"))}}
+  Text(L("معرّف هذا الهاتف: ","This phone ID: ")+vm.phoneId.take(8)+"…",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
  }
  MqttSettings(vm,s)
  EspHealth(vm,s)
  Priority(vm,s)
- WifiSettings(vm,s)
  CellularSettings(vm,s)
  OtaSettings(vm,s)
  AboutContent(s)
+ Spacer(Modifier.height(90.dp))
 }
 @Composable private fun EspHealth(vm:JourneyViewModel,s:VehicleState)=CardX(L("صحة ESP","ESP health")){
  InfoRow(L("فيرموير ESP","ESP firmware"),if(s.online)s.firmwareVersion.ifBlank{"—"}else "—")
@@ -532,7 +790,7 @@ private val English=staticCompositionLocalOf{false}
  if(s.online&&s.espResetReason==9)Text(L("آخر إعادة تشغيل: هبوط تغذية (Brownout)، وليس إثباتاً لعطل حراري.","Last reset: brownout; this does not prove a thermal fault."),color=Color(0xFFFF9C51))
 }
 
-@Composable private fun MqttSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("التحكم بالإنترنت MQTT / 4G / Wi-Fi","Internet control: MQTT / 4G / Wi-Fi")){
+@Composable private fun MqttSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("التحكم بالإنترنت MQTT / 4G","Internet control: MQTT / 4G")){
  val demo by vm.demoEnabled.collectAsState()
  val mqttStatus by vm.mqttStatus.collectAsState()
  var host by rememberSaveable{mutableStateOf(vm.mqttHost.value)}
@@ -555,17 +813,10 @@ private val English=staticCompositionLocalOf{false}
  if(demo)Text(L("MQTT متوقف أثناء الديمو لحماية السيارة.","MQTT is disconnected in Demo Mode."),color=Color(0xFFFFB05C))
 }
 @Composable private fun Priority(vm:JourneyViewModel,s:VehicleState)=CardX(L("أولوية الاتصال داخل ESP","ESP route priority")){
- var order by remember(s.connectionPriority){mutableStateOf(s.connectionPriority.split(',').filter{it in listOf("BLE","WIFI","CELLULAR")}.ifEmpty{listOf("CELLULAR","WIFI","BLE")})}
+ var order by remember(s.connectionPriority){mutableStateOf(s.connectionPriority.split(',').filter{it in listOf("BLE","CELLULAR")}.let{if(it.size==2)it else listOf("BLE","CELLULAR")})}
  for(i in order.indices)Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text("${i+1}. ${order[i]}");Row{IconButton({order=order.toMutableList().also{java.util.Collections.swap(it,i,i-1)}},enabled=i>0){Icon(Icons.Default.KeyboardArrowUp,null)};IconButton({order=order.toMutableList().also{java.util.Collections.swap(it,i,i+1)}},enabled=i<order.lastIndex){Icon(Icons.Default.KeyboardArrowDown,null)}}}
- Button({vm.setLocalPriority(order);vm.send("connection_priority",JSONObject().put("connectionPriority",JSONObject().put("order",JSONArray(order))))},enabled=s.online&&order.size==3){Text(L("حفظ الأولوية","Save priority"))}
+ Button({vm.setLocalPriority(order);vm.send("connection_priority",JSONObject().put("connectionPriority",JSONObject().put("order",JSONArray(order))))},enabled=s.online&&order.size==2){Text(L("حفظ الأولوية","Save priority"))}
  Text(L("هذه الأولوية يستخدمها تطبيق الأندرويد أيضاً: الإنترنت عبر MQTT مع TLS، وBLE اتصال محلي بديل.","Android uses this priority too: secure TLS MQTT over internet, with BLE as a local fallback."),style=MaterialTheme.typography.bodySmall)
-}
-@Composable private fun WifiSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("Wi-Fi في ESP","ESP Wi-Fi")){
- var ssid by remember{mutableStateOf("")};var pass by remember{mutableStateOf("")}
- Text("${s.wifiSsid} • ${s.wifiStatus}");Field("SSID",ssid){ssid=it};SecretField(L("كلمة المرور","Password"),pass){pass=it}
- Button({vm.send("wifi_search")},enabled=s.online){Text(L("بحث الشبكات","Scan networks"))};if(s.wifiList.isNotBlank())Text(s.wifiList)
- Button({vm.send("wifi_config",JSONObject().put("wifiSettings",JSONObject().put("enabled",true).put("ssid",ssid).put("password",pass)))},enabled=s.online&&ssid.isNotBlank()){Text(L("حفظ وتشغيل","Save and enable"))}
- OutlinedButton({vm.send("wifi_config",JSONObject().put("wifiSettings",JSONObject().put("enabled",false)))},enabled=s.online){Text(L("إطفاء Wi-Fi","Disable Wi-Fi"))}
 }
 @Composable private fun CellularSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("الشريحة و4G","SIM and 4G")){
  var apn by remember{mutableStateOf("internet")}
@@ -579,18 +830,6 @@ private val English=staticCompositionLocalOf{false}
  Button({confirm=true},enabled=s.online&&url.startsWith("https://")&&url.endsWith(".bin")){Text(L("تحديث ESP","Update ESP"))}
  Text(L("الـESP يحتاج إنترنت عبر Wi-Fi أو شريحة حتى ينزل الملف.","ESP needs internet through Wi-Fi or SIM to download the file."),style=MaterialTheme.typography.bodySmall)
  if(confirm)AlertDialog({confirm=false},title={Text(L("تثبيت الفيرموير","Install firmware"))},text={Text(url)},confirmButton={TextButton({confirm=false;vm.send("ota_url",JSONObject().put("firmwareURL",url))}){Text(L("تحديث","Update"))}},dismissButton={TextButton({confirm=false}){Text(L("إلغاء","Cancel"))}})
-}
-@Composable private fun About(s:VehicleState)=Page{
- Column(Modifier.fillMaxWidth().padding(vertical=20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
-  Icon(Icons.Default.DirectionsCar,null,Modifier.size(50.dp),tint=MaterialTheme.colorScheme.primary)
-  Text("JOURNEY",fontWeight=FontWeight.Black,style=MaterialTheme.typography.headlineMedium)
-  Text(L("تحكم وبيانات سيارتك","Your vehicle, connected"),color=MaterialTheme.colorScheme.onSurfaceVariant)
- }
- AboutContent(s)
- CardX(L("حول التطبيق","About JOURNEY")){
-  Text(L("تصميم وتطوير: مهند الربيعي","Design and development: Mohaned Al-Rubaie"))
-  Text(L("التحكم في هذه النسخة عبر BLE محلياً. حالة الأبواب والأضواء تعتمد على القراءات الفعلية المتاحة.","This version connects locally over BLE. Doors and lights use available live readings."),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
- }
 }
 @Composable private fun InfoRow(label:String,value:String){
  Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(label,style=MaterialTheme.typography.bodyMedium);Text(value,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.bodyMedium)}

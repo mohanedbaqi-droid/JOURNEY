@@ -2199,6 +2199,14 @@ struct VehicleMapView: View {
         .task(id: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") {
             await resolveLocationName()
         }
+        // 2.4.115: follow the car. The region was set once when the map
+        // opened, so the marker moved but the map stayed where it was.
+        .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
+            guard vehicle.gpsValid else { return }
+            withAnimation(.easeInOut(duration: 0.8)) {
+                region.center = CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
+            }
+        }
     }
 
     @MainActor
@@ -2327,6 +2335,14 @@ private struct VehicleMapEntryCard: View {
         .accessibilityLabel(JL("الخريطة والتعقّب", "Map and tracking"))
         .task(id: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") {
             await resolveLocationName()
+        }
+        // 2.4.115: follow the car. The region was set once when the map
+        // opened, so the marker moved but the map stayed where it was.
+        .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
+            guard vehicle.gpsValid else { return }
+            withAnimation(.easeInOut(duration: 0.8)) {
+                region.center = CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
+            }
         }
     }
 

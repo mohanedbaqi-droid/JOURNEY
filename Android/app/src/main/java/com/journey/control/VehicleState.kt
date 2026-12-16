@@ -22,7 +22,10 @@ data class VehicleState(
     // 2.4.114 parity with the iPhone app
     val cellularRegistered:Boolean=false, val cellularDataAttached:Boolean=false, val cellularSignalDbm:Int=-120,
     val cloudConnected:Boolean=false, val espBatteryPowerState:Int=-1, val espSeenRssi:Int?=null, val bluetoothRssi:Int=0,
-    val canLockValid:Boolean=false, val canLocked:Boolean=false, val gear:String="", val gearValid:Boolean=false
+    val canLockValid:Boolean=false, val canLocked:Boolean=false, val gear:String="", val gearValid:Boolean=false,
+    val obdRate:Int=0, val obdTotal:Int=0, val obdScanned:Int=0, val obdSupported:Int=0, val obdProgress:Int=0, val obdScanDone:Boolean=false,
+    val obdPid:String="", val obdLastReply:String="", val obdAdapterName:String="", val ignitionState:String="", val canAwake:Boolean=false,
+    val fuelRaw:Int?=null, val obdClearing:Boolean=false
 ) {
     fun doorKnown(bit:Int)=online && doorsValid && doorKnownMask.and(bit)!=0
     fun doorOpen(bit:Int)=doorKnown(bit) && doorOpenMask.and(bit)!=0
@@ -95,7 +98,13 @@ object JourneyStateDecoder {
             espBatteryPowerState=if(j.has("espBatteryPowerState"))i("espBatteryPowerState",fallback=-1).takeIf{it in 0..2}?:-1 else old.espBatteryPowerState,
             espSeenRssi=if(j.has("espSeenRssi"))i("espSeenRssi").takeIf{it in -126..-1} else old.espSeenRssi,
             canLockValid=b("canLockValid",fallback=old.canLockValid),canLocked=b("canLocked",fallback=old.canLocked),
-            gear=t("gearSelector","gs",old.gear),gearValid=if(j.has("gearSelectorValid")||j.has("gsv"))b("gearSelectorValid","gsv") else old.gearValid
+            gear=t("gearSelector","gs",old.gear),gearValid=if(j.has("gearSelectorValid")||j.has("gsv"))b("gearSelectorValid","gsv") else old.gearValid,
+            obdRate=i("obdResponseRate","rr",old.obdRate),obdTotal=i("obdTotalResponses","tr",old.obdTotal),obdScanned=i("obdScannedPids","sp",old.obdScanned),
+            obdSupported=i("obdSupportedPids","su",old.obdSupported),obdProgress=i("obdScanProgress","pg",old.obdProgress),obdScanDone=b("obdStandardScanComplete","sc",old.obdScanDone),
+            obdPid=t("obdCurrentPid","cp",old.obdPid),obdLastReply=t("obdLastReply",fallback=old.obdLastReply),obdAdapterName=t("obdAdapterName","an",old.obdAdapterName),
+            ignitionState=t("ignitionState",fallback=old.ignitionState),canAwake=b("canAwake","ca",old.canAwake),
+            fuelRaw=if(j.has("fcr")||j.has("fuelCandidateRaw")){if(b("fuelCandidateValid","fcv",true))i("fuelCandidateRaw","fcr") else null} else old.fuelRaw,
+            obdClearing=b("obdClearInProgress",fallback=old.obdClearing)
         )
         return result
     }
