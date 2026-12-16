@@ -349,7 +349,7 @@ final class MQTTService: ObservableObject {
               let sequence = json["ds"] as? Int, let index = json["di"] as? Int,
               let count = json["dn"] as? Int, let hex = json["dx"] as? String,
               count > 0, count <= 512, index >= 0, index < count,
-              hex.count <= 96, hex.count.isMultiple(of: 2)
+              hex.count <= 2048, hex.count.isMultiple(of: 2)
         else { return }
         if diagnosticSequence == nil {
             diagnosticSequence = sequence
