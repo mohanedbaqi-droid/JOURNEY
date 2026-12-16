@@ -1366,6 +1366,11 @@ final class MQTTService: ObservableObject {
                 if state.gearSelectorValid && !state.gearSelector.isEmpty {
                     merged.gearSelector = state.gearSelector; merged.gearSelectorValid = true
                 }
+            } else if state.gpsStatePacket {
+                // 2.4.117: the ESP's 1 s location packet was ignored here, so the
+                // iPhone kept "GPS unavailable" while Android showed the fix.
+                merged.gpsValid = state.gpsValid
+                if state.gpsValid { merged.latitude = state.latitude; merged.longitude = state.longitude }
             } else {
                 // Discovery-only partial packets.
                 if state.obdDiscoveryKind == "BLE" {
