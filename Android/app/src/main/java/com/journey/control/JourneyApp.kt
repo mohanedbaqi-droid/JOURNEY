@@ -771,7 +771,20 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   title={Text(L("الأجهزة","Devices"))},
   text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text(L("إضافة من البلوتوث","Add via Bluetooth"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
-   if(found.isEmpty())Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   val problem=remember(round){vm.searchProblem()}
+   val ctx=androidx.compose.ui.platform.LocalContext.current
+   if(problem!=null){
+    Text(when(problem){
+     "PERMISSION"->L("التطبيق ما عنده صلاحية البلوتوث (الأجهزة القريبة).","The app has no Bluetooth (Nearby devices) permission.")
+     "BLE_OFF"->L("البلوتوث طافي. شغّله وارجع ابحث.","Bluetooth is off. Turn it on and search again.")
+     "LOCATION_OFF"->L("هذا الأندرويد يحتاج الموقع شغّال حتى يبحث بالبلوتوث.","This Android needs Location on to search Bluetooth.")
+     else->L("هذا الجهاز ما بيه بلوتوث.","This device has no Bluetooth.")},color=Color(0xFFFF9C51))
+    if(problem=="PERMISSION")Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     Button({vm.requestBlePermission()}){Text(L("طلب الصلاحية","Grant permission"))}
+     OutlinedButton({ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))}){Text(L("إعدادات التطبيق","App settings"))}
+    }
+   }
+   if(found.isEmpty()&&problem==null)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
     if(scanning)CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
     Text(if(scanning)L("جاري البحث عن البوردات…","Searching for boards…")else L("ما لكيت أجهزة. اضغط بحث مرة ثانية","No boards found. Tap Search again"),color=MaterialTheme.colorScheme.onSurfaceVariant)
    }

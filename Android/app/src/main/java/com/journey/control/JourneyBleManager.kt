@@ -80,10 +80,23 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  /** 152: device search page, like the iPhone. Lists every JOURNEY board in range. */
  data class Found(val address:String,val name:String,val rssi:Int)
  private var discoverCb:ScanCallback?=null
+ /** Why a search cannot run, or null when it can. */
+ fun searchProblem():String?=when{
+  adapter==null->"NO_BLE"
+  !permitted()->"PERMISSION"
+  Build.VERSION.SDK_INT<31&&context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED->"PERMISSION"
+  adapter.isEnabled!=true->"BLE_OFF"
+  Build.VERSION.SDK_INT<31&&runCatching{(context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager).isLocationEnabled}.getOrDefault(true)==false->"LOCATION_OFF"
+  else->null}
  fun startDiscovery(onUpdate:(List<Found>)->Unit){handler.post{
   stopDiscovery()
-  if(!permitted()||adapter?.isEnabled!=true){onUpdate(emptyList());return@post}
+  if(searchProblem()!=null){onUpdate(emptyList());return@post}
   val seen=LinkedHashMap<String,Found>()
+  // 154: boards paired in Android Bluetooth settings (system pairing works even
+  // when the app scan sees nothing).
+  runCatching{adapter?.bondedDevices}.getOrNull()?.forEach{d->
+   if(d.type==BluetoothDevice.DEVICE_TYPE_LE||d.type==BluetoothDevice.DEVICE_TYPE_DUAL||d.type==BluetoothDevice.DEVICE_TYPE_UNKNOWN)
+    seen[d.address]=Found(d.address,runCatching{d.name}.getOrNull()?:d.address,0)}
   // A board already linked to this phone (HID) does not advertise to us: list it too.
   runCatching{manager?.getConnectedDevices(BluetoothProfile.GATT)}.getOrNull()?.forEach{d->
    seen[d.address]=Found(d.address,runCatching{d.name}.getOrNull()?:d.address,0)}
@@ -92,11 +105,15 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   val scanner=adapter?.bluetoothLeScanner?:return@post
   val cb=object:ScanCallback(){
    override fun onScanResult(type:Int,r:ScanResult){handler.post{if(discoverCb!==this)return@post
+    val uuids=r.scanRecord?.serviceUuids?.map{it.uuid}?:emptyList()
+    val known=seen.containsKey(r.device.address)
+    if(!known&&service !in uuids)return@post   // not a JOURNEY board
     val name=r.scanRecord?.deviceName?:runCatching{r.device.name}.getOrNull()?:r.device.address
     seen[r.device.address]=Found(r.device.address,name,r.rssi)
     onUpdate(seen.values.sortedByDescending{if(it.rssi==0)-200 else it.rssi})}}
   };discoverCb=cb
-  runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),cb)}
+  // No hardware filter: some phones drop 128-bit UUID filters and return nothing.
+  runCatching{scanner.startScan(null,ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),cb)}
   handler.postDelayed({if(discoverCb===cb)stopDiscovery()},30000)
  }}
  fun stopDiscovery(){discoverCb?.let{cb->if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(cb)}};discoverCb=null}

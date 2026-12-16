@@ -162,6 +162,8 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  }
  fun startDiscovery(onUpdate:(List<JourneyBleManager.Found>)->Unit)=ble.startDiscovery(onUpdate)
  fun stopDiscovery()=ble.stopDiscovery()
+ fun searchProblem()=ble.searchProblem()
+ var requestBlePermission:()->Unit={}
  fun connectTo(address:String){if(!demoEnabled.value)ble.connectTo(address,phoneId)}
 
  private fun cloudFresh()=mqtt.isConnected() &&

@@ -28,6 +28,7 @@ class MainActivity:FragmentActivity(){
 
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
+  vm.requestBlePermission={requestBle()}
   handleIntent(intent)
   setContent {
    JourneyApp(vm)
