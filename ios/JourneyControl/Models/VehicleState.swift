@@ -59,6 +59,7 @@ struct VehicleState: Codable {
     var doorOpenMask = 0
     var doorKnownMask = 0
     var parkingLightsOn = false
+    var lightsAuto = false
     var parkingLightsValid = false
     func doorIsKnown(_ bit: Int) -> Bool { doorsValid && (doorKnownMask & bit) != 0 }
     func doorIsOpen(_ bit: Int) -> Bool { doorIsKnown(bit) && (doorOpenMask & bit) != 0 }
@@ -166,7 +167,7 @@ struct VehicleState: Codable {
         case bodyPacket = "bp"
         case doorOpenMask = "dm", doorKnownMask = "dk", parkingLightsOn = "pl", parkingLightsValid = "pv"
         case doorsValid = "dv", lightsValid = "lv", turnsValid = "iv"
-        case lampOn = "lo", leftOn = "il", rightOn = "ir", diagnostics = "dg"
+        case lampOn = "lo", leftOn = "il", rightOn = "ir", diagnostics = "dg", lightsAuto = "la"
         case rpmValid = "rv", coolantValid = "tv", speedValid = "sv"
         case packet = "p"       // 1 = owner/core BLE packet
         case online = "on"
@@ -302,6 +303,7 @@ struct VehicleState: Codable {
         readDiagnostics = try box.decodeIfPresent(String.self, forKey: .readDiagnostics) ?? (try compact.decodeIfPresent(String.self, forKey: .diagnostics) ?? "")
         if bodyStatePacket {
             headlightsOn = try compact.decodeIfPresent(Bool.self, forKey: .lampOn) ?? false
+            lightsAuto = try compact.decodeIfPresent(Bool.self, forKey: .lightsAuto) ?? false
             leftSignalOn = try compact.decodeIfPresent(Bool.self, forKey: .leftOn) ?? false
             rightSignalOn = try compact.decodeIfPresent(Bool.self, forKey: .rightOn) ?? false
         }

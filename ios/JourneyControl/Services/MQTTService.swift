@@ -1275,6 +1275,7 @@ final class MQTTService: ObservableObject {
                 if state.lightsValid {
                     merged.lightsValid = true
                     merged.headlightsOn = state.headlightsOn
+                    merged.lightsAuto = state.lightsAuto
                     merged.parkingLightsOn = state.parkingLightsOn; merged.parkingLightsValid = state.parkingLightsValid
                 }
                 merged.turnsValid = state.turnsValid

@@ -1895,7 +1895,7 @@ private struct OBDStatusView: View {
                         obdRow(JL("مجموع الردود", "Total responses"), "\(vehicle.obdTotalResponses)")
                         obdRow(JL("صلاحية المحرك", "Engine reading"), vehicle.rpmValid ? JL("صالحة", "Valid") : JL("غير متاحة", "Unavailable"))
                         obdRow(JL("الأبواب", "Doors"), vehicle.doorsValid ? (vehicle.simulatedDoorsOpen ? JL("مفتوحة", "Open") : JL("مغلقة", "Closed")) : "—")
-                        obdRow(JL("الإضاءة", "Lights"), vehicle.lightsValid ? (vehicle.headlightsOn ? "ON" : "OFF") : "—")
+                        obdRow(JL("الإضاءة", "Lights"), !vehicle.lightsValid ? "—" : vehicle.lightsAuto ? JL("أوتو", "AUTO") : vehicle.headlightsOn ? JL("ضوء كامل", "Headlights") : vehicle.parkingLightsOn ? JL("ضوء خفيف", "Parking") : JL("طافي", "OFF"))
                         obdRow(JL("الإشارات", "Turn signals"), vehicle.turnsValid ? "L:\(vehicle.leftSignalOn ? 1 : 0) R:\(vehicle.rightSignalOn ? 1 : 0)" : "—")
                         Text(vehicle.readDiagnostics).font(.caption.monospaced()).textSelection(.enabled)
                         obdRow("RPM", vehicle.rpmValid ? "\(vehicle.rpm)" : "—")
