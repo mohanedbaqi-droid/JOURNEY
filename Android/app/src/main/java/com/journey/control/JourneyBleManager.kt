@@ -67,11 +67,13 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   val scanner=adapter?.bluetoothLeScanner ?: return
   val callback=object:ScanCallback(){
    override fun onScanResult(type:Int,r:ScanResult){handler.post{if(scan===this){stopScan();connect(r.device)}}}
-   override fun onScanFailed(error:Int){handler.post{stopScan();onStatus(false,"SCAN_ERROR_$error")}}
+   override fun onScanFailed(error:Int){handler.post{stopScan();onStatus(false,"SCAN_ERROR_$error");retryLater(10000)}}
   };scan=callback
-  runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}.onFailure{stopScan();onStatus(false,"SCAN_ERROR")}
-  scanTimeout=Runnable{if(scan!=null){stopScan();onStatus(false,"NOT_FOUND")}}.also{handler.postDelayed(it,20000)}
+  runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}.onFailure{stopScan();onStatus(false,"SCAN_ERROR");retryLater(10000)}
+  scanTimeout=Runnable{if(scan!=null){stopScan();onStatus(false,"NOT_FOUND");retryLater(5000)}}.also{handler.postDelayed(it,20000)}
  }
+ /** 151: keep looking for the ESP instead of stopping after one 20 s scan. */
+ private fun retryLater(ms:Long){if(active)handler.postDelayed({if(active&&gatt==null&&scan==null)start(phoneId)},ms)}
  private fun stopScan(){scanTimeout?.let{handler.removeCallbacks(it)};scan?.let{if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(it)}};scan=null}
  private fun closeGatt(){directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null;ready=false;cmd=null;queue.clear();busy=false;discovering=false;mtu=23;writeTimeout?.let{handler.removeCallbacks(it)};if(permitted())runCatching{gatt?.disconnect();gatt?.close()};gatt=null}
  fun stop(){handler.post{active=false;stopScan();closeGatt();onStatus(false,"DISCONNECTED")}}
@@ -81,7 +83,10 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  private val callback=object:BluetoothGattCallback(){
   override fun onConnectionStateChange(g:BluetoothGatt,status:Int,newState:Int){handler.post{
    if(g!==gatt){g.close();return@post}
-   if(status==BluetoothGatt.GATT_SUCCESS && newState==BluetoothProfile.STATE_CONNECTED){if(!g.requestMtu(517))discover(g) else handler.postDelayed({if(g===gatt&&!discovering)discover(g)},3000)}
+   if(status==BluetoothGatt.GATT_SUCCESS && newState==BluetoothProfile.STATE_CONNECTED){
+    directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null
+    if(permitted()&&g.device.bondState==BluetoothDevice.BOND_NONE)runCatching{g.device.createBond()}
+    if(!g.requestMtu(517))discover(g) else handler.postDelayed({if(g===gatt&&!discovering)discover(g)},3000)}
    else if(newState==BluetoothProfile.STATE_DISCONNECTED||status!=BluetoothGatt.GATT_SUCCESS)fail(g,"DISCONNECTED")
   }}
   override fun onMtuChanged(g:BluetoothGatt,newMtu:Int,status:Int){handler.post{if(g===gatt){if(status==BluetoothGatt.GATT_SUCCESS)mtu=newMtu;discover(g)}}}
