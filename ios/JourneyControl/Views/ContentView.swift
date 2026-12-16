@@ -2419,7 +2419,7 @@ private struct KeylessEntrySettingsView: View {
 
                 Section(JL("ثبات الإشارة", "Signal stability")) {
                     settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: .cyan)
-                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 10.0...45.0, step: 5.0, suffix: JL(" ث", " s"), tint: .orange)
+                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 5.0...45.0, step: 5.0, suffix: JL(" ث", " s"), tint: .orange)
                 }
 
                 Section(JL("ريموت السيارة الاحتياطي", "Spare vehicle remote")) {

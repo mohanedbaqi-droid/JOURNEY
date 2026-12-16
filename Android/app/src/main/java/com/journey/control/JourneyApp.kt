@@ -666,7 +666,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  Text(L("القفل مضبوط على %.1f م أو أكثر حتى لا يفتح ويقفل بسرعة.".format(java.util.Locale.US,effLock),"Lock is set to %.1f m or more so it does not flip quickly.".format(java.util.Locale.US,effLock)),fontSize=12.sp,color=ink.copy(alpha=.6f))
  Text(L("ثبات الإشارة","Signal stability"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
  slider(L("تثبيت القرب قبل الفتح","Confirm proximity before unlock"),hold,2f..8f,5,L(" ث"," s"),Cyan){hold=it}
- slider(L("تأخير القفل بعد الابتعاد","Lock delay after departure"),delay,10f..45f,6,L(" ث"," s"),Cyan){delay=it}
+ slider(L("تأخير القفل بعد الابتعاد","Lock delay after departure"),delay,5f..45f,7,L(" ث"," s"),Cyan){delay=it}
  Text(L("ريموت السيارة الاحتياطي","Spare vehicle remote"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("يبقى الريموت مفعّل أثناء وجود الهاتف","Keep remote powered while the phone is nearby"),modifier=Modifier.weight(1f),fontSize=14.sp);Switch(keepRemote,{keepRemote=it;result=null})}
  Text(L("المسافة تقديرية لأن BLE تقيس قوة الإشارة، وتتأثر بالجدران ومكان الهاتف.","Distance is an estimate: BLE measures signal strength, which walls and phone position affect."),fontSize=12.sp,color=ink.copy(alpha=.6f))
