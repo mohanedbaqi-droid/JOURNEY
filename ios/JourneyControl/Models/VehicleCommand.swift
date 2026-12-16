@@ -95,8 +95,8 @@ struct VehicleCommand: Codable {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
         case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings
-        case diagChunk
     }
+    private enum ExtraKeys: String, CodingKey { case diagChunk }
 
     init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil) {
         self.id = UUID().uuidString
@@ -139,7 +139,10 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(diagnosticSince, forKey: .diagnosticSince)
         // 2.4.121: this app accepts 1 KB online diagnostic pieces (11 instead of
         // 221); firmware 13.35+ uses them only when the request asks for them.
-        if action == .espDiagnostics { try container.encode(1024, forKey: .diagChunk) }
+        if action == .espDiagnostics {
+            var extra = encoder.container(keyedBy: ExtraKeys.self)
+            try extra.encode(1024, forKey: .diagChunk)
+        }
         try container.encodeIfPresent(cellularSettings, forKey: .cellularSettings)
         try container.encodeIfPresent(connectionPriority, forKey: .connectionPriority)
         try container.encodeIfPresent(fuelPoint, forKey: .fuelPoint)
