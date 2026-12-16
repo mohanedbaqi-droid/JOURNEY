@@ -1138,6 +1138,8 @@ final class MQTTService: ObservableObject {
                 || state.obdTelemetryPacket
                 // 2.4.93: and the CAN body packet (doors, lock, lights, signals).
                 || state.bodyStatePacket
+                // 2.4.118: and the 1 s GPS packet, so location works without Internet.
+                || state.gpsStatePacket
             guard localControlPacket else { return }
         }
         defer { syncSelectedWidget() }
