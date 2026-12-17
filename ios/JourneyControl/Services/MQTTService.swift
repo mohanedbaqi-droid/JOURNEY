@@ -1467,6 +1467,18 @@ final class MQTTService: ObservableObject {
         }
 
         var merged = state
+        // 2.4.123: the full state has no canLockValid/canLocked fields, so every
+        // full packet (about once a second over the server) reset the lock to
+        // "unknown" and the next body packet set it again: the lock came and went.
+        // Its lock bit is the same 0x334 reading when doors are valid; otherwise
+        // keep the last known lock.
+        if state.doorsValid {
+            merged.canLockValid = true
+            merged.canLocked = state.simulatedLocked
+        } else if let previous, previous.canLockValid {
+            merged.canLockValid = true
+            merged.canLocked = previous.canLocked
+        }
         // A fresh full state received from the broker proves the ESP is reachable
         // through the Internet even when BLE is out of range.
         if connection == .connected && !bluetooth.isConnected(to: deviceID) {
