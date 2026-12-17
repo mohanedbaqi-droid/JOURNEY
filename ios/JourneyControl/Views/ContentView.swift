@@ -2082,6 +2082,11 @@ struct VehicleMapView: View {
     @State private var route: MKRoute?
     @State private var routeFrom: CLLocation?
     @State private var routeTo: CLLocation?
+    // 2.4.122: trip history (trail, stops, trips list) and follow-the-car.
+    @ObservedObject private var tripStore = TripStore.shared
+    @State private var selectedTrip: Trip?
+    @State private var showTrips = false
+    @State private var follow = true
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
         self.vehicle = vehicle
@@ -2152,6 +2157,33 @@ struct VehicleMapView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
+                .overlay(alignment: .bottomLeading) {
+                    HStack(spacing: 8) {
+                        Button { showTrips = true } label: {
+                            Label(JL("الرحلات", "Trips"), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
+                                .font(.caption.bold())
+                                .padding(11)
+                                .background(.black.opacity(0.78), in: Capsule())
+                        }
+                        if selectedTrip != nil {
+                            Button { selectedTrip = nil } label: {
+                                Label(JL("الموقع الحي", "Live"), systemImage: "dot.radiowaves.left.and.right")
+                                    .font(.caption.bold())
+                                    .padding(11)
+                                    .background(.green.opacity(0.85), in: Capsule())
+                            }
+                        } else {
+                            Button { follow.toggle(); followCar() } label: {
+                                Image(systemName: follow ? "location.fill" : "location")
+                                    .font(.caption.bold())
+                                    .padding(11)
+                                    .background(.black.opacity(0.78), in: Circle())
+                            }
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .padding(18)
+                }
                 .overlay(alignment: .bottomTrailing) {
                     Button { expandedMap = true } label: {
                         Label(JL("تكبير الخريطة", "Expand map"), systemImage: "arrow.up.left.and.arrow.down.right")
@@ -2183,7 +2215,15 @@ struct VehicleMapView: View {
         // 2.4.115: follow the car. The region was set once when the map
         // opened, so the marker moved but the map stayed where it was.
         .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
+            followCar()
             Task { await refreshRoute() }
+        }
+        .onChange(of: selectedTrip) { trip in
+            if trip != nil { follow = false; withAnimation { position = .automatic } } else { follow = true; followCar() }
+        }
+        .sheet(isPresented: $showTrips) {
+            TripsSheet(deviceID: deviceKey, selected: $selectedTrip)
+                .environmentObject(mqtt)
         }
         .onChange(of: phone.location) { _ in
             Task { await refreshRoute() }
@@ -2202,13 +2242,32 @@ struct VehicleMapView: View {
     private func liveMap(showName: Bool) -> some View {
         Map(position: $position) {
             UserAnnotation()
+            let shown = shownPoints
+            if shown.count > 1 {
+                MapPolyline(coordinates: shown.map(\.coordinate))
+                    .stroke(selectedTrip == nil ? Color.orange : Color.purple,
+                            style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            }
+            if let first = selectedTrip?.points.first {
+                Annotation("", coordinate: first.coordinate, anchor: .center) {
+                    Circle().fill(.green).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            }
+            ForEach(shownStops) { stop in
+                Annotation(stopLabel(stop), coordinate: stop.coordinate, anchor: .bottom) {
+                    Image(systemName: "parkingsign.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.white, .blue)
+                }
+            }
             if let route {
                 MapPolyline(route.polyline)
                     .stroke(.cyan, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
             if let car = carCoordinate {
                 Annotation(showName ? vehicleName : "", coordinate: car, anchor: .center) {
-                    Image(systemName: "car.fill")
+                    Image(systemName: vehicle.gpsSpeed >= 5 ? "location.north.fill" : "car.fill")
+                    .rotationEffect(.degrees(vehicle.gpsSpeed >= 5 ? vehicle.gpsCourse : 0))
                     .font(.title2)
                     .foregroundStyle(.white)
                     .padding(10)
@@ -2224,6 +2283,38 @@ struct VehicleMapView: View {
         .mapControls {
             MapUserLocationButton()
             MapCompass()
+        }
+    }
+
+    private var deviceKey: String { deviceID ?? "" }
+
+    /// The selected trip, or today's trail when following the car live.
+    private var shownPoints: [TrackPoint] {
+        _ = tripStore.revision
+        if let selectedTrip { return selectedTrip.points }
+        guard !deviceKey.isEmpty else { return [] }
+        return tripStore.points(deviceKey, on: Date())
+    }
+
+    private var shownStops: [TripStop] {
+        _ = tripStore.revision
+        guard !deviceKey.isEmpty else { return [] }
+        let day = selectedTrip?.start ?? Date()
+        let all = tripStore.analyse(tripStore.points(deviceKey, on: day)).stops
+        guard let selectedTrip else { return all }
+        return all.filter { $0.end >= selectedTrip.start.addingTimeInterval(-60) && $0.start <= selectedTrip.end.addingTimeInterval(60) }
+    }
+
+    private func stopLabel(_ stop: TripStop) -> String {
+        let f = DateFormatter(); f.dateFormat = "h:mm a"
+        return "\(f.string(from: stop.start)) • \(TripsSheet.durationText(stop.duration))"
+    }
+
+    @MainActor
+    private func followCar() {
+        guard follow, selectedTrip == nil, let car = carCoordinate else { return }
+        withAnimation(.easeInOut(duration: 0.9)) {
+            position = .region(MKCoordinateRegion(center: car, span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)))
         }
     }
 
@@ -2247,7 +2338,7 @@ struct VehicleMapView: View {
         request.transportType = me.distance(from: to) > 3000 ? .automobile : .walking
         let response = try? await MKDirections(request: request).calculate()
         route = response?.routes.first
-        withAnimation(.easeInOut(duration: 0.8)) { position = .automatic }
+        if !follow && selectedTrip == nil { withAnimation(.easeInOut(duration: 0.8)) { position = .automatic } }
     }
 
     private func routeText(_ route: MKRoute) -> String {

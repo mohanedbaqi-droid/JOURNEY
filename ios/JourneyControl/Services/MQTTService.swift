@@ -203,7 +203,16 @@ final class MQTTService: ObservableObject {
     }
 
     @Published private(set) var connection: Connection = .notConfigured
-    @Published private(set) var vehicles: [String: VehicleState] = [:]
+    @Published private(set) var vehicles: [String: VehicleState] = [:] {
+        didSet {
+            // 2.4.122: every live position also goes into the trip history.
+            for (id, state) in vehicles where state.gpsValid {
+                if let old = oldValue[id], old.latitude == state.latitude, old.longitude == state.longitude,
+                   old.gpsTime == state.gpsTime { continue }
+                TripStore.shared.ingestLive(deviceID: id, state: state)
+            }
+        }
+    }
     @Published private(set) var lastError: String?
     @Published private(set) var lastCommand: BenchAction?
     @Published private(set) var lastCommandAt: Date?
@@ -730,6 +739,13 @@ final class MQTTService: ObservableObject {
                 }
                 return
             }
+            if parts[2] == "track", parts[3] == "chunk", let payload = message.string {
+                DispatchQueue.main.async {
+                    guard let self, self.client === mqtt else { return }
+                    self.receiveTrackChunk(payload, deviceID: String(parts[1]))
+                }
+                return
+            }
             if parts[2] == "diagnostics", parts[3] == "chunk", let payload = message.string {
                 DispatchQueue.main.async {
                     guard let self, self.client === mqtt else { return }
@@ -782,12 +798,52 @@ final class MQTTService: ObservableObject {
             mqtt.unsubscribe("journey/\(previousID)/telemetry/state")
             mqtt.unsubscribe("journey/\(previousID)/diagnostics/chunk")
             mqtt.unsubscribe("journey/\(previousID)/ota/ack")
+            mqtt.unsubscribe("journey/\(previousID)/track/chunk")
             lastCloudStateAt.removeValue(forKey: previousID)
         }
         subscribedCloudDeviceID = deviceID
         mqtt.subscribe("journey/\(deviceID)/telemetry/state", qos: .qos1)
         mqtt.subscribe("journey/\(deviceID)/diagnostics/chunk", qos: .qos1)
         mqtt.subscribe("journey/\(deviceID)/ota/ack", qos: .qos1)
+        mqtt.subscribe("journey/\(deviceID)/track/chunk", qos: .qos1)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.requestTrackSync(deviceID)
+        }
+    }
+
+    // MARK: trip history (firmware 13.36+)
+    private var trackSyncID: String?
+    private var trackSyncBuffer: [TrackPoint] = []
+
+    /// Asks the main board for the points it recorded since the last sync.
+    func requestTrackSync(_ deviceID: String) {
+        let id = UUID().uuidString
+        trackSyncID = id
+        trackSyncBuffer = []
+        let packet: [String: Any] = ["schema": 1, "action": "track_get", "id": id,
+                                     "phoneID": AppConfig.phoneID, "since": Int(TripStore.shared.lastSynced(deviceID))]
+        if publishFirmwarePacket(packet, to: deviceID) {
+            TripStore.shared.syncStatus = JL("مزامنة المسار…", "Syncing trips…")
+        }
+    }
+
+    private func receiveTrackChunk(_ payload: String, deviceID: String) {
+        guard let data = payload.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let id = json["id"] as? String, id == trackSyncID else { return }
+        if let b64 = json["tr"] as? String {
+            trackSyncBuffer.append(contentsOf: TripStore.decodeBatch(b64))
+            TripStore.shared.syncStatus = JL("مزامنة المسار", "Syncing trips") + " \(trackSyncBuffer.count)"
+            return
+        }
+        guard json["done"] as? Bool == true else { return }
+        let received = trackSyncBuffer
+        trackSyncBuffer = []
+        TripStore.shared.merge(deviceID: deviceID, history: received)
+        if let last = received.map(\.t).max() { TripStore.shared.setLastSynced(deviceID, UInt32(last)) }
+        TripStore.shared.syncStatus = received.isEmpty ? "" : JL("تمت مزامنة ", "Synced ") + "\(received.count)"
+        if json["more"] as? Bool == true { requestTrackSync(deviceID) }
     }
 
     /// Demo must suspend the underlying CoreBluetooth session, not just UI commands.
@@ -1373,7 +1429,10 @@ final class MQTTService: ObservableObject {
                 // 2.4.117: the ESP's 1 s location packet was ignored here, so the
                 // iPhone kept "GPS unavailable" while Android showed the fix.
                 merged.gpsValid = state.gpsValid
-                if state.gpsValid { merged.latitude = state.latitude; merged.longitude = state.longitude }
+                if state.gpsValid {
+                    merged.latitude = state.latitude; merged.longitude = state.longitude
+                    merged.gpsSpeed = state.gpsSpeed; merged.gpsCourse = state.gpsCourse; merged.gpsTime = state.gpsTime
+                }
             } else {
                 // Discovery-only partial packets.
                 if state.obdDiscoveryKind == "BLE" {
