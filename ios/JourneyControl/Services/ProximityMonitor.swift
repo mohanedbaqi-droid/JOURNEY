@@ -26,7 +26,6 @@ final class ProximityMonitor: NSObject, ObservableObject, CBCentralManagerDelega
     @Published private(set) var zone: Zone = .unavailable
     @Published private(set) var averageRSSI: Int?
     @Published private(set) var isScanning = false
-    private var lastScanAt: [String: Date] = [:]
     @Published private(set) var discoveredDevices: [DiscoveredDevice] = []
 
     private var central: CBCentralManager!
@@ -119,6 +118,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
 
     private var central: CBCentralManager!
     private var peripherals: [String: CBPeripheral] = [:]
+    private var lastScanAt: [String: Date] = [:]
     private var deviceIDs: [UUID: String] = [:]
     private var commandCharacteristic: CBCharacteristic?
     private var freshEventCharacteristic: CBCharacteristic?
