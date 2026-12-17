@@ -169,54 +169,74 @@ final class TripStore: ObservableObject {
         return allPoints(deviceID).filter { $0.t >= start && $0.t < end }
     }
 
-    /// Splits a day into trips and stops. A stop is standing (or no new
-    /// position) for 3 minutes or more within ~150 m.
+    /// Splits a day into trips and stops.
+    /// 2.4.126: a parked car's GPS wanders (up to ~100 m and 5-8 km/h), which
+    /// used to show up as short "trips". Now a point counts as driving only at
+    /// 10 km/h or more, short slow spells (lights, traffic) stay inside a trip,
+    /// and a trip must really go somewhere (>= 300 m, >= 250 m from its start,
+    /// top speed >= 15 km/h). Everything else is part of a stop.
+    static let movingKph = 10.0
+
     func analyse(_ list: [TrackPoint]) -> (trips: [Trip], stops: [TripStop]) {
         guard list.count > 1 else { return ([], []) }
-        var trips: [Trip] = []
-        var stops: [TripStop] = []
-        var current: [TrackPoint] = [list[0]]
-        var standStart: TrackPoint? = list[0].kph < 5 ? list[0] : nil
-
-        func closeTrip() {
-            if current.count >= 2 {
-                let trip = Trip(id: current[0].t, points: current)
-                if trip.distance >= 200 { trips.append(trip) }
-            }
-        }
-
-        for p in list.dropFirst() {
-            let prev = current.last!
-            let gap = p.t - prev.t
-            if gap >= Self.stopMinimum && p.location.distance(from: prev.location) < 300 {
-                // No position for a while and the car is still where it was: parked.
-                closeTrip()
-                let s = standStart ?? prev
-                stops.append(TripStop(id: s.t, start: Date(timeIntervalSince1970: s.t),
-                                      end: Date(timeIntervalSince1970: p.t), coordinate: prev.coordinate))
-                current = [p]
-                standStart = p.kph < 5 ? p : nil
+        // 1. candidate trips: runs of driving points, allowing short pauses
+        var candidates: [[TrackPoint]] = []
+        var run: [TrackPoint] = []
+        var slowSince: TimeInterval? = nil
+        for (i, p) in list.enumerated() {
+            let moving = p.kph >= Self.movingKph
+            if run.isEmpty {
+                if moving { run = i > 0 ? [list[i - 1], p] : [p] }
                 continue
             }
-            if gap >= 900 { closeTrip(); current = [p]; standStart = p.kph < 5 ? p : nil; continue }
-            if p.kph < 5 {
-                if standStart == nil { standStart = p }
-            } else if let s = standStart {
-                if p.t - s.t >= Self.stopMinimum && p.location.distance(from: s.location) < 150 {
-                    closeTrip()
-                    stops.append(TripStop(id: s.t, start: Date(timeIntervalSince1970: s.t),
-                                          end: Date(timeIntervalSince1970: prev.t), coordinate: s.coordinate))
-                    current = [prev]
+            let gap = p.t - run.last!.t
+            if gap >= Self.stopMinimum { candidates.append(run); run = moving ? [p] : []; slowSince = nil; continue }
+            if moving {
+                slowSince = nil
+                run.append(p)
+            } else {
+                if slowSince == nil { slowSince = p.t }
+                if p.t - slowSince! >= Self.stopMinimum {
+                    // parked: end the trip at the last driving point
+                    while let last = run.last, last.kph < Self.movingKph, run.count > 2 { run.removeLast() }
+                    candidates.append(run); run = []; slowSince = nil
+                } else {
+                    run.append(p)
                 }
-                standStart = nil
             }
-            current.append(p)
         }
-        closeTrip()
-        if let s = standStart, let last = list.last, last.t - s.t >= Self.stopMinimum {
-            stops.append(TripStop(id: s.t, start: Date(timeIntervalSince1970: s.t),
-                                  end: Date(timeIntervalSince1970: last.t), coordinate: s.coordinate))
+        if !run.isEmpty {
+            while let last = run.last, last.kph < Self.movingKph, run.count > 2,
+                  let s = slowSince, last.t >= s { run.removeLast() }
+            candidates.append(run)
         }
+
+        // 2. keep only real trips
+        let trips: [Trip] = candidates.compactMap { pts in
+            guard pts.count >= 2, let first = pts.first else { return nil }
+            let trip = Trip(id: first.t, points: pts)
+            let reach = pts.map { $0.location.distance(from: first.location) }.max() ?? 0
+            guard trip.distance >= 300, reach >= 250, trip.maxSpeed >= 15 else { return nil }
+            return trip
+        }
+
+        // 3. stops are the time between trips (and before the first / after the last)
+        var stops: [TripStop] = []
+        func addStop(from: TimeInterval, to: TimeInterval) {
+            guard to - from >= Self.stopMinimum else { return }
+            let inside = list.filter { $0.t >= from && $0.t <= to }
+            guard !inside.isEmpty else { return }
+            let lats = inside.map(\.lat).sorted(), lons = inside.map(\.lon).sorted()
+            let c = CLLocationCoordinate2D(latitude: lats[lats.count / 2], longitude: lons[lons.count / 2])
+            stops.append(TripStop(id: from, start: Date(timeIntervalSince1970: from),
+                                  end: Date(timeIntervalSince1970: to), coordinate: c))
+        }
+        var cursor = list.first!.t
+        for trip in trips {
+            addStop(from: cursor, to: trip.points.first!.t)
+            cursor = trip.points.last!.t
+        }
+        addStop(from: cursor, to: list.last!.t)
         return (trips, stops)
     }
 }

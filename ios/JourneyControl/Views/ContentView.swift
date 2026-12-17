@@ -2242,9 +2242,9 @@ struct VehicleMapView: View {
     private func liveMap(showName: Bool) -> some View {
         Map(position: $position) {
             UserAnnotation()
-            let shown = shownPoints
-            if shown.count > 1 {
-                MapPolyline(coordinates: shown.map(\.coordinate))
+            // 2.4.126: draw only real trips, not the GPS wandering while parked.
+            ForEach(shownTrips) { trip in
+                MapPolyline(coordinates: trip.points.map(\.coordinate))
                     .stroke(selectedTrip == nil ? Color.orange : Color.purple,
                             style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
             }
@@ -2294,6 +2294,13 @@ struct VehicleMapView: View {
         if let selectedTrip { return selectedTrip.points }
         guard !deviceKey.isEmpty else { return [] }
         return tripStore.points(deviceKey, on: Date())
+    }
+
+    private var shownTrips: [Trip] {
+        _ = tripStore.revision
+        if let selectedTrip { return [selectedTrip] }
+        guard !deviceKey.isEmpty else { return [] }
+        return tripStore.analyse(tripStore.points(deviceKey, on: Date())).trips
     }
 
     private var shownStops: [TripStop] {
