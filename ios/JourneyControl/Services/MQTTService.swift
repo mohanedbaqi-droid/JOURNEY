@@ -33,6 +33,23 @@ final class MQTTService: ObservableObject {
         var ownerAdminPhone: String
         var pendingOwnerPhone: String
         var uptimeSeconds: UInt64?
+        // 2.4.124: last known lock, so the app does not open on "unknown"
+        // while the car's CAN bus is asleep.
+        var lockKnown: Bool?
+        var locked: Bool?
+    }
+
+    private func persistLock(_ state: VehicleState, for deviceID: String) {
+        guard state.canLockValid,
+              let data = defaults.data(forKey: ownerCacheKey(for: deviceID)),
+              var snapshot = try? JSONDecoder().decode(OwnerSnapshot.self, from: data),
+              snapshot.lockKnown != true || snapshot.locked != state.canLocked
+        else { return }
+        snapshot.lockKnown = true
+        snapshot.locked = state.canLocked
+        if let out = try? JSONEncoder().encode(snapshot) {
+            defaults.set(out, forKey: ownerCacheKey(for: deviceID))
+        }
     }
 
     // MQTT OTA v1: stop-and-wait transfer. The ESP must acknowledge the
@@ -1328,6 +1345,7 @@ final class MQTTService: ObservableObject {
                     merged.canLockValid = true
                     merged.canLocked = state.canLocked
                 }
+                if merged.canLockValid { persistLock(merged, for: deviceID) }
                 if state.lightsValid {
                     merged.lightsValid = true
                     merged.headlightsOn = state.headlightsOn
@@ -1478,6 +1496,11 @@ final class MQTTService: ObservableObject {
         } else if let previous, previous.canLockValid {
             merged.canLockValid = true
             merged.canLocked = previous.canLocked
+        } else {
+            // No CAN reading since the app started (bus asleep): use the ESP's
+            // own last lock state until the car reports again.
+            merged.canLockValid = true
+            merged.canLocked = state.simulatedLocked
         }
         // A fresh full state received from the broker proves the ESP is reachable
         // through the Internet even when BLE is out of range.
@@ -1516,12 +1539,17 @@ final class MQTTService: ObservableObject {
         if state.authorizedPhoneCount == 0,
            let previous = cachedOwnerState(for: deviceID),
            previous.authorizedPhoneCount > 0 { return }
+        // Keep the saved lock when this state has none.
+        let cachedLock = defaults.data(forKey: ownerCacheKey(for: deviceID))
+            .flatMap { try? JSONDecoder().decode(OwnerSnapshot.self, from: $0) }
         let snapshot = OwnerSnapshot(
             trustedPhoneConfigured: state.trustedPhoneConfigured,
             authorizedPhoneCount: state.authorizedPhoneCount,
             ownerAdminPhone: state.ownerAdminPhone,
             pendingOwnerPhone: state.pendingOwnerPhone,
-            uptimeSeconds: state.uptimeSeconds
+            uptimeSeconds: state.uptimeSeconds,
+            lockKnown: state.canLockValid ? true : cachedLock?.lockKnown,
+            locked: state.canLockValid ? state.canLocked : cachedLock?.locked
         )
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: ownerCacheKey(for: deviceID))
@@ -1539,6 +1567,11 @@ final class MQTTService: ObservableObject {
         state.pendingOwnerPhone = snapshot.pendingOwnerPhone
         state.uptimeSeconds = snapshot.uptimeSeconds ?? 0
         state.ownerStateKnown = true
+        if snapshot.lockKnown == true, let locked = snapshot.locked {
+            state.canLockValid = true
+            state.canLocked = locked
+            state.simulatedLocked = locked
+        }
         return state
     }
 
