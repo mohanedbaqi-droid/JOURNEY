@@ -26,6 +26,7 @@ final class ProximityMonitor: NSObject, ObservableObject, CBCentralManagerDelega
     @Published private(set) var zone: Zone = .unavailable
     @Published private(set) var averageRSSI: Int?
     @Published private(set) var isScanning = false
+    private var lastScanAt: [String: Date] = [:]
     @Published private(set) var discoveredDevices: [DiscoveredDevice] = []
 
     private var central: CBCentralManager!
@@ -647,6 +648,17 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         // Only a live link stops the scan. A pending connect() to a saved board
         // never times out, so waiting on it would hide a replaced ESP for ever.
         if let p = peripherals[deviceID], p.state == .connected { return }
+        // 2.4.128: a known board is re-linked by iOS through the pending
+        // connect() as soon as it is in range, even with the app closed.
+        // Scan at most once every 5 minutes for it (a replaced board).
+        if let known = peripherals[deviceID] {
+            if known.state == .disconnected { central.connect(known) }
+            if let last = lastScanAt[deviceID], Date().timeIntervalSince(last) < 300 {
+                status = JL("بانتظار السيارة", "Waiting for the car")
+                return
+            }
+        }
+        lastScanAt[deviceID] = Date()
         status = JL("جاري البحث عن ESP", "Searching for ESP")
         if central.isScanning { central.stopScan() }
         // Scan all BLE advertisements here instead of filtering by service UUID.
@@ -662,6 +674,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) { [weak self] in
             guard let self, self.preferredDeviceID == deviceID, !self.isConnected(to: deviceID) else { return }
             if self.central.isScanning { self.central.stopScan() }
+            self.status = JL("بانتظار السيارة", "Waiting for the car")
             guard UIApplication.shared.applicationState == .active else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) { [weak self] in
                 guard let self, self.preferredDeviceID == deviceID, !self.isConnected(to: deviceID),
@@ -719,8 +732,23 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     private func loadKeylessConfig(for deviceID: String) {
         guard keylessConfigs[deviceID] == nil,
               let data = defaults.data(forKey: "journey.keyless.config.\(deviceID)"),
-              let config = try? JSONDecoder().decode(KeylessEntryConfig.self, from: data)
+              var config = try? JSONDecoder().decode(KeylessEntryConfig.self, from: data)
         else { return }
+        // 2.4.128: one-time move to the faster departure lock (3 s after the
+        // ESP confirms the phone is far), as the owner asked.
+        let migrateKey = "journey.migrate.lockDelay3.\(deviceID)"
+        if !defaults.bool(forKey: migrateKey) {
+            defaults.set(true, forKey: migrateKey)
+            if config.lockDelaySeconds > 3 {
+                config.lockDelaySeconds = 3
+                if let encoded = try? JSONEncoder().encode(config) {
+                    defaults.set(encoded, forKey: "journey.keyless.config.\(deviceID)")
+                }
+            }
+            if defaults.double(forKey: "journey.keyless.lockDelay") > 3 {
+                defaults.set(3.0, forKey: "journey.keyless.lockDelay")
+            }
+        }
         keylessConfigs[deviceID] = config
     }
 

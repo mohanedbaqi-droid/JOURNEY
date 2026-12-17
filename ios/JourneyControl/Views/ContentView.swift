@@ -1454,8 +1454,12 @@ private struct ESPStatusView: View {
         let fresh = deviceID.flatMap { mqtt.freshStatuses[$0] }
         List {
             Section(JL("الاتصال المباشر", "Direct connection")) {
-                Label(JLStored(bluetoothStatus), systemImage: "antenna.radiowaves.left.and.right")
-                    .foregroundStyle(JLStored(bluetoothStatus).hasPrefix(JL("BLE متصل", "BLE connected")) ? .green : .orange)
+                let bleLinked = JLStored(bluetoothStatus).hasPrefix(JL("BLE متصل", "BLE connected"))
+                Label(bleLinked ? JLStored(bluetoothStatus)
+                      : (vehicle.online ? JL("بعيد عن السيارة — متصل عبر السيرفر", "Away from the car — connected via server")
+                                        : JL("بانتظار السيارة — يرتبط تلقائياً لما تقرب", "Waiting for the car — links automatically when near")),
+                      systemImage: bleLinked ? "antenna.radiowaves.left.and.right" : (vehicle.online ? "icloud.fill" : "antenna.radiowaves.left.and.right"))
+                    .foregroundStyle(bleLinked ? .green : (vehicle.online ? .cyan : .orange))
                 statusRow(JL("حالة ESP", "ESP status"), fresh != nil ? JL("FRESH HID متصل", "FRESH HID connected") : (vehicle.online ? JL("متصل", "Connected") : JL("بانتظار الاتصال", "Waiting for connection")))
                 statusRow(JL("وقت التشغيل", "Uptime"), journeyUptimeText(fresh.map { Int($0.uptimeMs / 1000) } ?? Int(vehicle.uptimeSeconds)))
                 statusRow(JL("طاقة الريموت", "Remote power"), fresh.map { $0.remotePower ? JL("مشتغلة", "On") : JL("مطفأة", "Off") } ?? (!vehicle.online ? JL("غير متاح", "Unavailable") : (vehicle.remotePowered ? JL("مشتغلة", "On") : JL("مطفأة", "Off"))))
@@ -2528,7 +2532,7 @@ private struct KeylessEntrySettingsView: View {
     @AppStorage("journey.keyless.unlockDistance") private var unlockDistance = 1.5
     @AppStorage("journey.keyless.lockDistance") private var lockDistance = 4.0
     @AppStorage("journey.keyless.unlockHold") private var unlockHold = 4.0
-    @AppStorage("journey.keyless.lockDelay") private var lockDelay = 20.0
+    @AppStorage("journey.keyless.lockDelay") private var lockDelay = 3.0
     @AppStorage("journey.keyless.keepRemotePowered") private var keepRemotePowered = true
     // 2.4.89: calibration measured from the ESP's own reading (0 = not set).
     @AppStorage("journey.keyless.calNearRssi") private var calNearRssi = 0
@@ -2570,7 +2574,7 @@ private struct KeylessEntrySettingsView: View {
 
                 Section(JL("ثبات الإشارة", "Signal stability")) {
                     settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: .cyan)
-                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 5.0...45.0, step: 5.0, suffix: JL(" ث", " s"), tint: .orange)
+                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 0.0...30.0, step: 1.0, suffix: JL(" ث", " s"), tint: .orange)
                 }
 
                 Section(JL("ريموت السيارة الاحتياطي", "Spare vehicle remote")) {
