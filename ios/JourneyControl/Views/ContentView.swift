@@ -208,7 +208,12 @@ struct ContentView: View {
                 }
             }
             .onChange(of: scenePhase, initial: false) { _, phase in
-                guard phase == .active, !demoEnabled, let device = devices.selectedDevice else { return }
+                guard phase == .active, !demoEnabled else { return }
+                // 2.4.127: reconnect to the server at once instead of waiting
+                // for the socket iOS closed in the background to time out.
+                mqtt.ensureCloudConnected()
+                BackgroundKeepAlive.shared.apply()
+                guard let device = devices.selectedDevice else { return }
                 // Foregrounding an already-created SwiftUI view does not always
                 // trigger onAppear. Wake BLE proactively so no button press is
                 // required to make the ESP connect.
@@ -2743,6 +2748,7 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.temperatureUnit") private var temperatureUnit = "c"
     @AppStorage("journey.settings.notifyEngine") private var notifyEngine = true
     @AppStorage("journey.settings.notifyKeyless") private var notifyKeyless = true
+    @AppStorage("journey.settings.backgroundAlive") private var backgroundAlive = true
     @AppStorage("journey.settings.notifyLocks") private var notifyLocks = true
     @AppStorage("journey.settings.notifyOBD") private var notifyOBD = false
     @AppStorage("journey.settings.developerMode") private var developerMode = false
@@ -2808,6 +2814,12 @@ private struct MQTTSettingsView: View {
                 }
 
                 Section {
+                    Toggle(JL("الإشعارات والتطبيق مسدود", "Notifications while closed"), isOn: $backgroundAlive)
+                        .onChange(of: backgroundAlive) { _, _ in BackgroundKeepAlive.shared.apply() }
+                    Text(JL("يبقى التطبيق متصل بالسيرفر بالخلفية حتى توصلك الإشعارات وأنت بعيد. يحتاج إذن الموقع «دائماً»، ويصرف بطارية قليلة. إذا سحبت التطبيق وسديته يوقف لحد ما تفتحه.",
+                            "Keeps the app connected in the background so notifications arrive when you are away. Needs Always location access and uses a little battery. Swiping the app away stops it until you open it again."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Toggle(tr(JL("تشغيل وإطفاء المحرك", "Engine start and stop"), "Engine start/stop"), isOn: $notifyEngine)
                     Toggle(tr(JL("الاقتراب والابتعاد", "Approach and departure"), "Approach/departure"), isOn: $notifyKeyless)
                     Toggle(tr(JL("القفل والفتح", "Lock and unlock"), "Lock/unlock"), isOn: $notifyLocks)

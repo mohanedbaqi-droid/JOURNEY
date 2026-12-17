@@ -270,6 +270,10 @@ final class MQTTService: ObservableObject {
     @Published private(set) var lastStateAt: [String: Date] = [:]
     // Only broker-delivered telemetry proves the cloud route; BLE packets do not.
     private var lastCloudStateAt: [String: Date] = [:]
+    // 2.4.127: background keep-alive and cloud vehicle events.
+    private var connectStartedAt: Date?
+    private var cloudWatchdog: Timer?
+    private var lastCloudEventAt: [String: Date] = [:]
     // Distinguish fresh Internet data from local BLE presence during field tests.
     func cloudTelemetryAge(for deviceID: String) -> TimeInterval? {
         lastCloudStateAt[deviceID].map { Date().timeIntervalSince($0) }
@@ -728,7 +732,17 @@ final class MQTTService: ObservableObject {
         mqtt.manuallyEvaluateTrust = false
         mqtt.keepAlive = 30
         mqtt.autoReconnect = true
+        // 2.4.127: the default back-off doubles up to 128 s, so after a few
+        // failures in the background the app waited minutes to come back.
+        mqtt.autoReconnectTimeInterval = 1
+        mqtt.maxAutoReconnectTimeInterval = 8
         connection = .connecting
+        connectStartedAt = Date()
+        if cloudWatchdog == nil {
+            cloudWatchdog = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in
+                Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
+            }
+        }
 
         mqtt.didConnectAck = { [weak self] mqtt, ack in
             DispatchQueue.main.async {
@@ -753,6 +767,13 @@ final class MQTTService: ObservableObject {
                 DispatchQueue.main.async {
                     guard let self, self.client === mqtt else { return }
                     self.receiveFirmwareAck(payload, deviceID: String(parts[1]))
+                }
+                return
+            }
+            if parts[2] == "telemetry", parts[3] == "events", let payload = message.string {
+                DispatchQueue.main.async {
+                    guard let self, self.client === mqtt else { return }
+                    self.receiveCloudEvent(payload, deviceID: String(parts[1]))
                 }
                 return
             }
@@ -816,6 +837,7 @@ final class MQTTService: ObservableObject {
             mqtt.unsubscribe("journey/\(previousID)/diagnostics/chunk")
             mqtt.unsubscribe("journey/\(previousID)/ota/ack")
             mqtt.unsubscribe("journey/\(previousID)/track/chunk")
+            mqtt.unsubscribe("journey/\(previousID)/telemetry/events")
             lastCloudStateAt.removeValue(forKey: previousID)
         }
         subscribedCloudDeviceID = deviceID
@@ -823,6 +845,7 @@ final class MQTTService: ObservableObject {
         mqtt.subscribe("journey/\(deviceID)/diagnostics/chunk", qos: .qos1)
         mqtt.subscribe("journey/\(deviceID)/ota/ack", qos: .qos1)
         mqtt.subscribe("journey/\(deviceID)/track/chunk", qos: .qos1)
+        mqtt.subscribe("journey/\(deviceID)/telemetry/events", qos: .qos1)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3))
             self?.requestTrackSync(deviceID)
@@ -871,6 +894,43 @@ final class MQTTService: ObservableObject {
         } else {
             bluetooth.resumeFromDemo()
         }
+    }
+
+    /// 2.4.127: reconnect without waiting for a dead socket to time out.
+    /// Foreground calls use a short window: if no state arrived in that time
+    /// the old socket is assumed dead (iOS closes it while suspended).
+    /// The background watchdog only reconnects when the link is down.
+    func ensureCloudConnected(staleAfter: TimeInterval = 4) {
+        guard isConfigured, !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return }
+        if connection == .connecting, let started = connectStartedAt,
+           Date().timeIntervalSince(started) < 10 { return }
+        if connection == .connected, client != nil {
+            if let newest = lastCloudStateAt.values.max(),
+               Date().timeIntervalSince(newest) < staleAfter { return }
+            if staleAfter > 10 { return }
+        }
+        connect()
+    }
+
+    /// 2.4.127: vehicle events the ESP publishes to the server (engine start,
+    /// keyless lock/unlock, warnings). Over Bluetooth the same events arrive
+    /// with an ACK id, so skip them here while the phone is linked.
+    private func receiveCloudEvent(_ payload: String, deviceID: String) {
+        guard !bluetooth.isConnected(to: deviceID),
+              let data = payload.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let type = obj["event"] as? String, !type.isEmpty
+        else { return }
+        let now = Date()
+        if let last = lastCloudEventAt[type], now.timeIntervalSince(last) < 30 { return }
+        lastCloudEventAt[type] = now
+        let uptime = (obj["uptimeSeconds"] as? NSNumber)?.intValue ?? Int(now.timeIntervalSince1970)
+        _ = VehicleNotificationService.shared.notifyVehicleEvent(
+            id: "cloud.\(deviceID).\(type).\(uptime)",
+            type: type,
+            text: obj["text"] as? String ?? "",
+            vehicleName: "JOURNEY"
+        )
     }
 
     func disconnect() {

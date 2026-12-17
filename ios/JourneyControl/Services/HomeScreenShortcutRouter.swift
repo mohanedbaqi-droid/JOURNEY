@@ -87,6 +87,12 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         // Activate the paired-watch transport on every iPhone launch,
         // including launches initiated in the background by WatchConnectivity.
         Task { @MainActor in JourneyWatchBridge.shared.activate() }
+        // 2.4.127: also runs when iOS relaunches the app in the background
+        // for a location change, so the server link comes back by itself.
+        Task { @MainActor in
+            BackgroundKeepAlive.shared.apply()
+            MQTTService.shared.ensureCloudConnected(staleAfter: 20)
+        }
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = self
         notificationCenter.requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
