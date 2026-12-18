@@ -221,7 +221,7 @@ struct VehicleState: Codable {
         case fuelCandidateRaw = "fcr"
         case fuelCandidateValid = "fcv"
         case tirePsi = "tp"
-        case outsideTemp = "ot"
+        case outsideTemp = "oat"
         case range = "rg"
     }
 
