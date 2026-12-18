@@ -161,7 +161,7 @@ enum AIAnalysisService {
                 ))
             }
         }
-        if let c = care.consumption(id) ?? (care.manualConsumption > 0 ? care.manualConsumption : nil) {
+        if let c = care.measuredConsumption(id) ?? (care.manualConsumption > 0 ? care.manualConsumption : nil) {
             if c > 15.5 {
                 out.append(.init(
                     id: "fuel-high-use", severity: .attention,

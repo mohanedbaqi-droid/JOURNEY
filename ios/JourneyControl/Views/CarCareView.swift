@@ -77,8 +77,11 @@ struct FuelLogView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 row(JL("الصرفية المستخدمة", "Consumption used"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), care.consumptionOrDefault(deviceID)) + consumptionSource(consumption))
-                if care.manualConsumption > 0, let measured = consumption {
-                    row(JL("المحسوبة من التعبئات", "Measured from refuels"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), measured))
+                if let measured = consumption, care.manualConsumption > 0 || care.consumptionFromTank(deviceID) != nil {
+                    row(JL("من التعبئات", "From refuels"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), measured))
+                }
+                if let tank = care.consumptionFromTank(deviceID), care.manualConsumption > 0 || consumption != nil {
+                    row(JL("من نزول الخزان", "From the tank going down"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), tank))
                 }
                 let month = entries.filter { Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
                 row(JL("هذا الشهر", "This month"), monthLine(month))
@@ -113,7 +116,7 @@ struct FuelLogView: View {
             } header: {
                 Text(JL("الإعدادات", "Settings"))
             } footer: {
-                Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.\nمعدل الصرف: اكتب الرقم اللي يطلع بطبلون السيارة (لتر لكل 100 كم) حتى ينحسب عليه كلشي: كلفة المشاوير والمسافة الباقية والإحصائيات. خليه فارغ حتى يحسبه التطبيق من التعبئات.",
+                Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.\nمعدل الصرف: اكتب الرقم اللي يطلع بطبلون السيارة (لتر لكل 100 كم) حتى ينحسب عليه كلشي: كلفة المشاوير والمسافة الباقية والإحصائيات. خليه فارغ حتى يحسبه التطبيق بنفسه: من التعبئات، أو من نزول الخزان ويه الكيلومترات (يطلع بعد حدود 80 كم سياقة).",
                         "The app detects a refuel by itself when the tank level rises, and works out the liters and cost. Tap any refuel to edit it.\nConsumption: enter your car's figure (L/100 km) and every estimate uses it: trip cost, range and stats. Leave it empty to let the app work it out from refuels."))
             }
 
@@ -178,7 +181,8 @@ struct FuelLogView: View {
 
     private func consumptionSource(_ measured: Double?) -> String {
         if care.manualConsumption > 0 { return JL(" (كتبته انت)", " (yours)") }
-        return measured == nil ? JL(" (تقديري)", " (typical)") : JL(" (من التعبئات)", " (from refuels)")
+        if measured != nil { return JL(" (من التعبئات)", " (from refuels)") }
+        return care.consumptionFromTank(deviceID) != nil ? JL(" (من نزول الخزان)", " (from the tank)") : JL(" (تقديري)", " (typical)")
     }
 
     private func savePrice() {

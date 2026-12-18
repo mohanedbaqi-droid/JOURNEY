@@ -19,6 +19,11 @@ struct BatterySample: Codable, Hashable {
     let running: Bool
 }
 
+struct LevelPoint: Codable, Hashable {
+    let t: TimeInterval
+    let v: Double
+}
+
 struct MaintenanceItem: Codable, Identifiable, Hashable {
     var id: String
     var everyKm: Double          // 0 = by time only
@@ -56,6 +61,9 @@ final class CarCareStore: ObservableObject {
         var odometerSetAt: Date? = nil      // GPS distance is added after this
         var anchorLevel: Double? = nil      // last settled fuel level
         var anchorAt: TimeInterval = 0
+        // 2.4.135: settled tank level every ~10 min, for consumption from the
+        // gauge going down. Optional so older saved books still decode.
+        var levels: [LevelPoint]? = nil
     }
     private var books: [String: Book] = [:]
     private var saveScheduled = false
@@ -146,6 +154,16 @@ final class CarCareStore: ObservableObject {
         recentLevels[id] = list
         guard list.count == 7 else { return }
         let median = list.map(\.v).sorted()[3]
+        if let lastPoint = book(id).levels?.last, now - lastPoint.t < 600, abs(lastPoint.v - median) < 2 {
+            // nothing new to record
+        } else {
+            update(id) { b in
+                var l = b.levels ?? []
+                l.append(LevelPoint(t: now, v: median))
+                l.removeAll { $0.t < now - 90 * 86400 }
+                b.levels = l
+            }
+        }
         let b = book(id)
         guard let anchor = b.anchorLevel else {
             update(id) { $0.anchorLevel = median; $0.anchorAt = now }
@@ -207,6 +225,41 @@ final class CarCareStore: ObservableObject {
         return km > 50 ? liters / km * 100 : nil
     }
 
+    /// 2.4.135: liters per 100 km from the tank level going down while driving.
+    /// The level history is split at every refuel; each stretch that dropped
+    /// 10 % or more counts, compared with the km driven over the same time.
+    /// Needs about 80 km in total (last 60 days).
+    func consumptionFromTank(_ id: String) -> Double? {
+        _ = revision
+        let since = Date().timeIntervalSince1970 - 60 * 86400
+        let pts = (book(id).levels ?? []).filter { $0.t >= since }.sorted { $0.t < $1.t }
+        guard pts.count >= 2 else { return nil }
+        var liters = 0.0, km = 0.0
+        var start = pts[0], prev = pts[0]
+        func close(_ end: LevelPoint) {
+            let drop = start.v - end.v
+            guard drop >= 10 else { return }
+            let d = TripStore.shared.distanceKm(id, from: Date(timeIntervalSince1970: start.t), to: Date(timeIntervalSince1970: end.t))
+            guard d > 20 else { return }
+            liters += drop / 100 * tankLiters
+            km += d
+        }
+        for p in pts.dropFirst() {
+            if p.v - prev.v >= 5 {          // refuel: end this stretch
+                close(prev)
+                start = p
+            }
+            prev = p
+        }
+        close(prev)
+        guard km >= 80 else { return nil }
+        let c = liters / km * 100
+        return (3...40).contains(c) ? c : nil
+    }
+
+    /// Measured figure: from refuels if there are enough, otherwise from the tank.
+    func measuredConsumption(_ id: String) -> Double? { consumption(id) ?? consumptionFromTank(id) }
+
     /// 2.4.134: the user's own figure (L/100 km). 0 = automatic.
     var manualConsumption: Double {
         get { defaults.double(forKey: "care.manualConsumption") }
@@ -218,7 +271,7 @@ final class CarCareStore: ObservableObject {
     func consumptionOrDefault(_ id: String) -> Double {
         _ = revision
         if manualConsumption > 0 { return manualConsumption }
-        return consumption(id) ?? 11.5
+        return measuredConsumption(id) ?? 11.5
     }
 
     // MARK: battery
