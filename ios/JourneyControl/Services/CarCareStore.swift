@@ -207,8 +207,19 @@ final class CarCareStore: ObservableObject {
         return km > 50 ? liters / km * 100 : nil
     }
 
-    /// Typical 2.4 L Journey city use, until the log has its own figure.
-    func consumptionOrDefault(_ id: String) -> Double { consumption(id) ?? 11.5 }
+    /// 2.4.134: the user's own figure (L/100 km). 0 = automatic.
+    var manualConsumption: Double {
+        get { defaults.double(forKey: "care.manualConsumption") }
+        set { defaults.set(newValue, forKey: "care.manualConsumption"); revision &+= 1 }
+    }
+
+    /// The figure used for every estimate: the user's own if set, otherwise
+    /// the one measured from the refuel log, otherwise a typical 11.5.
+    func consumptionOrDefault(_ id: String) -> Double {
+        _ = revision
+        if manualConsumption > 0 { return manualConsumption }
+        return consumption(id) ?? 11.5
+    }
 
     // MARK: battery
 

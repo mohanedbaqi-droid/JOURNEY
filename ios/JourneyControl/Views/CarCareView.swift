@@ -59,6 +59,7 @@ struct FuelLogView: View {
     let vehicle: VehicleState
     @State private var priceText = ""
     @State private var tankText = ""
+    @State private var consumptionText = ""
     @State private var editing: FuelEntry?
     @State private var addingManual = false
 
@@ -75,7 +76,10 @@ struct FuelLogView: View {
                     Text(JL("مستوى البانزين ما متوفر هسه (يحتاج السيارة شغالة ومعايرة الخزان).", "Fuel level not available now (needs the car on and the tank calibrated)."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                row(JL("الصرفية", "Consumption"), consumption.map { String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), $0) } ?? JL("تطلع بعد تعبئتين", "Shows after two refuels"))
+                row(JL("الصرفية المستخدمة", "Consumption used"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), care.consumptionOrDefault(deviceID)) + consumptionSource(consumption))
+                if care.manualConsumption > 0, let measured = consumption {
+                    row(JL("المحسوبة من التعبئات", "Measured from refuels"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), measured))
+                }
                 let month = entries.filter { Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
                 row(JL("هذا الشهر", "This month"), monthLine(month))
             }
@@ -97,12 +101,20 @@ struct FuelLogView: View {
                         .onSubmit { savePrice() }
                     Text(JL("لتر", "L")).foregroundStyle(.secondary)
                 }
+                HStack {
+                    Text(JL("معدل الصرف", "Consumption"))
+                    Spacer()
+                    TextField(JL("تلقائي", "Auto"), text: $consumptionText)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90)
+                        .onSubmit { savePrice() }
+                    Text(JL("لتر/100كم", "L/100km")).foregroundStyle(.secondary)
+                }
                 Button(JL("حفظ", "Save")) { savePrice() }
             } header: {
                 Text(JL("الإعدادات", "Settings"))
             } footer: {
-                Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.",
-                        "The app detects a refuel by itself when the tank level rises, and works out the liters and cost. Tap any refuel to edit it."))
+                Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.\nمعدل الصرف: اكتب الرقم اللي يطلع بطبلون السيارة (لتر لكل 100 كم) حتى ينحسب عليه كلشي: كلفة المشاوير والمسافة الباقية والإحصائيات. خليه فارغ حتى يحسبه التطبيق من التعبئات.",
+                        "The app detects a refuel by itself when the tank level rises, and works out the liters and cost. Tap any refuel to edit it.\nConsumption: enter your car's figure (L/100 km) and every estimate uses it: trip cost, range and stats. Leave it empty to let the app work it out from refuels."))
             }
 
             Section(JL("سجل التعبئة", "Refuel log")) {
@@ -130,6 +142,7 @@ struct FuelLogView: View {
         .onAppear {
             priceText = String(Int(care.pricePerLiter))
             tankText = String(Int(care.tankLiters))
+            consumptionText = care.manualConsumption > 0 ? String(format: "%.1f", care.manualConsumption) : ""
         }
         .sheet(item: $editing) { e in
             FuelEditSheet(title: JL("تعديل التعبئة", "Edit refuel"), liters: e.liters, price: e.pricePerLiter) { l, p in
@@ -163,9 +176,18 @@ struct FuelLogView: View {
         return JL("عبّيت ", "Filled ") + liters + " • " + money + price
     }
 
+    private func consumptionSource(_ measured: Double?) -> String {
+        if care.manualConsumption > 0 { return JL(" (كتبته انت)", " (yours)") }
+        return measured == nil ? JL(" (تقديري)", " (typical)") : JL(" (من التعبئات)", " (from refuels)")
+    }
+
     private func savePrice() {
         if let p = Double(priceText), p > 0 { care.pricePerLiter = p }
         if let t = Double(tankText), t >= 20, t <= 200 { care.tankLiters = t }
+        let c = consumptionText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".").trimmingCharacters(in: .whitespaces)
+        if c.isEmpty { care.manualConsumption = 0 }
+        else if let v = Double(c), v >= 3, v <= 40 { care.manualConsumption = v }
+        consumptionText = care.manualConsumption > 0 ? String(format: "%.1f", care.manualConsumption) : ""
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -253,9 +275,7 @@ struct DrivingStatsView: View {
                 row(JL("البانزين المصروف (تقدير)", "Fuel used (estimate)"), CarCareFormat.liters(liters))
                 row(JL("كلفة البانزين (تقدير)", "Fuel cost (estimate)"), CarCareFormat.money(liters * care.pricePerLiter))
             } footer: {
-                Text(care.consumption(deviceID) == nil
-                     ? JL("التقدير على 11.5 لتر/100 كم لحد ما يتجمع سجل تعبئة كافي.", "Estimated at 11.5 L/100 km until the refuel log has enough data.")
-                     : JL("التقدير على صرفية سيارتك من سجل التعبئة.", "Estimated from your car's consumption in the refuel log."))
+                Text(String(format: JL("البانزين محسوب على %.1f لتر لكل 100 كم. تكدر تغيره من قسم البانزين.", "Fuel is worked out at %.1f L/100 km. You can change it in the Fuel section."), care.consumptionOrDefault(deviceID)))
             }
             Section(JL("آخر 7 أيام", "Last 7 days")) {
                 Chart(lastSevenDays) { d in
