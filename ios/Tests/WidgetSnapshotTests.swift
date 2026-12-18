@@ -15,8 +15,14 @@ import Foundation
         assert(recent.rpm == nil && recent.speed == nil, "Engine values expire after 60 s")
         s.bodyAt = now.addingTimeInterval(-keep)
         let staleBody = s.expired(at: now.addingTimeInterval(1))
-        assert(staleBody.locked == nil && staleBody.door(2) == nil, "Body state expires independently")
+        // 2.4.130: lock and doors stay as the last reading for 12 h; lights expire after 5 min.
+        assert(staleBody.locked == true && staleBody.door(2) == true, "Lock/doors keep the last reading")
+        assert(staleBody.lowBeam == nil, "Lights expire independently")
         assert(staleBody.online && staleBody.espTemperature == 40, "Independent sources expire independently")
+        s.bodyAt = now.addingTimeInterval(-JourneyWidgetSnapshot.keepSlowFor)
+        let oldBody = s.expired(at: now.addingTimeInterval(1))
+        assert(oldBody.locked == nil && oldBody.door(2) == nil, "Lock/doors expire after 12 h")
+        s.bodyAt = now
         let offline = s.expired(at: now.addingTimeInterval(keep + 1))
         assert(!offline.online && offline.rpm == nil && offline.espTemperature == nil && offline.latitude == nil)
         assert(!s.fresh(now.addingTimeInterval(1), at: now, seconds: 5), "Reject future timestamps")
