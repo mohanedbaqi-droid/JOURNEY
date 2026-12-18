@@ -11,7 +11,7 @@ struct CarCareView: View {
     let vehicle: VehicleState
     /// 2.4.131: shown as the "My car" tab of the bottom bar (no own window).
     var embedded = false
-    @State private var tab = 0
+    @State private var tab = 4
 
     var body: some View {
         if embedded {
@@ -31,6 +31,7 @@ struct CarCareView: View {
     private var content: some View {
         VStack(spacing: 0) {
             Picker("", selection: $tab) {
+                Text(JL("المساعد", "Assistant")).tag(4)
                 Text(JL("البانزين", "Fuel")).tag(0)
                 Text(JL("الإحصائيات", "Stats")).tag(1)
                 Text(JL("الصيانة", "Service")).tag(2)
@@ -42,6 +43,7 @@ struct CarCareView: View {
             case 1: DrivingStatsView(deviceID: deviceID)
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
+            case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
             }
         }
@@ -483,5 +485,100 @@ struct BatteryHistoryView: View {
         if v >= 12.4 { return (JL("البطارية زينة", "Battery good"), .green) }
         if v >= 12.2 { return (JL("البطارية متوسطة", "Battery fair"), .orange) }
         return (JL("البطارية واطية — شغل السيارة أو اشحنها", "Battery low — run the car or charge it"), .red)
+    }
+}
+
+
+// MARK: - Smart assistant (2.4.132)
+
+struct SmartAssistantView: View {
+    @ObservedObject private var care = CarCareStore.shared
+    @ObservedObject private var trips = TripStore.shared
+    let deviceID: String
+    let vehicle: VehicleState
+    @State private var expanded: Set<String> = []
+
+    var body: some View {
+        let report = AIAnalysisService.report(vehicle, deviceID: deviceID)
+        List {
+            Section {
+                HStack(spacing: 16) {
+                    ZStack {
+                        Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 9)
+                        Circle().trim(from: 0, to: CGFloat(report.score) / 100)
+                            .stroke(scoreColor(report.score), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Text("\(report.score)").font(.title2.bold().monospacedDigit())
+                    }
+                    .frame(width: 74, height: 74)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(JL("صحة السيارة", "Car health")).font(.caption).foregroundStyle(.secondary)
+                        Text(report.summary).font(.headline)
+                        Text(countLine(report.insights)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            Section {
+                ForEach(report.insights) { insight in
+                    row(insight)
+                }
+            } footer: {
+                Text(JL("المساعد يحلل القراءات والسجل المحفوظ بالتلفون فقط، ولا يرسل أي أمر للسيارة. هذا مو تشخيص نهائي.",
+                        "The assistant only analyses readings and history stored on the phone and never sends commands to the car. Not a final diagnosis."))
+            }
+        }
+    }
+
+    private func row(_ i: AIInsight) -> some View {
+        let open = expanded.contains(i.id)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: i.severity.symbol).foregroundStyle(color(i.severity)).frame(width: 22)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(i.title).font(.subheadline.bold())
+                    Text(i.explanation).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(open ? nil : 2)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption2).foregroundStyle(.tertiary)
+            }
+            if open {
+                Label(i.nextStep, systemImage: "wrench.and.screwdriver.fill")
+                    .font(.caption)
+                    .foregroundStyle(color(i.severity))
+                    .padding(.leading, 32)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                if open { expanded.remove(i.id) } else { expanded.insert(i.id) }
+            }
+        }
+    }
+
+    private func countLine(_ list: [AIInsight]) -> String {
+        let warn = list.filter { $0.severity == .critical }.count
+        let att = list.filter { $0.severity == .attention }.count
+        if warn == 0 && att == 0 { return JL("ما اكو تنبيهات", "No warnings") }
+        var parts: [String] = []
+        if warn > 0 { parts.append(JL("\(warn) تحذير", "\(warn) warning")) }
+        if att > 0 { parts.append(JL("\(att) يحتاج انتباه", "\(att) to watch")) }
+        return parts.joined(separator: " • ")
+    }
+
+    private func scoreColor(_ s: Int) -> Color {
+        if s >= 85 { return .green }
+        if s >= 65 { return .yellow }
+        return s >= 40 ? .orange : .red
+    }
+
+    private func color(_ s: AIInsight.Severity) -> Color {
+        switch s {
+        case .info: return .cyan
+        case .attention: return .orange
+        case .critical: return .red
+        }
     }
 }

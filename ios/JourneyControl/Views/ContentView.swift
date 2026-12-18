@@ -995,61 +995,6 @@ struct ContentView: View {
         .glassCard(padding: 16)
     }
 
-    private func aiAssistantCard(_ state: VehicleState) -> some View {
-        let insights = AIAnalysisService.analyze(state)
-
-        return VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(JourneyTheme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(appText(JL("المساعد الذكي", "Smart assistant"), "AI Assistant")).font(.headline)
-                    Text(JL("تحليل وشرح فقط — لا يتحكم بالمخارج ولا يمسح الأعطال", "Analysis and explanation only — no output control or code clearing"))
-                        .font(.caption2)
-                        .foregroundStyle(JourneyTheme.ink.opacity(0.48))
-                }
-                Spacer()
-                Text("READ ONLY")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.green)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(.green.opacity(0.12), in: Capsule())
-            }
-
-            ForEach(insights.prefix(3)) { insight in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 7) {
-                        Image(systemName: insight.severity.symbol)
-                            .foregroundStyle(aiColor(insight.severity))
-                        Text(JLStored(insight.title)).font(.subheadline.bold())
-                        Spacer()
-                        Text(insight.severity.title)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(aiColor(insight.severity))
-                    }
-                    Text(JLStored(insight.explanation))
-                        .font(.caption)
-                        .foregroundStyle(JourneyTheme.ink.opacity(0.70))
-                    Label(insight.nextStep, systemImage: "wrench.and.screwdriver.fill")
-                        .font(.caption2)
-                        .foregroundStyle(JourneyTheme.ink.opacity(0.48))
-                }
-                .padding(12)
-                .background(aiColor(insight.severity).opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-            }
-        }
-        .glassCard(padding: 16)
-    }
-
-    private func aiColor(_ severity: AIInsight.Severity) -> Color {
-        switch severity {
-        case .info: return .cyan
-        case .attention: return .orange
-        case .critical: return .red
-        }
-    }
-
     private func metric(_ title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value).font(.headline.monospacedDigit())
