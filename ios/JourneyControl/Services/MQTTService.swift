@@ -1537,6 +1537,9 @@ final class MQTTService: ObservableObject {
                 // 2.4.106: keep the last fuel reading when a packet has none.
                 if state.fuelLevelValid { merged.fuelLevelPercent = state.fuelLevelPercent; merged.fuelLevelValid = true }
                 if let raw = state.fuelCandidateRaw { merged.fuelCandidateRaw = raw }
+                if state.tirePsi.count == 4 { merged.tirePsi = state.tirePsi }
+                if let t = state.outsideTempC { merged.outsideTempC = t }
+                if let r = state.rangeKm { merged.rangeKm = r }
                 if state.batteryVoltage > 0 { merged.batteryVoltage = state.batteryVoltage }
                 merged.canAwake = state.canAwake
                 merged.ignitionState = state.ignitionState

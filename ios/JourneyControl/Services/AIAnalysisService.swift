@@ -26,6 +26,7 @@ enum AIAnalysisService {
             maintenance(id, &out)
             driving(id, &out)
         }
+        tires(state, &out)
         codes(state, &out)
 
         if out.isEmpty {
@@ -107,6 +108,32 @@ enum AIAnalysisService {
                 title: JL("فولتية الشحن عالية", "Charging voltage high"),
                 explanation: String(format: JL("%.1f فولت. الزيادة تضر البطارية.", "%.1f V. Overcharging harms the battery."), s.batteryVoltage),
                 nextStep: JL("افحص منظم الدينمو.", "Check the alternator regulator.")
+            ))
+        }
+    }
+
+    // MARK: - tyres (2.4.136)
+
+    private static func tires(_ s: VehicleState, _ out: inout [AIInsight]) {
+        guard s.tirePsi.count == 4 else { return }
+        let names = [JL("الأمامي اليسار", "front left"), JL("الأمامي اليمين", "front right"),
+                     JL("الخلفي اليسار", "rear left"), JL("الخلفي اليمين", "rear right")]
+        let low = s.tirePsi.enumerated().filter { $0.element > 0 && $0.element < 28 }
+        if !low.isEmpty {
+            let worst = low.map(\.element).min() ?? 0
+            out.append(.init(
+                id: "tyre-low", severity: worst < 22 ? .critical : .attention,
+                title: JL("هوا التاير ناقص", "Low tyre pressure"),
+                explanation: low.map { names[$0.offset] + String(format: " %.0f PSI", $0.element) }.joined(separator: JL("، ", ", "))
+                    + JL(". المطلوب لجورني تقريباً 35 PSI.", ". A Journey needs about 35 PSI."),
+                nextStep: JL("عبّي الهوا وافحص التاير إذا نقص مرة ثانية بسرعة.", "Inflate it, and check for a puncture if it drops again quickly.")
+            ))
+        } else if let mx = s.tirePsi.max(), let mn = s.tirePsi.filter({ $0 > 0 }).min(), mx - mn >= 4 {
+            out.append(.init(
+                id: "tyre-uneven", severity: .info,
+                title: JL("التايرات مو متساوية", "Uneven tyre pressure"),
+                explanation: String(format: JL("الفرق بين أعلى وأقل تاير %.0f PSI.", "%.0f PSI between the highest and lowest."), mx - mn),
+                nextStep: JL("ساوي الهوا بكل التايرات.", "Even them out.")
             ))
         }
     }

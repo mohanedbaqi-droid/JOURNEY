@@ -148,6 +148,10 @@ struct VehicleState: Codable {
     /// 2.4.130 (firmware 13.44): pending / permanent codes and scan state.
     var obdPendingDiagnosticCodes = ""
     var obdPermanentDiagnosticCodes = ""
+    // 2.4.136: filled once the car's CAN messages for these are found.
+    var tirePsi: [Double] = []          // FL, FR, RL, RR
+    var outsideTempC: Int? = nil
+    var rangeKm: Int? = nil
     var obdDtcBusy = false
     var obdDtcResult = ""
     var obdDtcAgeSec = -1
@@ -216,6 +220,9 @@ struct VehicleState: Codable {
         case fuelValid = "fv"
         case fuelCandidateRaw = "fcr"
         case fuelCandidateValid = "fcv"
+        case tirePsi = "tp"
+        case outsideTemp = "ot"
+        case range = "rg"
     }
 
     enum CodingKeys: String, CodingKey {
@@ -381,6 +388,9 @@ struct VehicleState: Codable {
         obdDtcBusy = try box.decodeIfPresent(Bool.self, forKey: .obdDtcBusy) ?? false
         obdDtcResult = try box.decodeIfPresent(String.self, forKey: .obdDtcResult) ?? ""
         obdDtcAgeSec = try box.decodeIfPresent(Int.self, forKey: .obdDtcAgeSec) ?? -1
+        tirePsi = (try? compact.decodeIfPresent([Double].self, forKey: .tirePsi)) ?? []
+        outsideTempC = try? compact.decodeIfPresent(Int.self, forKey: .outsideTemp)
+        rangeKm = try? compact.decodeIfPresent(Int.self, forKey: .range)
         lastEvent = try box.decodeIfPresent(String.self, forKey: .lastEvent) ?? (try compact.decodeIfPresent(String.self, forKey: .event) ?? "waiting")
         uptimeSeconds = try box.decodeIfPresent(UInt64.self, forKey: .uptimeSeconds) ?? (try compact.decodeIfPresent(UInt64.self, forKey: .uptime) ?? 0)
         remotePulseMs = try box.decodeIfPresent(Int.self, forKey: .remotePulseMs) ?? 450

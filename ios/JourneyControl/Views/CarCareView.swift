@@ -559,6 +559,30 @@ struct SmartAssistantView: View {
                 }
                 .padding(.vertical, 6)
             }
+            Section(JL("قراءات السيارة", "From the car")) {
+                if vehicle.tirePsi.count == 4 {
+                    Grid(horizontalSpacing: 12, verticalSpacing: 8) {
+                        GridRow { tire(JL("أمامي يسار", "Front L"), vehicle.tirePsi[0]); tire(JL("أمامي يمين", "Front R"), vehicle.tirePsi[1]) }
+                        GridRow { tire(JL("خلفي يسار", "Rear L"), vehicle.tirePsi[2]); tire(JL("خلفي يمين", "Rear R"), vehicle.tirePsi[3]) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                HStack {
+                    Label(JL("حرارة الجو", "Outside"), systemImage: "thermometer.sun")
+                    Spacer()
+                    Text(vehicle.outsideTempC.map { "\($0)°" } ?? "—").monospacedDigit()
+                }
+                HStack {
+                    Label(JL("يكفي حسب الطبلون", "Range (cluster)"), systemImage: "fuelpump")
+                    Spacer()
+                    Text(vehicle.rangeKm.map { String(format: JL("%d كم", "%d km"), $0) } ?? "—").monospacedDigit()
+                }
+                if vehicle.tirePsi.count != 4 || vehicle.outsideTempC == nil || vehicle.rangeKm == nil {
+                    Text(JL("هوا التايرات وحرارة الجو والمسافة الباقية تطلع بعد ما نلكى رسائلهن من السيارة بمشوار الفحص.",
+                            "Tyre pressure, outside temperature and range appear once their messages are found in a test drive."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if let share = shareText {
                 Section {
                     ShareLink(item: share) {
@@ -613,6 +637,17 @@ struct SmartAssistantView: View {
         }
         guard abs(lat) > 0.0001 || abs(lon) > 0.0001 else { return nil }
         return CarLocationShare.text(name: "JOURNEY", latitude: lat, longitude: lon, at: at)
+    }
+
+    private func tire(_ name: String, _ psi: Double) -> some View {
+        let color: Color = psi < 22 ? .red : (psi < 28 ? .orange : .green)
+        return VStack(spacing: 2) {
+            Text(String(format: "%.0f", psi)).font(.title3.bold().monospacedDigit()).foregroundStyle(color)
+            Text("PSI • " + name).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private func countLine(_ list: [AIInsight]) -> String {
