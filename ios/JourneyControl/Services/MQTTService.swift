@@ -427,6 +427,7 @@ final class MQTTService: ObservableObject {
     @Published private(set) var buttonFeedback: [String: Set<String>] = [:]
 
     private var client: CocoaMQTT?
+    private var pongPending = false
     private var subscribedCloudDeviceID: String?
     private let bluetooth = BluetoothVehicleService()
 
@@ -803,6 +804,14 @@ final class MQTTService: ObservableObject {
             }
         }
 
+        // 2.4.129: answer to the foreground liveness ping.
+        mqtt.didReceivePong = { [weak self] pinged in
+            DispatchQueue.main.async {
+                guard let self, self.client === pinged else { return }
+                self.pongPending = false
+            }
+        }
+
         mqtt.didDisconnect = { [weak self] _, error in
             DispatchQueue.main.async {
                 guard let self, self.client === mqtt else { return }
@@ -904,10 +913,22 @@ final class MQTTService: ObservableObject {
         guard isConfigured, !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return }
         if connection == .connecting, let started = connectStartedAt,
            Date().timeIntervalSince(started) < 10 { return }
-        if connection == .connected, client != nil {
+        if connection == .connected, let live = client {
             if let newest = lastCloudStateAt.values.max(),
                Date().timeIntervalSince(newest) < staleAfter { return }
             if staleAfter > 10 { return }
+            // 2.4.129: the link looks idle, not necessarily dead. Ping the
+            // server and reconnect only if no answer comes within 3 s, so
+            // opening the app no longer drops a working connection.
+            if pongPending { return }
+            pongPending = true
+            live.ping()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, self.pongPending, self.client === live else { return }
+                self.pongPending = false
+                self.connect()
+            }
+            return
         }
         connect()
     }

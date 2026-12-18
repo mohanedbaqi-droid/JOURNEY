@@ -27,8 +27,11 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     private override init() {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
-        manager.distanceFilter = 500
+        // 2.4.129: 3 km accuracy let iOS suspend the app (and its server
+        // link). 100 m keeps it running; iOS still uses Wi-Fi and cell
+        // towers for this, not continuous GPS.
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = 200
         manager.pausesLocationUpdatesAutomatically = false
         manager.activityType = .other
     }
