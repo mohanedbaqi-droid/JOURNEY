@@ -1,3 +1,4 @@
+import BackgroundTasks
 import CoreLocation
 import Foundation
 
@@ -69,6 +70,53 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         manager.stopUpdatingLocation()
         manager.stopMonitoringSignificantLocationChanges()
         manager.allowsBackgroundLocationUpdates = false
+    }
+
+    // MARK: 2.4.130 extra wake-ups when iOS has stopped the app
+
+    /// A 150 m circle around the parked car. iOS relaunches the app when the
+    /// phone enters or leaves it, even after the app was closed, so the server
+    /// link (and the car's queued events) come back right when you walk to or
+    /// away from the car.
+    private var regionCenter: CLLocation?
+    func updateCarRegion(latitude: Double, longitude: Double) {
+        guard enabled, hasAlwaysPermission,
+              CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        let here = CLLocation(latitude: latitude, longitude: longitude)
+        if let c = regionCenter, c.distance(from: here) < 60 { return }
+        regionCenter = here
+        for r in manager.monitoredRegions where r.identifier == "journey.car" { manager.stopMonitoring(for: r) }
+        let region = CLCircularRegion(center: here.coordinate, radius: 150, identifier: "journey.car")
+        region.notifyOnEntry = true
+        region.notifyOnExit = true
+        manager.startMonitoring(for: region)
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+        Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
+    }
+    nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+        Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
+    }
+
+    /// Background App Refresh: iOS wakes the app now and then (about every
+    /// 15-60 minutes, its choice) to fetch the car's queued events.
+    nonisolated static let refreshID = "com.abuseif.journey.refresh"
+    nonisolated static func registerBackgroundRefresh() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { task in
+            scheduleBackgroundRefresh()
+            task.expirationHandler = { task.setTaskCompleted(success: false) }
+            Task { @MainActor in
+                MQTTService.shared.ensureCloudConnected(staleAfter: 20)
+                try? await Task.sleep(for: .seconds(20))
+                task.setTaskCompleted(success: true)
+            }
+        }
+    }
+    nonisolated static func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshID)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {

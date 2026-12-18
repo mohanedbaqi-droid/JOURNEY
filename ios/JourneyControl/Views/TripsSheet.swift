@@ -24,6 +24,9 @@ struct TripsSheet: View {
                         summary(JL("المسافة", "Distance"), distanceText(a.trips.reduce(0) { $0 + $1.distance }))
                         Divider()
                         summary(JL("وقت القيادة", "Driving"), Self.durationText(a.trips.reduce(0) { $0 + $1.duration }))
+                        Divider()
+                        let km = a.trips.reduce(0) { $0 + $1.distance } / 1000
+                        summary(JL("البانزين", "Fuel"), CarCareFormat.money(km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100 * CarCareStore.shared.pricePerLiter))
                     }
                     .frame(maxWidth: .infinity)
                     if !store.syncStatus.isEmpty {
@@ -106,6 +109,11 @@ struct TripsSheet: View {
                     .font(.subheadline.bold().monospacedDigit())
                 Text("\(distanceText(trip.distance)) • \(Self.durationText(trip.duration)) • \(JL("أعلى سرعة", "max")) \(Int(trip.maxSpeed)) \(JL("كم/س", "km/h"))")
                     .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                let liters = trip.distance / 1000 * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+                Text(JL("معدل ", "avg ") + "\(Int(trip.duration > 0 ? trip.distance / 1000 / (trip.duration / 3600) : 0)) " + JL("كم/س", "km/h")
+                     + " • ~" + CarCareFormat.liters(liters) + " • " + CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter))
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             Spacer()

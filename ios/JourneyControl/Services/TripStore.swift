@@ -155,6 +155,14 @@ final class TripStore: ObservableObject {
         return out
     }
 
+    /// 2.4.130: km really driven (trips only, parked GPS drift excluded).
+    func distanceKm(_ deviceID: String, from: Date, to: Date) -> Double {
+        let a = from.timeIntervalSince1970, b = to.timeIntervalSince1970
+        guard b > a else { return 0 }
+        let list = allPoints(deviceID).filter { $0.t >= a && $0.t <= b }
+        return analyse(list).trips.reduce(0) { $0 + $1.distance } / 1000
+    }
+
     // MARK: analysis
 
     func days(_ deviceID: String) -> [Date] {

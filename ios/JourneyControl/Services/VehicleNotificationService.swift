@@ -22,12 +22,14 @@ final class VehicleNotificationService {
     private var keylessNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyKeyless", default: true) }
     private var lockNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyLocks", default: true) }
     private var obdNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyOBD", default: false) }
+    private var theftNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyTheft", default: true) }
 
     private func eventAllowed(_ type: String) -> Bool {
         if type.hasPrefix("engine_") { return engineNotificationsEnabled }
         if type.hasPrefix("keyless_presence") { return keylessNotificationsEnabled }
         if type.hasPrefix("keyless_lock") || type == "keyless_unlock" { return lockNotificationsEnabled }
         if type.hasPrefix("obd_") { return obdNotificationsEnabled }
+        if type.hasPrefix("theft_") { return theftNotificationsEnabled }
         return true
     }
 
@@ -57,12 +59,37 @@ final class VehicleNotificationService {
         content.title = vehicleName
         content.body = type.hasPrefix("esp_temperature_") || text.isEmpty ? eventText(for: type) : text
         content.sound = .default
+        if type.hasPrefix("theft_") {
+            content.title = "🚨 " + vehicleName
+            content.interruptionLevel = .active
+            content.relevanceScore = 1
+        }
         content.threadIdentifier = "journey.vehicle.events"
         content.categoryIdentifier = "JOURNEY_VEHICLE"
         let request = UNNotificationRequest(identifier: "journey.event.\(id)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
         defaults.set(true, forKey: key)
         return true
+    }
+
+    /// 2.4.130: automatic fuel log.
+    func notifyRefuel(liters: Double, cost: Double) {
+        let content = UNMutableNotificationContent()
+        content.title = JL("تعبئة بانزين", "Refuel")
+        content.body = JL("انضاف تقريباً \(Int(liters.rounded())) لتر بـ \(CarCareFormat.money(cost)). تكدر تعدلها من سجل البانزين.",
+                          "About \(Int(liters.rounded())) L added for \(CarCareFormat.money(cost)). You can edit it in the fuel log.")
+        content.sound = .default
+        content.threadIdentifier = "journey.care"
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.refuel.\(Int(Date().timeIntervalSince1970 / 1200))", content: content, trigger: nil))
+    }
+
+    func notifyMaintenance(_ title: String) {
+        let content = UNMutableNotificationContent()
+        content.title = JL("موعد صيانة", "Maintenance due")
+        content.body = JL("صار وقت: \(title)", "Due now: \(title)")
+        content.sound = .default
+        content.threadIdentifier = "journey.care"
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.maint.\(title)", content: content, trigger: nil))
     }
 
     private func eventText(for type: String) -> String {
@@ -73,6 +100,9 @@ final class VehicleNotificationService {
         case "esp_temperature_critical": return JL("تحذير: حرارة شريحة ESP مرتفعة جداً — افحص التهوية والتغذية", "Warning: very high ESP chip temperature — check ventilation and power")
         case "coolant_high": return JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature")
         case "battery_low": return JL("تحذير: فولت بطارية السيارة منخفض", "Warning: low vehicle battery voltage")
+        case "theft_door_open": return JL("تنبيه: انفتح باب والسيارة مقفولة", "Alert: a door opened while the car is locked")
+        case "theft_engine_start": return JL("تنبيه: السيارة اشتغلت وتلفونك مو قريب", "Alert: the engine started without your phone nearby")
+        case "theft_moved": return JL("تنبيه: السيارة تحركت وهي طافية", "Alert: the car moved while switched off")
         case "keyless_presence_near": return JL("اقتربت من السيارة — تم اكتشاف الهاتف", "Approaching vehicle — phone detected")
         case "keyless_presence_far": return JL("ابتعدت عن السيارة — خرج الهاتف من نطاق القرب", "Leaving vehicle — phone outside proximity range")
         case "keyless_unlock": return JL("اقتربت من السيارة — تم فتح السيارة", "Approaching vehicle — vehicle unlocked")
@@ -116,9 +146,6 @@ final class VehicleNotificationService {
         }
         if old.coolantC < 105, new.coolantC >= 105 {
             changes.append(JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature"))
-        }
-        if old.batteryVoltage >= 11.7, new.batteryVoltage > 0, new.batteryVoltage < 11.7 {
-            changes.append(JL("تحذير: بطارية السيارة منخفضة", "Warning: low vehicle battery"))
         }
 
         guard !changes.isEmpty else { return }

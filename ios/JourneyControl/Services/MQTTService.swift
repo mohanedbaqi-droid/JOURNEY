@@ -228,8 +228,19 @@ final class MQTTService: ObservableObject {
                    old.gpsTime == state.gpsTime { continue }
                 TripStore.shared.ingestLive(deviceID: id, state: state)
             }
+            // 2.4.130: fuel log, battery history, maintenance reminders.
+            for (id, state) in vehicles { CarCareStore.shared.ingest(deviceID: id, state: state) }
+            // 2.4.130: wake-up circle around the parked car.
+            if Date().timeIntervalSince(lastRegionCheckAt) >= 60 {
+                for (_, st) in vehicles where st.gpsValid && st.rpmValid && !st.simulatedEngineRunning {
+                    lastRegionCheckAt = Date()
+                    BackgroundKeepAlive.shared.updateCarRegion(latitude: st.latitude, longitude: st.longitude)
+                    break
+                }
+            }
         }
     }
+    private var lastRegionCheckAt = Date.distantPast
     @Published private(set) var lastError: String?
     @Published private(set) var lastCommand: BenchAction?
     @Published private(set) var lastCommandAt: Date?

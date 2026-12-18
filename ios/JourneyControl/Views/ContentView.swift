@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var showingOBDStatus = false
     @State private var showingNFC = false
     @State private var showingHUD = false
+    @State private var showingCare = false
     @State private var showingMap = false
     @State private var showingMQTTSettings = false
     @State private var showingKeylessEntry = false
@@ -155,6 +156,12 @@ struct ContentView: View {
                     }
                 }
                 .environmentObject(nfcStore)
+            }
+            .sheet(isPresented: $showingCare) {
+                if let device = devices.selectedDevice {
+                    CarCareView(deviceID: device.deviceID, vehicle: mqtt.state(for: device.deviceID))
+                        .preferredColorScheme(preferredScheme)
+                }
             }
             .sheet(isPresented: $showingHUD) {
                 NavigationStack {
@@ -482,6 +489,8 @@ struct ContentView: View {
                 topAction("NFC", icon: "wave.3.right.circle.fill") { showingNFC = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
                 topAction("HUD", icon: "display") { showingHUD = true }
+                    .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
+                topAction(JL("سيارتي", "My car"), icon: "wrench.and.screwdriver.fill") { showingCare = true }
         }
         .journeyLiquidGlass(in: RoundedRectangle(cornerRadius: 25))
         .overlay(
@@ -1959,12 +1968,12 @@ private struct OBDStatusView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("الأخطاء والتحليل", "Faults and analysis")).font(.headline)
-                        obdRow(JL("الأكواد", "Codes"), vehicle.diagnosticCodes.isEmpty ? JL("لا توجد أكواد", "No codes") : vehicle.diagnosticCodes.joined(separator: ", "))
-                        Text(JL("فحص الأكواد يدوي فقط؛ لا يوجد فحص دوري بالخلفية.", "Code scanning is manual only. There is no periodic background scan."))
+                        TroubleCodesView(vehicle: vehicle)
+                        Text(JL("الفحص يصير بس لما تدوس الزر. يوكف قراءة الـ CAN حدود 3 ثواني وبعدها ترجع.", "Scans run only when you tap the button. CAN reading pauses about 3 s, then resumes."))
                             .font(.caption).foregroundStyle(.secondary)
-                        Button(JL("فحص الأخطاء الآن", "Scan trouble codes now"), systemImage: "stethoscope") { scanTroubleCodes() }
-                            .buttonStyle(.bordered)
-                            .disabled(deviceID == nil)
+                        Button(vehicle.obdDtcBusy ? JL("جاري الفحص…", "Scanning…") : JL("فحص الأخطاء الآن", "Scan trouble codes now"), systemImage: "stethoscope") { scanTroubleCodes() }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(deviceID == nil || vehicle.obdDtcBusy || !vehicle.obdConnected)
                         Toggle(JL("أفهم أن المسح قد يطفي اللمبة مؤقتاً", "I understand clearing may temporarily turn off the warning lamp"), isOn: $clearConfirmation)
                             .font(.caption)
                         Button(vehicle.obdClearInProgress ? JL("جاري مسح الأخطاء…", "Clearing trouble codes…") : JL("مسح أخطاء السيارة", "Clear vehicle trouble codes"), systemImage: "trash.slash") {
@@ -2050,6 +2059,7 @@ private struct OBDStatusView: View {
         case "reading_dtc_pending": return JL("فحص الأخطاء المعلقة", "Scanning pending codes")
         case "reading_dtc_permanent": return JL("فحص الأخطاء الدائمة", "Scanning permanent codes")
         case "dtc_scan_complete": return JL("اكتمل فحص الأخطاء", "Code scan complete")
+        case "clearing_dtc": return JL("جاري مسح الأخطاء", "Clearing codes")
         case "adapter_searching": return JL("بحث يدوي عن قطع BLE", "Manual BLE adapter search")
         case "adapter_search_complete": return JL("اكتمل البحث اليدوي", "Manual search complete")
         case "adapter_not_found": return JL("لم يتم العثور على القطعة", "Adapter not found")
@@ -2755,6 +2765,7 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.backgroundAlive") private var backgroundAlive = true
     @AppStorage("journey.settings.notifyLocks") private var notifyLocks = true
     @AppStorage("journey.settings.notifyOBD") private var notifyOBD = false
+    @AppStorage("journey.settings.notifyTheft") private var notifyTheft = true
     @AppStorage("journey.settings.developerMode") private var developerMode = false
     @AppStorage("journey.demo.enabled") private var demoEnabled = false
 
@@ -2828,6 +2839,10 @@ private struct MQTTSettingsView: View {
                     Toggle(tr(JL("الاقتراب والابتعاد", "Approach and departure"), "Approach/departure"), isOn: $notifyKeyless)
                     Toggle(tr(JL("القفل والفتح", "Lock and unlock"), "Lock/unlock"), isOn: $notifyLocks)
                     Toggle(tr(JL("حالة OBD", "OBD status"), "OBD status"), isOn: $notifyOBD)
+                    Toggle(JL("تنبيه السرقة", "Theft alerts"), isOn: $notifyTheft)
+                    Text(JL("ينبهك إذا انفتح باب والسيارة مقفولة، أو اشتغلت وتلفونك مو قريب، أو تحركت أكثر من 200 متر وهي طافية.",
+                            "Alerts you if a door opens while locked, the engine starts without your phone nearby, or the car moves over 200 m while off."))
+                        .font(.footnote).foregroundStyle(.secondary)
                     Label(JL("مضافة حماية من إشعار إطفاء كاذب أثناء الحركة ومن تكرار إشعار الاقتراب.", "Includes protection against false engine-off notifications while moving and repeated approach notifications."), systemImage: "checkmark.shield.fill")
                         .font(.footnote)
                         .foregroundStyle(.green)
@@ -3437,5 +3452,74 @@ final class PhoneLocationProvider: NSObject, ObservableObject, CLLocationManager
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let last = locations.last, last.horizontalAccuracy >= 0, last.horizontalAccuracy < 100 else { return }
         DispatchQueue.main.async { self.location = last }
+    }
+}
+
+/// 2.4.130: fault codes with their meaning (stored, pending, permanent).
+struct TroubleCodesView: View {
+    let vehicle: VehicleState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if vehicle.obdDtcBusy {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(JL("جاري قراءة الأكواد من السيارة…", "Reading codes from the car…")).font(.subheadline)
+                }
+            } else if vehicle.obdDtcAgeSec >= 0 {
+                Text(JL("آخر فحص: ", "Last scan: ") + ageText(vehicle.obdDtcAgeSec))
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text(JL("ما صار فحص بعد. دوس «فحص الأخطاء الآن» والسويج شغال.", "No scan yet. Tap “Scan trouble codes now” with the ignition on."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let failure = failureText {
+                Label(failure, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
+            }
+            let stored = vehicle.diagnosticCodes
+            if vehicle.obdDtcAgeSec >= 0 && stored.isEmpty && vehicle.pendingCodes.isEmpty && vehicle.permanentCodes.isEmpty {
+                Label(JL("ماكو أكواد أعطال. السيارة سليمة.", "No trouble codes. All clear."), systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(.green)
+            }
+            group(JL("أكواد مخزنة (شغّلت لمبة المحرك)", "Stored codes (turned on the engine lamp)"), stored)
+            group(JL("أكواد معلقة (بدأت تظهر ولسه ما ثبتت)", "Pending codes (seen, not yet confirmed)"), vehicle.pendingCodes)
+            group(JL("أكواد دائمة (ما تنمسح إلا بعد التصليح)", "Permanent codes (clear only after repair)"), vehicle.permanentCodes)
+        }
+    }
+
+    private var failureText: String? {
+        switch vehicle.obdDtcResult {
+        case "no_reply": return JL("كمبيوتر السيارة ما رد. شغّل السويج (أو المحرك) وعيد الفحص.", "The car computer did not reply. Turn the ignition on and scan again.")
+        case "timeout": return JL("انتهى الوقت بدون رد. عيد الفحص.", "Timed out. Scan again.")
+        case "link_lost": return JL("انقطعت قطعة OBD أثناء الفحص.", "The OBD adapter disconnected during the scan.")
+        default: return nil
+        }
+    }
+
+    @ViewBuilder private func group(_ title: String, _ codes: [String]) -> some View {
+        if !codes.isEmpty {
+            Text(title).font(.subheadline.weight(.semibold)).padding(.top, 4)
+            ForEach(codes, id: \.self) { raw in
+                let e = TroubleCodeDictionary.describe(raw)
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: e.severity == .urgent ? "exclamationmark.octagon.fill" : (e.severity == .check ? "exclamationmark.triangle.fill" : "info.circle.fill"))
+                        .foregroundStyle(e.severity == .urgent ? .red : (e.severity == .check ? .orange : .blue))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(e.code) — \(e.title)").font(.subheadline.weight(.semibold))
+                        Text(e.advice).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+    }
+
+    private func ageText(_ seconds: Int) -> String {
+        if seconds < 60 { return JL("قبل لحظات", "just now") }
+        if seconds < 3600 { return JL("قبل \(seconds / 60) دقيقة", "\(seconds / 60) min ago") }
+        if seconds < 86400 { return JL("قبل \(seconds / 3600) ساعة", "\(seconds / 3600) h ago") }
+        return JL("قبل \(seconds / 86400) يوم", "\(seconds / 86400) days ago")
     }
 }

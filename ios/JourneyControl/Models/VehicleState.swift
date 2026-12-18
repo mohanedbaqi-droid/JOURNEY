@@ -145,6 +145,14 @@ struct VehicleState: Codable {
     var canAwake = false
     var ignitionState = "UNKNOWN"
     var diagnosticCodes: [String] = []
+    /// 2.4.130 (firmware 13.44): pending / permanent codes and scan state.
+    var obdPendingDiagnosticCodes = ""
+    var obdPermanentDiagnosticCodes = ""
+    var obdDtcBusy = false
+    var obdDtcResult = ""
+    var obdDtcAgeSec = -1
+    var pendingCodes: [String] { obdPendingDiagnosticCodes.split(separator: ",").map { String($0) }.filter { !$0.isEmpty } }
+    var permanentCodes: [String] { obdPermanentDiagnosticCodes.split(separator: ",").map { String($0) }.filter { !$0.isEmpty } }
     var lastEvent = "waiting"
     var uptimeSeconds: UInt64 = 0
     var remotePulseMs = 450
@@ -220,6 +228,7 @@ struct VehicleState: Codable {
         case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
         case rpm, speedKph, coolantC, intakeAirC, engineLoadPercent, throttlePercent, fuelLevelPercent, fuelLevelValid, engineRuntimeSeconds, controlVoltage
         case batteryVoltage, canAwake, ignitionState, diagnosticCodes
+        case obdPendingDiagnosticCodes, obdPermanentDiagnosticCodes, obdDtcBusy, obdDtcResult, obdDtcAgeSec
         case lastEvent, uptimeSeconds, remotePulseMs, remoteWakeDelayMs, remotePowerOffDelayMs, hudBrightness, otaAddress, wifiEnabled, wifiConnected, wifiSSID, wifiRSSI, wifiIP, wifiStatus, cloudConnected, wifiDiscoveredNetworks, wifiDiscoveryReset, wifiDiscoveryDone, maintenanceMode, powerSaveMode, powerSaveIdleMinutes, powerSaveActive
     }
 
@@ -367,6 +376,11 @@ struct VehicleState: Codable {
         canAwake = try box.decodeIfPresent(Bool.self, forKey: .canAwake) ?? ((try compact.decodeIfPresent(Int.self, forKey: .canAwake) ?? 0) == 1)
         ignitionState = try box.decodeIfPresent(String.self, forKey: .ignitionState) ?? (try compact.decodeIfPresent(String.self, forKey: .ignition) ?? "UNKNOWN")
         diagnosticCodes = try box.decodeIfPresent([String].self, forKey: .diagnosticCodes) ?? []
+        obdPendingDiagnosticCodes = try box.decodeIfPresent(String.self, forKey: .obdPendingDiagnosticCodes) ?? ""
+        obdPermanentDiagnosticCodes = try box.decodeIfPresent(String.self, forKey: .obdPermanentDiagnosticCodes) ?? ""
+        obdDtcBusy = try box.decodeIfPresent(Bool.self, forKey: .obdDtcBusy) ?? false
+        obdDtcResult = try box.decodeIfPresent(String.self, forKey: .obdDtcResult) ?? ""
+        obdDtcAgeSec = try box.decodeIfPresent(Int.self, forKey: .obdDtcAgeSec) ?? -1
         lastEvent = try box.decodeIfPresent(String.self, forKey: .lastEvent) ?? (try compact.decodeIfPresent(String.self, forKey: .event) ?? "waiting")
         uptimeSeconds = try box.decodeIfPresent(UInt64.self, forKey: .uptimeSeconds) ?? (try compact.decodeIfPresent(UInt64.self, forKey: .uptime) ?? 0)
         remotePulseMs = try box.decodeIfPresent(Int.self, forKey: .remotePulseMs) ?? 450

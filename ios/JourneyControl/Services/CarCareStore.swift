@@ -1,0 +1,306 @@
+import Foundation
+
+/// 2.4.130: fuel log (automatic refuel detection), car-battery history and
+/// maintenance reminders. Everything is computed on the phone from the live
+/// readings the ESP already sends; nothing new is asked of the car.
+struct FuelEntry: Codable, Identifiable, Hashable {
+    var id: TimeInterval { date.timeIntervalSince1970 }
+    var date: Date
+    var levelBefore: Double     // percent
+    var levelAfter: Double      // percent
+    var liters: Double
+    var pricePerLiter: Double   // IQD
+    var cost: Double { liters * pricePerLiter }
+}
+
+struct BatterySample: Codable, Hashable {
+    let t: TimeInterval
+    let v: Double
+    let running: Bool
+}
+
+struct MaintenanceItem: Codable, Identifiable, Hashable {
+    var id: String
+    var everyKm: Double          // 0 = by time only
+    var everyMonths: Int         // 0 = by distance only
+    var lastKm: Double           // odometer at last service
+    var lastDate: Date
+}
+
+@MainActor
+final class CarCareStore: ObservableObject {
+    static let shared = CarCareStore()
+
+    @Published private(set) var revision = 0
+    private let defaults = UserDefaults.standard
+
+    // MARK: settings
+
+    var pricePerLiter: Double {
+        get { let v = defaults.double(forKey: "care.fuelPrice"); return v > 0 ? v : 450 }
+        set { defaults.set(newValue, forKey: "care.fuelPrice"); revision &+= 1 }
+    }
+    /// Dodge Journey tank: 78 L (20.5 US gal).
+    var tankLiters: Double {
+        get { let v = defaults.double(forKey: "care.tankLiters"); return v > 0 ? v : 78 }
+        set { defaults.set(newValue, forKey: "care.tankLiters"); revision &+= 1 }
+    }
+
+    // MARK: storage
+
+    private struct Book: Codable {
+        var fuel: [FuelEntry] = []
+        var battery: [BatterySample] = []
+        var maintenance: [MaintenanceItem] = []
+        var odometerKm: Double = 0          // user-entered reading
+        var odometerSetAt: Date? = nil      // GPS distance is added after this
+        var anchorLevel: Double? = nil      // last settled fuel level
+        var anchorAt: TimeInterval = 0
+    }
+    private var books: [String: Book] = [:]
+    private var saveScheduled = false
+
+    private func url(_ id: String) -> URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("care", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let safe = id.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        return dir.appendingPathComponent("\(safe).json")
+    }
+    private func book(_ id: String) -> Book {
+        if let b = books[id] { return b }
+        var b = (try? JSONDecoder().decode(Book.self, from: Data(contentsOf: url(id)))) ?? Book()
+        if b.maintenance.isEmpty { b.maintenance = Self.defaultMaintenance() }
+        books[id] = b
+        return b
+    }
+    private func update(_ id: String, _ change: (inout Book) -> Void) {
+        var b = book(id)
+        change(&b)
+        books[id] = b
+        revision &+= 1
+        guard !saveScheduled else { return }
+        saveScheduled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            self?.saveNow()
+        }
+    }
+    func saveNow() {
+        saveScheduled = false
+        for (id, b) in books {
+            if let data = try? JSONEncoder().encode(b) { try? data.write(to: url(id), options: .atomic) }
+        }
+    }
+
+    // MARK: live input
+
+    private var recentLevels: [String: [(t: TimeInterval, v: Double)]] = [:]
+    private var lastBatteryAt: [String: TimeInterval] = [:]
+    private var lastFuelAt: [String: TimeInterval] = [:]
+    private var lastDueCheckAt: [String: TimeInterval] = [:]
+
+    func ingest(deviceID id: String, state: VehicleState) {
+        let now = Date().timeIntervalSince1970
+        // Car battery: one sample every 5 minutes, kept 30 days.
+        if state.obdConnected, state.batteryVoltage >= 6, state.batteryVoltage <= 18,
+           now - (lastBatteryAt[id] ?? 0) >= 300 {
+            lastBatteryAt[id] = now
+            let sample = BatterySample(t: now, v: (state.batteryVoltage * 100).rounded() / 100, running: state.simulatedEngineRunning)
+            update(id) { b in
+                b.battery.append(sample)
+                b.battery.removeAll { $0.t < now - 30 * 86400 }
+            }
+        }
+        if now - (lastDueCheckAt[id] ?? 0) >= 6 * 3600 {
+            lastDueCheckAt[id] = now
+            checkMaintenanceDue(id)
+        }
+        guard state.fuelLevelValid, state.fuelLevelPercent > 0 else { return }
+        if now - (lastFuelAt[id] ?? 0) < 2 { return }
+        lastFuelAt[id] = now
+        ingestFuel(id, level: Double(state.fuelLevelPercent), now: now, parked: state.speedKph == 0)
+    }
+
+    /// The gauge float sloshes while driving, so a level counts only as the
+    /// median of 7 readings. The tank is compared with the last settled level:
+    /// after a gap (the car or the app was off) or while parked, a rise of 7 %
+    /// or more is a refuel. Rises within 20 minutes of one refuel extend it.
+    private func ingestFuel(_ id: String, level: Double, now: TimeInterval, parked: Bool) {
+        var list = recentLevels[id] ?? []
+        let gap = list.last.map { now - $0.t > 300 } ?? true
+        if gap { list.removeAll() }
+        list.append((now, level))
+        if list.count > 7 { list.removeFirst(list.count - 7) }
+        recentLevels[id] = list
+        guard list.count == 7 else { return }
+        let median = list.map(\.v).sorted()[3]
+        let b = book(id)
+        guard let anchor = b.anchorLevel else {
+            update(id) { $0.anchorLevel = median; $0.anchorAt = now }
+            return
+        }
+        let rise = median - anchor
+        if rise >= 7 && (parked || now - b.anchorAt > 300) {
+            let liters = rise / 100 * tankLiters
+            let price = pricePerLiter
+            update(id) { b in
+                if let last = b.fuel.last, now - last.date.timeIntervalSince1970 < 1200 {
+                    var e = last
+                    e.levelAfter = median
+                    e.liters = (median - e.levelBefore) / 100 * self.tankLiters
+                    b.fuel[b.fuel.count - 1] = e
+                } else {
+                    b.fuel.append(FuelEntry(date: Date(timeIntervalSince1970: now), levelBefore: anchor,
+                                            levelAfter: median, liters: liters, pricePerLiter: price))
+                }
+                b.anchorLevel = median; b.anchorAt = now
+            }
+            VehicleNotificationService.shared.notifyRefuel(liters: (book(id).fuel.last?.liters ?? liters),
+                                                           cost: book(id).fuel.last?.cost ?? liters * price)
+        } else if median < anchor || now - b.anchorAt > 600 && abs(rise) < 7 {
+            update(id) { $0.anchorLevel = median; $0.anchorAt = now }
+        }
+    }
+
+    // MARK: fuel queries
+
+    func fuel(_ id: String) -> [FuelEntry] { _ = revision; return book(id).fuel.sorted { $0.date > $1.date } }
+
+    func deleteFuel(_ id: String, entry: FuelEntry) {
+        update(id) { $0.fuel.removeAll { $0.date == entry.date } }
+    }
+    func editFuel(_ id: String, entry: FuelEntry, liters: Double, price: Double) {
+        update(id) { b in
+            guard let i = b.fuel.firstIndex(where: { $0.date == entry.date }) else { return }
+            b.fuel[i].liters = liters
+            b.fuel[i].pricePerLiter = price
+        }
+    }
+    func addFuelManually(_ id: String, liters: Double, price: Double, date: Date) {
+        update(id) { b in
+            b.fuel.append(FuelEntry(date: date, levelBefore: 0, levelAfter: 0, liters: liters, pricePerLiter: price))
+        }
+    }
+
+    /// Liters per 100 km over the last refuels, from the GPS distance driven
+    /// between them. nil until two refuels with driving in between exist.
+    func consumption(_ id: String) -> Double? {
+        let list = book(id).fuel.sorted { $0.date < $1.date }
+        guard list.count >= 2 else { return nil }
+        var liters = 0.0, km = 0.0
+        for (a, b) in zip(list, list.dropFirst()) {
+            let d = TripStore.shared.distanceKm(id, from: a.date, to: b.date)
+            if d > 20 { liters += b.liters; km += d }
+        }
+        return km > 50 ? liters / km * 100 : nil
+    }
+
+    /// Typical 2.4 L Journey city use, until the log has its own figure.
+    func consumptionOrDefault(_ id: String) -> Double { consumption(id) ?? 11.5 }
+
+    // MARK: battery
+
+    func battery(_ id: String) -> [BatterySample] { _ = revision; return book(id).battery }
+
+    // MARK: maintenance
+
+    static func defaultMaintenance() -> [MaintenanceItem] {
+        let now = Date()
+        return [
+            MaintenanceItem(id: "oil", everyKm: 5000, everyMonths: 6, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "oil_filter", everyKm: 5000, everyMonths: 6, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "air_filter", everyKm: 15000, everyMonths: 12, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "ac_filter", everyKm: 15000, everyMonths: 12, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "spark_plugs", everyKm: 50000, everyMonths: 0, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "brakes", everyKm: 20000, everyMonths: 0, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "transmission", everyKm: 60000, everyMonths: 0, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "coolant", everyKm: 0, everyMonths: 24, lastKm: 0, lastDate: now),
+            MaintenanceItem(id: "battery", everyKm: 0, everyMonths: 36, lastKm: 0, lastDate: now),
+        ]
+    }
+
+    static func maintenanceTitle(_ id: String) -> String {
+        switch id {
+        case "oil": return JL("دهن المحرك", "Engine oil")
+        case "oil_filter": return JL("فلتر الدهن", "Oil filter")
+        case "air_filter": return JL("فلتر الهواء", "Air filter")
+        case "ac_filter": return JL("فلتر المبردة", "Cabin (A/C) filter")
+        case "spark_plugs": return JL("البواجي", "Spark plugs")
+        case "brakes": return JL("فحص الفرامل والصفايح", "Brakes and pads")
+        case "transmission": return JL("زيت الگير", "Transmission fluid")
+        case "coolant": return JL("ماي الراديتر (كولنت)", "Coolant")
+        case "battery": return JL("بطارية السيارة", "Car battery")
+        default: return id
+        }
+    }
+
+    /// Odometer now = the user's reading + GPS distance driven since then.
+    func odometer(_ id: String) -> Double? {
+        let b = book(id)
+        guard let at = b.odometerSetAt, b.odometerKm > 0 else { return nil }
+        return b.odometerKm + TripStore.shared.distanceKm(id, from: at, to: Date())
+    }
+    func setOdometer(_ id: String, km: Double) {
+        update(id) { b in
+            // Items never serviced in the app start counting from this reading.
+            for i in b.maintenance.indices where b.maintenance[i].lastKm == 0 { b.maintenance[i].lastKm = km }
+            b.odometerKm = km; b.odometerSetAt = Date()
+        }
+    }
+    func maintenance(_ id: String) -> [MaintenanceItem] { _ = revision; return book(id).maintenance }
+    func markServiced(_ id: String, itemID: String) {
+        let km = odometer(id) ?? 0
+        update(id) { b in
+            guard let i = b.maintenance.firstIndex(where: { $0.id == itemID }) else { return }
+            b.maintenance[i].lastKm = km
+            b.maintenance[i].lastDate = Date()
+        }
+    }
+    func setInterval(_ id: String, itemID: String, km: Double, months: Int) {
+        update(id) { b in
+            guard let i = b.maintenance.firstIndex(where: { $0.id == itemID }) else { return }
+            b.maintenance[i].everyKm = km
+            b.maintenance[i].everyMonths = months
+        }
+    }
+
+    /// 0...1+ : how much of the interval is used (1 = due).
+    func usage(_ id: String, _ item: MaintenanceItem) -> (fraction: Double, kmLeft: Double?, daysLeft: Int?) {
+        var fraction = 0.0
+        var kmLeft: Double? = nil, daysLeft: Int? = nil
+        if item.everyKm > 0, let odo = odometer(id), item.lastKm > 0 {
+            let used = odo - item.lastKm
+            kmLeft = item.everyKm - used
+            fraction = max(fraction, used / item.everyKm)
+        }
+        if item.everyMonths > 0, let due = Calendar.current.date(byAdding: .month, value: item.everyMonths, to: item.lastDate) {
+            let total = due.timeIntervalSince(item.lastDate)
+            let used = Date().timeIntervalSince(item.lastDate)
+            daysLeft = Int(due.timeIntervalSinceNow / 86400)
+            fraction = max(fraction, used / total)
+        }
+        return (fraction, kmLeft, daysLeft)
+    }
+
+    /// Daily check: one notification per item when it becomes due.
+    func checkMaintenanceDue(_ id: String) {
+        for item in book(id).maintenance {
+            let u = usage(id, item)
+            let key = "care.dueNotified.\(id).\(item.id).\(Int(item.lastDate.timeIntervalSince1970))"
+            if u.fraction >= 1, !defaults.bool(forKey: key) {
+                defaults.set(true, forKey: key)
+                VehicleNotificationService.shared.notifyMaintenance(Self.maintenanceTitle(item.id))
+            }
+        }
+    }
+}
+
+enum CarCareFormat {
+    static func money(_ iqd: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
+        f.locale = Locale(identifier: "en_US")
+        return (f.string(from: NSNumber(value: (iqd / 250).rounded() * 250)) ?? "\(Int(iqd))") + JL(" دينار", " IQD")
+    }
+    static func liters(_ l: Double) -> String { String(format: JL("%.1f لتر", "%.1f L"), l) }
+}

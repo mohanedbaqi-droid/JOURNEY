@@ -1,0 +1,452 @@
+import SwiftUI
+import Charts
+import CoreLocation
+
+/// 2.4.130: "My car": fuel log, driving statistics, maintenance, car battery.
+struct CarCareView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var care = CarCareStore.shared
+    @ObservedObject private var trips = TripStore.shared
+    let deviceID: String
+    let vehicle: VehicleState
+    @State private var tab = 0
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("", selection: $tab) {
+                    Text(JL("البانزين", "Fuel")).tag(0)
+                    Text(JL("الإحصائيات", "Stats")).tag(1)
+                    Text(JL("الصيانة", "Service")).tag(2)
+                    Text(JL("البطارية", "Battery")).tag(3)
+                }
+                .pickerStyle(.segmented)
+                .padding()
+                switch tab {
+                case 1: DrivingStatsView(deviceID: deviceID)
+                case 2: MaintenanceView(deviceID: deviceID)
+                case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
+                default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
+                }
+            }
+            .navigationTitle(JL("سيارتي", "My car"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(JL("تم", "Done")) { dismiss() } }
+            }
+        }
+    }
+}
+
+// MARK: - Fuel
+
+struct FuelLogView: View {
+    @ObservedObject private var care = CarCareStore.shared
+    let deviceID: String
+    let vehicle: VehicleState
+    @State private var priceText = ""
+    @State private var tankText = ""
+    @State private var editing: FuelEntry?
+    @State private var addingManual = false
+
+    var body: some View {
+        let entries = care.fuel(deviceID)
+        let consumption = care.consumption(deviceID)
+        List {
+            Section {
+                if vehicle.fuelLevelValid {
+                    let liters = Double(vehicle.fuelLevelPercent) / 100 * care.tankLiters
+                    row(JL("بالخزان هسه", "In the tank now"), "\(vehicle.fuelLevelPercent)% • " + CarCareFormat.liters(liters))
+                    row(JL("يكفي تقريباً", "Range about"), String(format: JL("%.0f كم", "%.0f km"), liters / care.consumptionOrDefault(deviceID) * 100))
+                } else {
+                    Text(JL("مستوى البانزين ما متوفر هسه (يحتاج السيارة شغالة ومعايرة الخزان).", "Fuel level not available now (needs the car on and the tank calibrated)."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                row(JL("الصرفية", "Consumption"), consumption.map { String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), $0) } ?? JL("تطلع بعد تعبئتين", "Shows after two refuels"))
+                let month = entries.filter { Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+                row(JL("هذا الشهر", "This month"), CarCareFormat.liters(month.reduce(0) { $0 + $1.liters }) + " • " + CarCareFormat.money(month.reduce(0) { $0 + $1.cost }))
+            }
+
+            Section {
+                HStack {
+                    Text(JL("سعر اللتر", "Price per liter"))
+                    Spacer()
+                    TextField("450", text: $priceText)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+                        .onSubmit { savePrice() }
+                    Text(JL("دينار", "IQD")).foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text(JL("حجم الخزان", "Tank size"))
+                    Spacer()
+                    TextField("78", text: $tankText)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+                        .onSubmit { savePrice() }
+                    Text(JL("لتر", "L")).foregroundStyle(.secondary)
+                }
+                Button(JL("حفظ", "Save")) { savePrice() }
+            } header: {
+                Text(JL("الإعدادات", "Settings"))
+            } footer: {
+                Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.",
+                        "The app detects a refuel by itself when the tank level rises, and works out the liters and cost. Tap any refuel to edit it."))
+            }
+
+            Section(JL("سجل التعبئة", "Refuel log")) {
+                if entries.isEmpty {
+                    Text(JL("لسه ما انسجلت تعبئة.", "No refuels recorded yet.")).foregroundStyle(.secondary)
+                }
+                ForEach(entries) { e in
+                    Button { editing = e } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(dateText(e.date)).font(.subheadline.bold())
+                            Text(JL("عبّيت ", "Filled ") + CarCareFormat.liters(e.liters) + " • " + CarCareFormat.money(e.cost)
+                                 + JL(" (\(Int(e.pricePerLiter)) للتر)", " (\(Int(e.pricePerLiter))/L)"))
+                                .font(.caption.monospacedDigit())
+                            if e.levelAfter > 0 {
+                                Text(JL("الخزان من \(Int(e.levelBefore))% إلى \(Int(e.levelAfter))%", "Tank \(Int(e.levelBefore))% → \(Int(e.levelAfter))%"))
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                }
+                .onDelete { idx in idx.forEach { care.deleteFuel(deviceID, entry: entries[$0]) } }
+                Button(JL("إضافة تعبئة يدوياً", "Add a refuel manually"), systemImage: "plus.circle.fill") { addingManual = true }
+            }
+        }
+        .onAppear {
+            priceText = String(Int(care.pricePerLiter))
+            tankText = String(Int(care.tankLiters))
+        }
+        .sheet(item: $editing) { e in
+            FuelEditSheet(title: JL("تعديل التعبئة", "Edit refuel"), liters: e.liters, price: e.pricePerLiter) { l, p in
+                care.editFuel(deviceID, entry: e, liters: l, price: p)
+            }
+        }
+        .sheet(isPresented: $addingManual) {
+            FuelEditSheet(title: JL("تعبئة جديدة", "New refuel"), liters: 30, price: care.pricePerLiter) { l, p in
+                care.addFuelManually(deviceID, liters: l, price: p, date: Date())
+            }
+        }
+    }
+
+    private func savePrice() {
+        if let p = Double(priceText), p > 0 { care.pricePerLiter = p }
+        if let t = Double(tankText), t >= 20, t <= 200 { care.tankLiters = t }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack { Text(title); Spacer(); Text(value).foregroundStyle(.secondary).monospacedDigit() }
+    }
+
+    private func dateText(_ d: Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "EEEE d/M  h:mm a"
+        return f.string(from: d)
+    }
+}
+
+struct FuelEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @State var liters: Double
+    @State var price: Double
+    let onSave: (Double, Double) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                HStack {
+                    Text(JL("اللترات", "Liters"))
+                    Spacer()
+                    TextField("", value: $liters, format: .number.precision(.fractionLength(0...1)))
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                }
+                HStack {
+                    Text(JL("سعر اللتر", "Price per liter"))
+                    Spacer()
+                    TextField("", value: $price, format: .number.precision(.fractionLength(0)))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                }
+                HStack {
+                    Text(JL("المبلغ", "Total"))
+                    Spacer()
+                    Text(CarCareFormat.money(liters * price)).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(JL("حفظ", "Save")) { onSave(liters, price); dismiss() }.disabled(liters <= 0 || price <= 0)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+// MARK: - Driving statistics
+
+struct DrivingStatsView: View {
+    @ObservedObject private var trips = TripStore.shared
+    @ObservedObject private var care = CarCareStore.shared
+    let deviceID: String
+    @State private var period = 0
+
+    private struct Stats {
+        var trips = 0, km = 0.0, seconds = 0.0, maxKph = 0.0
+        var avgKph: Double { seconds > 0 ? km / (seconds / 3600) : 0 }
+    }
+    private struct DayKm: Identifiable { let id: Date; let km: Double }
+
+    var body: some View {
+        let range = periodRange
+        let s = stats(from: range.0, to: range.1)
+        let liters = s.km * care.consumptionOrDefault(deviceID) / 100
+        List {
+            Section {
+                Picker("", selection: $period) {
+                    Text(JL("اليوم", "Today")).tag(0)
+                    Text(JL("الأسبوع", "Week")).tag(1)
+                    Text(JL("الشهر", "Month")).tag(2)
+                }
+                .pickerStyle(.segmented)
+                row(JL("عدد الرحلات", "Trips"), "\(s.trips)")
+                row(JL("المسافة", "Distance"), String(format: JL("%.1f كم", "%.1f km"), s.km))
+                row(JL("وقت السياقة", "Driving time"), TripsSheet.durationText(s.seconds))
+                row(JL("معدل السرعة", "Average speed"), String(format: JL("%.0f كم/س", "%.0f km/h"), s.avgKph))
+                row(JL("أعلى سرعة", "Top speed"), String(format: JL("%.0f كم/س", "%.0f km/h"), s.maxKph))
+                row(JL("البانزين المصروف (تقدير)", "Fuel used (estimate)"), CarCareFormat.liters(liters))
+                row(JL("كلفة البانزين (تقدير)", "Fuel cost (estimate)"), CarCareFormat.money(liters * care.pricePerLiter))
+            } footer: {
+                Text(care.consumption(deviceID) == nil
+                     ? JL("التقدير على 11.5 لتر/100 كم لحد ما يتجمع سجل تعبئة كافي.", "Estimated at 11.5 L/100 km until the refuel log has enough data.")
+                     : JL("التقدير على صرفية سيارتك من سجل التعبئة.", "Estimated from your car's consumption in the refuel log."))
+            }
+            Section(JL("آخر 7 أيام", "Last 7 days")) {
+                Chart(lastSevenDays) { d in
+                    BarMark(x: .value("Day", d.id, unit: .day), y: .value("km", d.km))
+                        .foregroundStyle(JourneyTheme.accent.gradient)
+                }
+                .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.abbreviated)) } }
+                .frame(height: 160)
+            }
+        }
+    }
+
+    private var periodRange: (Date, Date) {
+        let cal = Calendar.current, now = Date()
+        switch period {
+        case 1: return (cal.date(byAdding: .day, value: -6, to: cal.startOfDay(for: now))!, now)
+        case 2: return (cal.date(from: cal.dateComponents([.year, .month], from: now))!, now)
+        default: return (cal.startOfDay(for: now), now)
+        }
+    }
+
+    private func stats(from: Date, to: Date) -> Stats {
+        _ = trips.revision
+        let a = from.timeIntervalSince1970, b = to.timeIntervalSince1970
+        let list = trips.allPoints(deviceID).filter { $0.t >= a && $0.t <= b }
+        var s = Stats()
+        for t in trips.analyse(list).trips {
+            s.trips += 1; s.km += t.distance / 1000; s.seconds += t.duration; s.maxKph = max(s.maxKph, t.maxSpeed)
+        }
+        return s
+    }
+
+    private var lastSevenDays: [DayKm] {
+        let cal = Calendar.current
+        return (0..<7).reversed().map { back in
+            let day = cal.date(byAdding: .day, value: -back, to: cal.startOfDay(for: Date()))!
+            let end = cal.date(byAdding: .day, value: 1, to: day)!
+            return DayKm(id: day, km: trips.distanceKm(deviceID, from: day, to: end))
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack { Text(title); Spacer(); Text(value).foregroundStyle(.secondary).monospacedDigit() }
+    }
+}
+
+// MARK: - Maintenance
+
+struct MaintenanceView: View {
+    @ObservedObject private var care = CarCareStore.shared
+    let deviceID: String
+    @State private var odometerText = ""
+    @State private var editingItem: MaintenanceItem?
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    Text(JL("عداد المسافة", "Odometer"))
+                    Spacer()
+                    Text(care.odometer(deviceID).map { String(format: JL("%.0f كم", "%.0f km"), $0) } ?? JL("غير محدد", "Not set"))
+                        .foregroundStyle(.secondary).monospacedDigit()
+                }
+                HStack {
+                    TextField(JL("اكتب قراءة العداد", "Enter the odometer reading"), text: $odometerText).keyboardType(.numberPad)
+                    Button(JL("حفظ", "Save")) {
+                        if let km = Double(odometerText), km > 0 { care.setOdometer(deviceID, km: km); odometerText = "" }
+                    }
+                }
+            } footer: {
+                Text(JL("اكتب العداد مرة وحدة، وبعدها التطبيق يزيد عليه الكيلومترات اللي تمشيها من الـ GPS.",
+                        "Enter the odometer once; the app then adds the kilometres you drive from GPS."))
+            }
+            Section(JL("المواعيد", "Schedule")) {
+                ForEach(care.maintenance(deviceID)) { item in
+                    let u = care.usage(deviceID, item)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(CarCareStore.maintenanceTitle(item.id)).font(.subheadline.bold())
+                            Spacer()
+                            if u.fraction >= 1 {
+                                Text(JL("صار وقته", "Due")).font(.caption.bold()).foregroundStyle(.red)
+                            }
+                        }
+                        ProgressView(value: min(u.fraction, 1))
+                            .tint(u.fraction >= 1 ? .red : (u.fraction >= 0.85 ? .orange : .green))
+                        Text(detail(item, u)).font(.caption).foregroundStyle(.secondary)
+                        HStack {
+                            Button(JL("سويتها هسه", "Done now"), systemImage: "checkmark.circle") { care.markServiced(deviceID, itemID: item.id) }
+                                .buttonStyle(.bordered).font(.caption)
+                            Button(JL("تعديل المدة", "Change interval"), systemImage: "slider.horizontal.3") { editingItem = item }
+                                .buttonStyle(.borderless).font(.caption)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+        .sheet(item: $editingItem) { item in
+            MaintenanceIntervalSheet(item: item) { km, months in
+                care.setInterval(deviceID, itemID: item.id, km: km, months: months)
+            }
+        }
+    }
+
+    private func detail(_ item: MaintenanceItem, _ u: (fraction: Double, kmLeft: Double?, daysLeft: Int?)) -> String {
+        var parts: [String] = []
+        if item.everyKm > 0 {
+            if let left = u.kmLeft {
+                parts.append(left >= 0 ? String(format: JL("باقي %.0f كم", "%.0f km left"), left) : String(format: JL("فات %.0f كم", "%.0f km over"), -left))
+            } else {
+                parts.append(String(format: JL("كل %.0f كم (حدد العداد)", "every %.0f km (set the odometer)"), item.everyKm))
+            }
+        }
+        if let days = u.daysLeft {
+            parts.append(days >= 0 ? JL("باقي \(days) يوم", "\(days) days left") : JL("فات \(-days) يوم", "\(-days) days over"))
+        }
+        let f = DateFormatter(); f.dateFormat = "d/M/yyyy"
+        parts.append(JL("آخر مرة ", "last ") + f.string(from: item.lastDate))
+        return parts.joined(separator: " • ")
+    }
+}
+
+struct MaintenanceIntervalSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let item: MaintenanceItem
+    @State private var km: Double = 0
+    @State private var months: Int = 0
+    let onSave: (Double, Int) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                HStack {
+                    Text(JL("كل (كم)", "Every (km)"))
+                    Spacer()
+                    TextField("", value: $km, format: .number.precision(.fractionLength(0)))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                }
+                Stepper(JL("كل \(months) شهر", "Every \(months) months"), value: $months, in: 0...60)
+                Text(JL("صفر يعني ما يحسب على هذا الأساس.", "Zero means it is not tracked that way.")).font(.caption).foregroundStyle(.secondary)
+            }
+            .navigationTitle(CarCareStore.maintenanceTitle(item.id))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(JL("حفظ", "Save")) { onSave(km, months); dismiss() } }
+            }
+            .onAppear { km = item.everyKm; months = item.everyMonths }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+// MARK: - Car battery
+
+struct BatteryHistoryView: View {
+    @ObservedObject private var care = CarCareStore.shared
+    let deviceID: String
+    let vehicle: VehicleState
+    @State private var days = 7
+
+    var body: some View {
+        let cutoff = Date().timeIntervalSince1970 - Double(days) * 86400
+        let samples = care.battery(deviceID).filter { $0.t >= cutoff }
+        let resting = samples.filter { !$0.running }
+        List {
+            Section {
+                if vehicle.batteryVoltage > 0 {
+                    HStack {
+                        Text(JL("هسه", "Now"))
+                        Spacer()
+                        Text(String(format: "%.1f V", vehicle.batteryVoltage)).font(.title3.bold().monospacedDigit())
+                    }
+                    Label(status(vehicle.batteryVoltage, running: vehicle.simulatedEngineRunning).0, systemImage: "bolt.car.fill")
+                        .foregroundStyle(status(vehicle.batteryVoltage, running: vehicle.simulatedEngineRunning).1)
+                }
+                if let low = resting.min(by: { $0.v < $1.v }) {
+                    HStack {
+                        Text(JL("أوطى قراءة والسيارة طافية", "Lowest with the engine off"))
+                        Spacer()
+                        Text(String(format: "%.2f V", low.v)).foregroundStyle(low.v < 12.2 ? .red : .secondary).monospacedDigit()
+                    }
+                }
+            } footer: {
+                Text(JL("يوصلك تنبيه إذا نزلت تحت 12.2 فولت والسيارة طافية لمدة 3 دقايق.", "You get an alert if it stays below 12.2 V with the engine off for 3 minutes."))
+            }
+            Section {
+                Picker("", selection: $days) {
+                    Text(JL("يوم", "Day")).tag(1)
+                    Text(JL("أسبوع", "Week")).tag(7)
+                    Text(JL("شهر", "Month")).tag(30)
+                }
+                .pickerStyle(.segmented)
+                if samples.count < 2 {
+                    Text(JL("لسه ما تجمعت قراءات كافية. التطبيق يسجل قراءة كل 5 دقايق وهو متصل.", "Not enough readings yet. The app records one every 5 minutes while connected."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Chart {
+                        ForEach(samples, id: \.t) { s in
+                            LineMark(x: .value("Time", Date(timeIntervalSince1970: s.t)), y: .value("V", s.v))
+                                .foregroundStyle(JourneyTheme.accent)
+                        }
+                        RuleMark(y: .value("Low", 12.2)).foregroundStyle(.red.opacity(0.6)).lineStyle(StrokeStyle(dash: [4, 4]))
+                    }
+                    .chartYScale(domain: 11...15)
+                    .frame(height: 200)
+                }
+            } header: {
+                Text(JL("فولتية البطارية", "Battery voltage"))
+            }
+        }
+    }
+
+    private func status(_ v: Double, running: Bool) -> (String, Color) {
+        if running {
+            if v >= 13.5 && v <= 14.8 { return (JL("الدينمو يشحن زين", "Alternator charging well"), .green) }
+            if v < 13.5 { return (JL("الشحن ضعيف — افحص الدينمو", "Weak charging — check the alternator"), .orange) }
+            return (JL("فولتية الشحن عالية — افحص المنظم", "Charging voltage high — check the regulator"), .orange)
+        }
+        if v >= 12.6 { return (JL("البطارية ممتازة", "Battery excellent"), .green) }
+        if v >= 12.4 { return (JL("البطارية زينة", "Battery good"), .green) }
+        if v >= 12.2 { return (JL("البطارية متوسطة", "Battery fair"), .orange) }
+        return (JL("البطارية واطية — شغل السيارة أو اشحنها", "Battery low — run the car or charge it"), .red)
+    }
+}

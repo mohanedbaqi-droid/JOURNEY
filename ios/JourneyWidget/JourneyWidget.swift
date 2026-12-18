@@ -83,9 +83,9 @@ private struct JourneyWidgetView: View {
             switch family {
             case .systemLarge: large
             case .systemSmall: small
-            case .accessoryCircular: Image(systemName: s.online ? "car.fill" : "car")
-            case .accessoryInline: Text(s.name + " · " + integer(s.rpm) + " RPM")
-            case .accessoryRectangular: VStack(alignment: .leading) { Text(s.name).bold(); Text(integer(s.rpm) + " RPM · " + temperature) }
+            case .accessoryCircular: circular
+            case .accessoryInline: Label(inlineText, systemImage: lockIcon)
+            case .accessoryRectangular: rectangular
             default: medium
             }
             }
@@ -197,14 +197,64 @@ private struct JourneyWidgetView: View {
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) { Text(value).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(title).font(.system(size: 9)).foregroundStyle(.white.opacity(0.55)) }.frame(maxWidth: .infinity, alignment: .leading)
     }
+    // 2.4.130: lock state, fuel and car battery first; RPM only while running.
+    private var lockIcon: String { s.locked == true ? "lock.fill" : (s.locked == false ? "lock.open.fill" : "car.fill") }
+    private var lockText: String { flag(s.locked, t("مقفولة", "Locked"), t("مفتوحة", "Unlocked")) }
+    private var inlineText: String {
+        var parts = [lockText]
+        if let f = s.fuel { parts.append(t("بانزين", "Fuel") + " \(f)%") }
+        if let b = s.battery { parts.append(decimal(b) + "V") }
+        return parts.joined(separator: " · ")
+    }
+    private var circular: some View {
+        Gauge(value: Double(s.fuel ?? 0), in: 0...100) {
+            Image(systemName: "fuelpump.fill")
+        } currentValueLabel: {
+            Image(systemName: lockIcon)
+        }
+        .gaugeStyle(.accessoryCircular)
+        .widgetAccentable()
+    }
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) { Image(systemName: lockIcon); Text(lockText).bold() }
+            Text(t("بانزين ", "Fuel ") + (s.fuel.map { "\($0)%" } ?? "—") + " · " + (s.battery.map { decimal($0) + "V" } ?? "—"))
+            if let rpm = s.rpm, rpm > 0 { Text(t("شغالة ", "Running ") + "\(rpm) RPM") }
+            else if let date = s.stateAt { Text(date, style: .relative).foregroundStyle(.secondary) }
+        }
+        .font(.system(size: 12))
+    }
+    private var lockBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: lockIcon)
+            Text(lockText).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .font(.system(size: 12, weight: .bold))
+        .foregroundStyle(s.locked == false ? .orange : .cyan)
+    }
     private var small: some View {
-        VStack(spacing: 4) { header; Spacer(minLength: 0); HStack { metric("RPM", integer(s.rpm)); metric(t("حرارة", "Coolant"), temperature) }; Spacer(minLength: 0); actions; footer }
+        VStack(spacing: 4) {
+            header
+            Spacer(minLength: 0)
+            lockBadge.frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                if let rpm = s.rpm, rpm > 0 { metric("RPM", integer(rpm)) } else { metric(t("بنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—") }
+                metric(t("البطارية", "Battery"), s.battery.map { decimal($0) + "V" } ?? "—")
+            }
+            Spacer(minLength: 0)
+            actions
+            footer
+        }
     }
     private var medium: some View {
         VStack(spacing: 5) {
             header
             HStack(spacing: 6) {
-                VStack(spacing: 5) { HStack { metric("RPM", integer(s.rpm)); metric(t("سرعة", "Speed"), speed) }; HStack { metric(t("حرارة", "Coolant"), temperature); metric(t("بنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—") } }
+                VStack(alignment: .leading, spacing: 5) {
+                    lockBadge
+                    HStack { metric(t("بنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—"); metric(t("البطارية", "Battery"), s.battery.map { decimal($0) + "V" } ?? "—") }
+                    HStack { metric("RPM", integer(s.rpm)); metric(t("سرعة", "Speed"), speed) }
+                }
                 JourneyWidgetCar(s: s).frame(width: 135)
             }.frame(maxHeight: .infinity)
             actions; footer

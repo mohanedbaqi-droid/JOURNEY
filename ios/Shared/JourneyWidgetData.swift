@@ -48,18 +48,27 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     // only fast-moving engine values (RPM/speed/coolant) expire after 60 s.
     static let staleAfter: Double = 300
     static let liveEngineFor: Double = 60
+    /// 2.4.130: slow values (lock, fuel, car battery, doors) stay on the widget
+    /// for 12 hours with their "last reading" time instead of turning into "—"
+    /// five minutes after the app lost the car.
+    static let keepSlowFor: Double = 12 * 3600
     func expired(at now: Date) -> Self {
         if demoMode { return self }
         var s = self
         let keep = Self.staleAfter
         s.online = online && fresh(stateAt, at: now, seconds: keep)
+        if !fresh(obdAt, at: now, seconds: Self.keepSlowFor) {
+            s.fuel = nil; s.battery = nil
+        }
         if !s.online || !fresh(obdAt, at: now, seconds: keep) {
-            s.rpm = nil; s.speed = nil; s.coolant = nil; s.fuel = nil; s.battery = nil; s.obdConnected = false
+            s.rpm = nil; s.speed = nil; s.coolant = nil; s.obdConnected = false
         } else if !fresh(obdAt, at: now, seconds: Self.liveEngineFor) {
             s.rpm = nil; s.speed = nil; s.coolant = nil
         }
-        if !s.online || !fresh(bodyAt, at: now, seconds: keep) {
+        if !fresh(bodyAt, at: now, seconds: Self.keepSlowFor) {
             s.locked = nil; s.doorKnownMask = 0; s.doorOpenMask = 0
+        }
+        if !s.online || !fresh(bodyAt, at: now, seconds: keep) {
             s.lowBeam = nil; s.parking = nil; s.leftTurn = nil; s.rightTurn = nil
         }
         if !s.online || !fresh(healthAt, at: now, seconds: keep) { s.espTemperature = nil; s.espBattery = nil }

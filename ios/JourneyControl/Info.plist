@@ -51,6 +51,11 @@
 	<array>
 		<string>bluetooth-central</string>
 		<string>location</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.abuseif.journey.refresh</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>يستخدم التطبيق Face ID لتأكيد اختصارات الشاشة الرئيسية ومفتاح NFC قبل إرسال أمر إلى ESP.</string>

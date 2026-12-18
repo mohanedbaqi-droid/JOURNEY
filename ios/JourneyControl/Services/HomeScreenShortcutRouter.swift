@@ -87,6 +87,9 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         // Activate the paired-watch transport on every iPhone launch,
         // including launches initiated in the background by WatchConnectivity.
         Task { @MainActor in JourneyWatchBridge.shared.activate() }
+        // 2.4.130: periodic background wake-ups for the car's queued events.
+        BackgroundKeepAlive.registerBackgroundRefresh()
+        BackgroundKeepAlive.scheduleBackgroundRefresh()
         // 2.4.127: also runs when iOS relaunches the app in the background
         // for a location change, so the server link comes back by itself.
         Task { @MainActor in
