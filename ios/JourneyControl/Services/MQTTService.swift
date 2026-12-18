@@ -229,7 +229,15 @@ final class MQTTService: ObservableObject {
                 TripStore.shared.ingestLive(deviceID: id, state: state)
             }
             // 2.4.130: fuel log, battery history, maintenance reminders.
-            for (id, state) in vehicles { CarCareStore.shared.ingest(deviceID: id, state: state) }
+            for (id, state) in vehicles {
+                CarCareStore.shared.ingest(deviceID: id, state: state)
+                LeaveReminder.shared.ingest(deviceID: id, state: state)   // 2.4.133
+            }
+            if Date().timeIntervalSince(lastHousekeepingAt) >= 600 {
+                lastHousekeepingAt = Date()
+                JourneyBackup.autoBackupIfDue()
+                for id in vehicles.keys { MonthlyReport.sendIfDue(id) }
+            }
             // 2.4.130: wake-up circle around the parked car.
             if Date().timeIntervalSince(lastRegionCheckAt) >= 60 {
                 for (_, st) in vehicles where st.gpsValid && st.rpmValid && !st.simulatedEngineRunning {
@@ -241,6 +249,7 @@ final class MQTTService: ObservableObject {
         }
     }
     private var lastRegionCheckAt = Date.distantPast
+    private var lastHousekeepingAt = Date.distantPast
     @Published private(set) var lastError: String?
     @Published private(set) var lastCommand: BenchAction?
     @Published private(set) var lastCommandAt: Date?

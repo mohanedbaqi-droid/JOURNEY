@@ -1,0 +1,246 @@
+import Foundation
+import UserNotifications
+
+// 2.4.133: backup/restore, monthly report, share the car's location and the
+// "you left something on" reminder. All on the phone; nothing new from the car.
+
+private func journeyNotify(_ id: String, _ title: String, _ body: String) {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = body
+    content.sound = .default
+    content.threadIdentifier = "journey.care"
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+}
+
+private func settingOn(_ key: String) -> Bool {
+    UserDefaults.standard.object(forKey: key) == nil ? true : UserDefaults.standard.bool(forKey: key)
+}
+
+// MARK: - Backup
+
+/// One JSON file with the fuel log, battery history, maintenance and all trips.
+/// A copy is written every day to the app's Documents folder (visible in the
+/// Files app, under "On My iPhone › JOURNEY", and included in the iPhone's
+/// iCloud backup). The user can also export it anywhere (iCloud Drive, etc.)
+/// and restore from it on a new phone.
+@MainActor
+enum JourneyBackup {
+    private struct Archive: Codable {
+        var version = 1
+        var created = Date()
+        var fuelPrice: Double
+        var tankLiters: Double
+        var care: [String: Data]
+        var tracks: [String: Data]
+    }
+
+    static var backupFolder: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Backups", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private static func read(_ folder: URL) -> [String: Data] {
+        var out: [String: Data] = [:]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for f in files where f.pathExtension == "json" {
+            if let d = try? Data(contentsOf: f) { out[f.lastPathComponent] = d }
+        }
+        return out
+    }
+
+    /// Writes a backup file and returns its URL.
+    @discardableResult
+    static func makeBackup(into folder: URL? = nil) -> URL? {
+        CarCareStore.shared.saveNow()
+        TripStore.shared.saveNow()
+        let care = CarCareStore.shared
+        let archive = Archive(fuelPrice: care.pricePerLiter, tankLiters: care.tankLiters,
+                              care: read(CarCareStore.folder), tracks: read(TripStore.folder))
+        guard let data = try? JSONEncoder().encode(archive) else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let url = (folder ?? backupFolder).appendingPathComponent("JOURNEY-backup-\(f.string(from: Date())).json")
+        do { try data.write(to: url, options: .atomic) } catch { return nil }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "journey.backup.lastAt")
+        return url
+    }
+
+    /// Daily automatic copy; keeps the newest 7.
+    static func autoBackupIfDue() {
+        let last = UserDefaults.standard.double(forKey: "journey.backup.lastAt")
+        guard Date().timeIntervalSince1970 - last > 20 * 3600 else { return }
+        guard makeBackup() != nil else { return }
+        let files = ((try? FileManager.default.contentsOfDirectory(at: backupFolder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("JOURNEY-backup-") }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for old in files.dropFirst(7) { try? FileManager.default.removeItem(at: old) }
+    }
+
+    static var lastBackupAt: Date? {
+        let t = UserDefaults.standard.double(forKey: "journey.backup.lastAt")
+        return t > 0 ? Date(timeIntervalSince1970: t) : nil
+    }
+
+    /// Restores everything from a backup file. Returns a short result text.
+    static func restore(from url: URL) -> String {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url),
+              let archive = try? JSONDecoder().decode(Archive.self, from: data) else {
+            return JL("الملف مو نسخة JOURNEY صالحة.", "That file isn't a valid JOURNEY backup.")
+        }
+        // Keep a copy of the current data first, in case the restore was a mistake.
+        makeBackup()
+        let fm = FileManager.default
+        try? fm.createDirectory(at: CarCareStore.folder, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: TripStore.folder, withIntermediateDirectories: true)
+        for (name, d) in archive.care where name.hasSuffix(".json") && !name.contains("/") {
+            try? d.write(to: CarCareStore.folder.appendingPathComponent(name), options: .atomic)
+        }
+        for (name, d) in archive.tracks where name.hasSuffix(".json") && !name.contains("/") {
+            try? d.write(to: TripStore.folder.appendingPathComponent(name), options: .atomic)
+        }
+        CarCareStore.shared.pricePerLiter = archive.fuelPrice
+        CarCareStore.shared.tankLiters = archive.tankLiters
+        CarCareStore.shared.reloadFromDisk()
+        TripStore.shared.reloadFromDisk()
+        let f = DateFormatter(); f.dateStyle = .medium
+        return JL("رجعت البيانات من نسخة \(f.string(from: archive.created)).", "Restored the backup from \(f.string(from: archive.created)).")
+    }
+}
+
+// MARK: - Monthly report
+
+@MainActor
+enum MonthlyReport {
+    struct Summary {
+        let month: Date
+        let km: Double
+        let trips: Int
+        let drivingHours: Double
+        let topSpeed: Double
+        let fuelLiters: Double
+        let fuelCost: Double
+        let fuelEstimated: Bool
+        let refuels: Int
+        let restingLow: Double?
+        let serviceDue: [String]
+    }
+
+    static func monthStart(_ d: Date, offset: Int = 0) -> Date {
+        let cal = Calendar.current
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: d)) ?? d
+        return cal.date(byAdding: .month, value: offset, to: start) ?? start
+    }
+
+    static func build(_ id: String, month: Date) -> Summary {
+        let from = monthStart(month), to = monthStart(month, offset: 1)
+        let trips = TripStore.shared
+        let pts = trips.allPoints(id).filter { $0.t >= from.timeIntervalSince1970 && $0.t < to.timeIntervalSince1970 }
+        let list = trips.analyse(pts).trips
+        let km = list.reduce(0) { $0 + $1.distance } / 1000
+        let hours = list.reduce(0) { $0 + $1.duration } / 3600
+        let care = CarCareStore.shared
+        let fills = care.fuel(id).filter { $0.date >= from && $0.date < to }
+        var liters = fills.reduce(0) { $0 + $1.liters }
+        var cost = fills.reduce(0) { $0 + $1.cost }
+        var estimated = false
+        if fills.isEmpty && km > 0 {
+            liters = km * care.consumptionOrDefault(id) / 100
+            cost = liters * care.pricePerLiter
+            estimated = true
+        }
+        let rest = care.battery(id).filter { !$0.running && $0.v > 9 && $0.t >= from.timeIntervalSince1970 && $0.t < to.timeIntervalSince1970 }
+        let due = care.maintenance(id).filter { care.usage(id, $0).fraction >= 1 }.map { CarCareStore.maintenanceTitle($0.id) }
+        return Summary(month: from, km: km, trips: list.count, drivingHours: hours,
+                    topSpeed: list.map(\.maxSpeed).max() ?? 0, fuelLiters: liters, fuelCost: cost,
+                    fuelEstimated: estimated, refuels: fills.count, restingLow: rest.map(\.v).min(), serviceDue: due)
+    }
+
+    static func monthName(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: JL("ar", "en"))
+        f.dateFormat = "LLLL yyyy"
+        return f.string(from: d)
+    }
+
+    /// On the first wake-up of a new month, send last month's summary once.
+    static func sendIfDue(_ id: String) {
+        guard settingOn("journey.settings.monthlyReport") else { return }
+        let last = monthStart(Date(), offset: -1)
+        let key = "journey.report.sent.\(id)"
+        let stamp = Int(last.timeIntervalSince1970)
+        guard UserDefaults.standard.integer(forKey: key) != stamp else { return }
+        let r = build(id, month: last)
+        UserDefaults.standard.set(stamp, forKey: key)
+        guard r.km > 1 || r.refuels > 0 else { return }
+        var body = String(format: JL("%.0f كم بـ %d مشوار • بانزين %@", "%.0f km in %d trips • fuel %@"), r.km, r.trips, CarCareFormat.money(r.fuelCost))
+        if r.fuelEstimated { body += JL(" (تقديري)", " (est.)") }
+        if let low = r.restingLow { body += String(format: JL(" • أقل بطارية %.1fV", " • lowest battery %.1fV"), low) }
+        if !r.serviceDue.isEmpty { body += JL(" • صيانة: ", " • service: ") + r.serviceDue.joined(separator: JL("، ", ", ")) }
+        journeyNotify("journey.report.\(stamp)", JL("تقرير \(monthName(last))", "\(monthName(last)) report"), body)
+    }
+}
+
+// MARK: - Share the car's location
+
+enum CarLocationShare {
+    static func text(name: String, latitude: Double, longitude: Double, at: Date?) -> String {
+        let lat = String(format: "%.6f", latitude), lon = String(format: "%.6f", longitude)
+        var t = JL("موقع \(name):", "\(name) location:")
+        t += "\nhttps://maps.apple.com/?ll=\(lat),\(lon)&q=\(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "JOURNEY")"
+        t += "\nhttps://www.google.com/maps/search/?api=1&query=\(lat),\(lon)"
+        if let at {
+            let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .short
+            t += JL("\nآخر تحديث: ", "\nUpdated: ") + f.string(from: at)
+        }
+        return t
+    }
+}
+
+// MARK: - "You left something on" reminder
+
+@MainActor
+final class LeaveReminder {
+    static let shared = LeaveReminder()
+
+    private struct Park {
+        var offSince: TimeInterval
+        var sentLights = false
+        var sentDoor = false
+        var sentUnlocked = false
+    }
+    private var parks: [String: Park] = [:]
+    private var wasRunning: [String: Bool] = [:]
+
+    func ingest(deviceID id: String, state s: VehicleState) {
+        guard settingOn("journey.settings.notifyLeave") else { return }
+        let now = Date().timeIntervalSince1970
+        let running = s.simulatedEngineRunning || (s.rpmValid && s.rpm > 300)
+        defer { wasRunning[id] = running }
+        if running { parks[id] = nil; return }
+        // Start counting only from a real engine-off seen by the app.
+        if wasRunning[id] == true && parks[id] == nil { parks[id] = Park(offSince: now) }
+        guard var p = parks[id] else { return }
+        let off = now - p.offSince
+        if !p.sentLights, off >= 60, s.lowBeamOn {
+            p.sentLights = true
+            journeyNotify("journey.leave.lights.\(id)", JL("💡 الضوء شغال", "💡 Lights left on"),
+                          JL("السيارة طافية من دقيقة والضوء بعده شغال. ممكن يخلص البطارية.", "The engine has been off for a minute and the lights are still on. This can drain the battery."))
+        }
+        if !p.sentDoor, off >= 120, s.doorsValid, s.simulatedDoorsOpen {
+            p.sentDoor = true
+            journeyNotify("journey.leave.door.\(id)", JL("🚪 باب مفتوح", "🚪 Door open"),
+                          JL("السيارة طافية وبعده اكو باب مفتوح.", "The engine is off and a door is still open."))
+        }
+        if !p.sentUnlocked, off >= 600, !s.simulatedLocked, !s.simulatedDoorsOpen {
+            p.sentUnlocked = true
+            journeyNotify("journey.leave.unlocked.\(id)", JL("🔓 السيارة مو مقفولة", "🔓 Car not locked"),
+                          JL("صار 10 دقايق السيارة طافية ومو مقفولة.", "The car has been off and unlocked for 10 minutes."))
+        }
+        // Stop watching after an hour parked.
+        parks[id] = off > 3600 ? nil : p
+    }
+}

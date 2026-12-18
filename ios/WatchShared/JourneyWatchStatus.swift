@@ -18,6 +18,10 @@ struct JourneyWatchStatus: Codable, Equatable {
     var headlights: Bool? = nil
     var leftTurn: Bool? = nil
     var rightTurn: Bool? = nil
+    // 2.4.133
+    var fuelPercent: Int? = nil
+    var latitude: Double? = nil
+    var longitude: Double? = nil
     var readingAt: Date? = nil
     var transferredAt: Date = Date()
 

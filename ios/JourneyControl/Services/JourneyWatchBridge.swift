@@ -44,6 +44,9 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
             headlights: snapshot.lowBeam,
             leftTurn: snapshot.leftTurn,
             rightTurn: snapshot.rightTurn,
+            fuelPercent: snapshot.fuel,
+            latitude: snapshot.latitude,
+            longitude: snapshot.longitude,
             readingAt: snapshot.stateAt,
             transferredAt: Date()
         )
@@ -60,7 +63,8 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
                 previous.doorKnownMask != status.doorKnownMask ||
                 previous.headlights != status.headlights ||
                 previous.leftTurn != status.leftTurn ||
-                previous.rightTurn != status.rightTurn
+                previous.rightTurn != status.rightTurn ||
+                previous.fuelPercent != status.fuelPercent
             // RPM/GPS heartbeat changes must not queue an iPhone-to-watch
             // transfer every second. Always send critical controls promptly.
             if !criticalChanged && now.timeIntervalSince(lastPublishedAt) < 8 { return }

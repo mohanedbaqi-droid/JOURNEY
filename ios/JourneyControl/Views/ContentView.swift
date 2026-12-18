@@ -2688,6 +2688,11 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.notifyLocks") private var notifyLocks = true
     @AppStorage("journey.settings.notifyOBD") private var notifyOBD = false
     @AppStorage("journey.settings.notifyTheft") private var notifyTheft = true
+    @AppStorage("journey.settings.notifyLeave") private var notifyLeave = true
+    @AppStorage("journey.settings.monthlyReport") private var monthlyReport = true
+    @State private var showingRestore = false
+    @State private var backupMessage = ""
+    @State private var exportURL: URL?
     @AppStorage("journey.settings.developerMode") private var developerMode = false
     @AppStorage("journey.demo.enabled") private var demoEnabled = false
 
@@ -2765,11 +2770,44 @@ private struct MQTTSettingsView: View {
                     Text(JL("ينبهك إذا انفتح باب والسيارة مقفولة، أو اشتغلت وتلفونك مو قريب، أو تحركت أكثر من 200 متر وهي طافية.",
                             "Alerts you if a door opens while locked, the engine starts without your phone nearby, or the car moves over 200 m while off."))
                         .font(.footnote).foregroundStyle(.secondary)
+                    Toggle(JL("تذكير بعد الإطفاء", "Reminder after switching off"), isOn: $notifyLeave)
+                    Text(JL("إذا طفيت السيارة وبقى الضوء شغال دقيقة، أو باب مفتوح دقيقتين، أو السيارة مو مقفولة 10 دقايق.",
+                            "If the lights stay on a minute after switching off, a door stays open two minutes, or the car stays unlocked for 10 minutes."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Toggle(JL("التقرير الشهري", "Monthly report"), isOn: $monthlyReport)
+                    Text(JL("أول كل شهر يوصلك ملخص الشهر الفات: المسافة والمشاوير والبانزين والبطارية والصيانة.",
+                            "At the start of each month: last month's distance, trips, fuel, battery and service."))
+                        .font(.footnote).foregroundStyle(.secondary)
                     Label(JL("مضافة حماية من إشعار إطفاء كاذب أثناء الحركة ومن تكرار إشعار الاقتراب.", "Includes protection against false engine-off notifications while moving and repeated approach notifications."), systemImage: "checkmark.shield.fill")
                         .font(.footnote)
                         .foregroundStyle(.green)
                 } header: {
                     Label(tr(JL("الإشعارات", "Notifications"), "Notifications"), systemImage: "bell.badge.fill")
+                }
+
+                Section {
+                    Button {
+                        exportURL = JourneyBackup.makeBackup(into: FileManager.default.temporaryDirectory)
+                    } label: {
+                        Label(JL("صدّر نسخة احتياطية", "Export a backup"), systemImage: "square.and.arrow.up")
+                    }
+                    if let exportURL {
+                        ShareLink(item: exportURL) {
+                            Label(JL("احفظها (iCloud Drive أو أي مكان)", "Save it (iCloud Drive or anywhere)"), systemImage: "icloud.and.arrow.up")
+                        }
+                    }
+                    Button { showingRestore = true } label: {
+                        Label(JL("استرجع من نسخة", "Restore from a backup"), systemImage: "arrow.counterclockwise.icloud")
+                    }
+                    if !backupMessage.isEmpty {
+                        Text(backupMessage).font(.footnote).foregroundStyle(.green)
+                    }
+                    Text(backupLine).font(.footnote).foregroundStyle(.secondary)
+                } header: {
+                    Label(JL("النسخ الاحتياطي", "Backup"), systemImage: "externaldrive.badge.icloud")
+                }
+                .fileImporter(isPresented: $showingRestore, allowedContentTypes: [.json]) { result in
+                    if case .success(let url) = result { backupMessage = JourneyBackup.restore(from: url) }
                 }
 
                 Section {
@@ -3002,6 +3040,16 @@ private struct MQTTSettingsView: View {
         cellularPassword = ""
         cellularSimPin = ""
         cellularMessage = JL("تم إرسال أمر مسح إعدادات الشريحة", "Clear cellular settings command sent")
+    }
+
+    private var backupLine: String {
+        var t = JL("سجل البانزين والصيانة والبطارية والرحلات ينحفظ نسخة كل يوم بتطبيق «الملفات» ← على الـ iPhone ← JOURNEY ← Backups، ويدخل بنسخة iCloud للتلفون.",
+                   "Fuel, service, battery and trips are copied daily to Files › On My iPhone › JOURNEY › Backups, and included in the iPhone's iCloud backup.")
+        if let d = JourneyBackup.lastBackupAt {
+            let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .short
+            t += JL("\nآخر نسخة: ", "\nLast backup: ") + f.string(from: d)
+        }
+        return t
     }
 
     private func cellularStatusText(_ status: String) -> String {

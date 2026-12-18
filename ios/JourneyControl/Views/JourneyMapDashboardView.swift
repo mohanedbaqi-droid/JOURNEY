@@ -111,6 +111,17 @@ struct JourneyMapDashboardView: View {
 
     private var analysis: (trips: [Trip], stops: [TripStop]) { store.analyse(dayPoints) }
 
+    // 2.4.133: share the car's location (Apple Maps + Google Maps links).
+    private var carShareText: String? {
+        var lat = vehicle.latitude, lon = vehicle.longitude
+        var at: Date? = vehicle.gpsValid ? Date() : nil
+        if !(vehicle.gpsValid && (abs(lat) > 0.0001 || abs(lon) > 0.0001)), let last = store.allPoints(key).last {
+            lat = last.lat; lon = last.lon; at = Date(timeIntervalSince1970: last.t)
+        }
+        guard abs(lat) > 0.0001 || abs(lon) > 0.0001 else { return nil }
+        return CarLocationShare.text(name: vehicleName, latitude: lat, longitude: lon, at: at)
+    }
+
     // MARK: - Shared pieces
 
     private var dayBar: some View {
@@ -122,6 +133,9 @@ struct JourneyMapDashboardView: View {
             Spacer()
             if !store.syncStatus.isEmpty {
                 Text(store.syncStatus).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            if let share = carShareText {
+                ShareLink(item: share) { Image(systemName: "square.and.arrow.up") }
             }
             Button { mqtt.requestTrackSync(key) } label: { Image(systemName: "arrow.clockwise") }
         }

@@ -1,5 +1,7 @@
 import Foundation
 import SwiftUI
+import MapKit
+import CoreLocation
 import WatchConnectivity
 
 /// Watch-side status and commands. The paired iPhone owns ESP authorization;
@@ -148,6 +150,10 @@ private struct JourneyWatchHome: View {
     private var cyan: Color { Color(red: 0.19, green: 0.83, blue: 0.99) }
 
     var body: some View {
+        NavigationStack { content }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 5) {
@@ -194,6 +200,27 @@ private struct JourneyWatchHome: View {
                 HStack(spacing: 6) {
                     statusTile("\(vehicle.openDoorCount)", caption: "أبواب مفتوحة", symbol: "door.left.hand.open")
                     statusTile(vehicle.rpm.map(String.init) ?? "—", caption: "RPM", symbol: "gauge.with.dots.needle.67percent")
+                }
+
+                HStack(spacing: 6) {
+                    statusTile(vehicle.fuelPercent.map { "\($0)%" } ?? "—", caption: "البانزين", symbol: "fuelpump.fill")
+                    statusTile(vehicle.vehicleBattery.map { String(format: "%.1fV", $0) } ?? "—", caption: "البطارية", symbol: "minus.plus.batteryblock.fill")
+                }
+
+                if let at = vehicle.readingAt, !live {
+                    (Text("آخر تحديث ") + Text(at, style: .relative))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+
+                if let lat = vehicle.latitude, let lon = vehicle.longitude, abs(lat) > 0.0001 || abs(lon) > 0.0001 {
+                    NavigationLink {
+                        WatchCarMap(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon), name: vehicle.vehicleName)
+                    } label: {
+                        Label("وين السيارة", systemImage: "map.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .tint(cyan)
                 }
 
                 HStack(spacing: 5) {
@@ -268,5 +295,19 @@ private struct JourneyWatchHome: View {
         .frame(maxWidth: .infinity, minHeight: 56)
         .padding(.vertical, 4)
         .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
+    }
+}
+
+
+/// 2.4.133: the car's last known position on the watch.
+private struct WatchCarMap: View {
+    let coordinate: CLLocationCoordinate2D
+    let name: String
+    var body: some View {
+        Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 600, longitudinalMeters: 600))) {
+            Marker(name, systemImage: "car.fill", coordinate: coordinate).tint(.cyan)
+            UserAnnotation()
+        }
+        .navigationTitle("السيارة")
     }
 }

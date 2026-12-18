@@ -265,6 +265,22 @@ struct DrivingStatsView: View {
                 .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.abbreviated)) } }
                 .frame(height: 160)
             }
+            monthlySection(MonthlyReport.build(deviceID, month: MonthlyReport.monthStart(Date(), offset: -1)))
+        }
+    }
+
+    // 2.4.133: last month's report (also sent as a notification on the 1st).
+    private func monthlySection(_ r: MonthlyReport.Summary) -> some View {
+        Section(JL("تقرير ", "Report: ") + MonthlyReport.monthName(r.month)) {
+            row(JL("المسافة", "Distance"), String(format: JL("%.0f كم", "%.0f km"), r.km))
+            row(JL("المشاوير", "Trips"), "\(r.trips)")
+            row(JL("وقت السياقة", "Driving time"), String(format: JL("%.1f ساعة", "%.1f h"), r.drivingHours))
+            row(JL("أعلى سرعة", "Top speed"), String(format: JL("%.0f كم/س", "%.0f km/h"), r.topSpeed))
+            row(r.fuelEstimated ? JL("البانزين (تقديري)", "Fuel (est.)") : JL("البانزين", "Fuel"),
+                CarCareFormat.liters(r.fuelLiters) + " • " + CarCareFormat.money(r.fuelCost))
+            if r.refuels > 0 { row(JL("مرات التعبئة", "Refuels"), "\(r.refuels)") }
+            if let low = r.restingLow { row(JL("أقل بطارية وهي واكفة", "Lowest resting battery"), String(format: "%.1f V", low)) }
+            if !r.serviceDue.isEmpty { row(JL("صيانة فات موعدها", "Service overdue"), r.serviceDue.joined(separator: JL("، ", ", "))) }
         }
     }
 
@@ -519,6 +535,13 @@ struct SmartAssistantView: View {
                 }
                 .padding(.vertical, 6)
             }
+            if let share = shareText {
+                Section {
+                    ShareLink(item: share) {
+                        Label(JL("شارك موقع السيارة", "Share the car's location"), systemImage: "location.fill.viewfinder")
+                    }
+                }
+            }
             Section {
                 ForEach(report.insights) { insight in
                     row(insight)
@@ -556,6 +579,16 @@ struct SmartAssistantView: View {
                 if open { expanded.remove(i.id) } else { expanded.insert(i.id) }
             }
         }
+    }
+
+    private var shareText: String? {
+        var lat = vehicle.latitude, lon = vehicle.longitude
+        var at: Date? = vehicle.gpsValid ? Date() : nil
+        if !(vehicle.gpsValid && (abs(lat) > 0.0001 || abs(lon) > 0.0001)), let last = trips.allPoints(deviceID).last {
+            lat = last.lat; lon = last.lon; at = Date(timeIntervalSince1970: last.t)
+        }
+        guard abs(lat) > 0.0001 || abs(lon) > 0.0001 else { return nil }
+        return CarLocationShare.text(name: "JOURNEY", latitude: lat, longitude: lon, at: at)
     }
 
     private func countLine(_ list: [AIInsight]) -> String {

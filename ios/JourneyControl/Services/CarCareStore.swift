@@ -86,6 +86,17 @@ final class CarCareStore: ObservableObject {
             self?.saveNow()
         }
     }
+    /// 2.4.133: after a restore, drop the cached books so they load from disk.
+    func reloadFromDisk() {
+        books.removeAll()
+        recentLevels.removeAll()
+        revision &+= 1
+    }
+    static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("care", isDirectory: true)
+    }
+
     func saveNow() {
         saveScheduled = false
         for (id, b) in books {

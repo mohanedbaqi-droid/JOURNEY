@@ -54,6 +54,17 @@ final class TripStore: ObservableObject {
 
     // MARK: storage
 
+    /// 2.4.133: after a restore, drop cached tracks so they load from disk.
+    func reloadFromDisk() {
+        points.removeAll()
+        dirty.removeAll()
+        revision &+= 1
+    }
+    static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("tracks", isDirectory: true)
+    }
+
     private func fileURL(_ deviceID: String) -> URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("tracks", isDirectory: true)
