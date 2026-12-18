@@ -25,8 +25,7 @@ struct TripsSheet: View {
                         Divider()
                         summary(JL("وقت القيادة", "Driving"), Self.durationText(a.trips.reduce(0) { $0 + $1.duration }))
                         Divider()
-                        let km = a.trips.reduce(0) { $0 + $1.distance } / 1000
-                        summary(JL("البانزين", "Fuel"), CarCareFormat.money(km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100 * CarCareStore.shared.pricePerLiter))
+                        summary(JL("البانزين", "Fuel"), dayFuelCost(a.trips))
                     }
                     .frame(maxWidth: .infinity)
                     if !store.syncStatus.isEmpty {
@@ -110,9 +109,7 @@ struct TripsSheet: View {
                 Text("\(distanceText(trip.distance)) • \(Self.durationText(trip.duration)) • \(JL("أعلى سرعة", "max")) \(Int(trip.maxSpeed)) \(JL("كم/س", "km/h"))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                let liters = trip.distance / 1000 * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
-                Text(JL("معدل ", "avg ") + "\(Int(trip.duration > 0 ? trip.distance / 1000 / (trip.duration / 3600) : 0)) " + JL("كم/س", "km/h")
-                     + " • ~" + CarCareFormat.liters(liters) + " • " + CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter))
+                Text(tripFuelLine(trip))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -120,6 +117,22 @@ struct TripsSheet: View {
             Image(systemName: "map").foregroundStyle(.secondary)
         }
         .foregroundStyle(.primary)
+    }
+
+    private func dayFuelCost(_ trips: [Trip]) -> String {
+        let km: Double = trips.reduce(0) { $0 + $1.distance } / 1000
+        let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+        return CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter)
+    }
+
+    private func tripFuelLine(_ trip: Trip) -> String {
+        let km: Double = trip.distance / 1000
+        let hours: Double = trip.duration / 3600
+        let avg: Int = hours > 0 ? Int(km / hours) : 0
+        let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+        let cost: String = CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter)
+        let speed: String = JL("معدل ", "avg ") + "\(avg) " + JL("كم/س", "km/h")
+        return speed + " • ~" + CarCareFormat.liters(liters) + " • " + cost
     }
 
     private func stopRow(_ stop: TripStop) -> some View {

@@ -3502,8 +3502,8 @@ struct TroubleCodesView: View {
             ForEach(codes, id: \.self) { raw in
                 let e = TroubleCodeDictionary.describe(raw)
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: e.severity == .urgent ? "exclamationmark.octagon.fill" : (e.severity == .check ? "exclamationmark.triangle.fill" : "info.circle.fill"))
-                        .foregroundStyle(e.severity == .urgent ? .red : (e.severity == .check ? .orange : .blue))
+                    Image(systemName: icon(e.severity))
+                        .foregroundStyle(color(e.severity))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(e.code) — \(e.title)").font(.subheadline.weight(.semibold))
                         Text(e.advice).font(.caption).foregroundStyle(.secondary)
@@ -3513,6 +3513,21 @@ struct TroubleCodesView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
             }
+        }
+    }
+
+    private func icon(_ s: TroubleCodeDictionary.Severity) -> String {
+        switch s {
+        case .urgent: return "exclamationmark.octagon.fill"
+        case .check: return "exclamationmark.triangle.fill"
+        case .info: return "info.circle.fill"
+        }
+    }
+    private func color(_ s: TroubleCodeDictionary.Severity) -> Color {
+        switch s {
+        case .urgent: return .red
+        case .check: return .orange
+        case .info: return .blue
         }
     }
 

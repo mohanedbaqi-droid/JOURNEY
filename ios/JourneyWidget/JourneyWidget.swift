@@ -215,10 +215,15 @@ private struct JourneyWidgetView: View {
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
     }
+    private var fuelBatteryLine: String {
+        let fuel: String = s.fuel.map { "\($0)%" } ?? "—"
+        let battery: String = s.battery.map { decimal($0) + "V" } ?? "—"
+        return t("بانزين ", "Fuel ") + fuel + " · " + battery
+    }
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) { Image(systemName: lockIcon); Text(lockText).bold() }
-            Text(t("بانزين ", "Fuel ") + (s.fuel.map { "\($0)%" } ?? "—") + " · " + (s.battery.map { decimal($0) + "V" } ?? "—"))
+            Text(fuelBatteryLine)
             if let rpm = s.rpm, rpm > 0 { Text(t("شغالة ", "Running ") + "\(rpm) RPM") }
             else if let date = s.stateAt { Text(date, style: .relative).foregroundStyle(.secondary) }
         }
@@ -230,7 +235,7 @@ private struct JourneyWidgetView: View {
             Text(lockText).lineLimit(1).minimumScaleFactor(0.7)
         }
         .font(.system(size: 12, weight: .bold))
-        .foregroundStyle(s.locked == false ? .orange : .cyan)
+        .foregroundStyle(s.locked == false ? Color.orange : Color.cyan)
     }
     private var small: some View {
         VStack(spacing: 4) {

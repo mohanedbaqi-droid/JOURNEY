@@ -56,15 +56,15 @@ struct FuelLogView: View {
             Section {
                 if vehicle.fuelLevelValid {
                     let liters = Double(vehicle.fuelLevelPercent) / 100 * care.tankLiters
-                    row(JL("بالخزان هسه", "In the tank now"), "\(vehicle.fuelLevelPercent)% • " + CarCareFormat.liters(liters))
-                    row(JL("يكفي تقريباً", "Range about"), String(format: JL("%.0f كم", "%.0f km"), liters / care.consumptionOrDefault(deviceID) * 100))
+                    row(JL("بالخزان هسه", "In the tank now"), tankLine(liters))
+                    row(JL("يكفي تقريباً", "Range about"), rangeLine(liters))
                 } else {
                     Text(JL("مستوى البانزين ما متوفر هسه (يحتاج السيارة شغالة ومعايرة الخزان).", "Fuel level not available now (needs the car on and the tank calibrated)."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 row(JL("الصرفية", "Consumption"), consumption.map { String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), $0) } ?? JL("تطلع بعد تعبئتين", "Shows after two refuels"))
                 let month = entries.filter { Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
-                row(JL("هذا الشهر", "This month"), CarCareFormat.liters(month.reduce(0) { $0 + $1.liters }) + " • " + CarCareFormat.money(month.reduce(0) { $0 + $1.cost }))
+                row(JL("هذا الشهر", "This month"), monthLine(month))
             }
 
             Section {
@@ -100,8 +100,7 @@ struct FuelLogView: View {
                     Button { editing = e } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(dateText(e.date)).font(.subheadline.bold())
-                            Text(JL("عبّيت ", "Filled ") + CarCareFormat.liters(e.liters) + " • " + CarCareFormat.money(e.cost)
-                                 + JL(" (\(Int(e.pricePerLiter)) للتر)", " (\(Int(e.pricePerLiter))/L)"))
+                            Text(entryLine(e))
                                 .font(.caption.monospacedDigit())
                             if e.levelAfter > 0 {
                                 Text(JL("الخزان من \(Int(e.levelBefore))% إلى \(Int(e.levelAfter))%", "Tank \(Int(e.levelBefore))% → \(Int(e.levelAfter))%"))
@@ -129,6 +128,26 @@ struct FuelLogView: View {
                 care.addFuelManually(deviceID, liters: l, price: p, date: Date())
             }
         }
+    }
+
+    private func tankLine(_ liters: Double) -> String {
+        let pct: String = "\(vehicle.fuelLevelPercent)% • "
+        return pct + CarCareFormat.liters(liters)
+    }
+    private func rangeLine(_ liters: Double) -> String {
+        let km: Double = liters / care.consumptionOrDefault(deviceID) * 100
+        return String(format: JL("%.0f كم", "%.0f km"), km)
+    }
+    private func monthLine(_ month: [FuelEntry]) -> String {
+        let liters: Double = month.reduce(0) { $0 + $1.liters }
+        let cost: Double = month.reduce(0) { $0 + $1.cost }
+        return CarCareFormat.liters(liters) + " • " + CarCareFormat.money(cost)
+    }
+    private func entryLine(_ e: FuelEntry) -> String {
+        let liters: String = CarCareFormat.liters(e.liters)
+        let money: String = CarCareFormat.money(e.cost)
+        let price: String = JL(" (\(Int(e.pricePerLiter)) للتر)", " (\(Int(e.pricePerLiter))/L)")
+        return JL("عبّيت ", "Filled ") + liters + " • " + money + price
     }
 
     private func savePrice() {
@@ -309,7 +328,7 @@ struct MaintenanceView: View {
                             }
                         }
                         ProgressView(value: min(u.fraction, 1))
-                            .tint(u.fraction >= 1 ? .red : (u.fraction >= 0.85 ? .orange : .green))
+                            .tint(barColor(u.fraction))
                         Text(detail(item, u)).font(.caption).foregroundStyle(.secondary)
                         HStack {
                             Button(JL("سويتها هسه", "Done now"), systemImage: "checkmark.circle") { care.markServiced(deviceID, itemID: item.id) }
@@ -327,6 +346,11 @@ struct MaintenanceView: View {
                 care.setInterval(deviceID, itemID: item.id, km: km, months: months)
             }
         }
+    }
+
+    private func barColor(_ f: Double) -> Color {
+        if f >= 1 { return .red }
+        return f >= 0.85 ? .orange : .green
     }
 
     private func detail(_ item: MaintenanceItem, _ u: (fraction: Double, kmLeft: Double?, daysLeft: Int?)) -> String {
@@ -405,7 +429,7 @@ struct BatteryHistoryView: View {
                     HStack {
                         Text(JL("أوطى قراءة والسيارة طافية", "Lowest with the engine off"))
                         Spacer()
-                        Text(String(format: "%.2f V", low.v)).foregroundStyle(low.v < 12.2 ? .red : .secondary).monospacedDigit()
+                        Text(String(format: "%.2f V", low.v)).foregroundStyle(low.v < 12.2 ? Color.red : Color.secondary).monospacedDigit()
                     }
                 }
             } footer: {
