@@ -9,32 +9,43 @@ struct CarCareView: View {
     @ObservedObject private var trips = TripStore.shared
     let deviceID: String
     let vehicle: VehicleState
+    /// 2.4.131: shown as the "My car" tab of the bottom bar (no own window).
+    var embedded = false
     @State private var tab = 0
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Picker("", selection: $tab) {
-                    Text(JL("البانزين", "Fuel")).tag(0)
-                    Text(JL("الإحصائيات", "Stats")).tag(1)
-                    Text(JL("الصيانة", "Service")).tag(2)
-                    Text(JL("البطارية", "Battery")).tag(3)
-                }
-                .pickerStyle(.segmented)
-                .padding()
-                switch tab {
-                case 1: DrivingStatsView(deviceID: deviceID)
-                case 2: MaintenanceView(deviceID: deviceID)
-                case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
-                default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
-                }
-            }
-            .navigationTitle(JL("سيارتي", "My car"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(JL("تم", "Done")) { dismiss() } }
+        if embedded {
+            content.padding(.top, 8)
+        } else {
+            NavigationStack {
+                content
+                    .navigationTitle(JL("سيارتي", "My car"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button(JL("تم", "Done")) { dismiss() } }
+                    }
             }
         }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                Text(JL("البانزين", "Fuel")).tag(0)
+                Text(JL("الإحصائيات", "Stats")).tag(1)
+                Text(JL("الصيانة", "Service")).tag(2)
+                Text(JL("البطارية", "Battery")).tag(3)
+            }
+            .pickerStyle(.segmented)
+            .padding()
+            switch tab {
+            case 1: DrivingStatsView(deviceID: deviceID)
+            case 2: MaintenanceView(deviceID: deviceID)
+            case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
+            default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
+            }
+        }
+        .scrollContentBackground(.hidden)
     }
 }
 

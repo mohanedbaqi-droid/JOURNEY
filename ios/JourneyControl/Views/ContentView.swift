@@ -23,7 +23,6 @@ struct ContentView: View {
     @State private var showingOBDStatus = false
     @State private var showingNFC = false
     @State private var showingHUD = false
-    @State private var showingCare = false
     @State private var showingMap = false
     @State private var showingMQTTSettings = false
     @State private var showingKeylessEntry = false
@@ -78,7 +77,7 @@ struct ContentView: View {
                             OBDStatusView(vehicle: vehicle, deviceID: device.deviceID)
                                 .environmentObject(mqtt)
                         case 1:
-                            controlsPage(device: device, vehicle: vehicle)
+                            CarCareView(deviceID: device.deviceID, vehicle: vehicle, embedded: true)
                         case 2:
                             JourneyMapDashboardView(vehicle: vehicle, vehicleName: device.name, deviceID: device.deviceID)
                                 .environmentObject(mqtt)
@@ -156,12 +155,6 @@ struct ContentView: View {
                     }
                 }
                 .environmentObject(nfcStore)
-            }
-            .sheet(isPresented: $showingCare) {
-                if let device = devices.selectedDevice {
-                    CarCareView(deviceID: device.deviceID, vehicle: mqtt.state(for: device.deviceID))
-                        .preferredColorScheme(preferredScheme)
-                }
             }
             .sheet(isPresented: $showingHUD) {
                 NavigationStack {
@@ -310,20 +303,6 @@ struct ContentView: View {
     }
 
     // كل ما يخص الفتح والقفل وحالة المحرك والريموت في صفحة مستقلة.
-    private func controlsPage(device: DeviceProfile, vehicle: VehicleState) -> some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                AnyView(mainControls(device, state: vehicle))
-                AnyView(statusStrip(vehicle))
-                AnyView(keylessEntryCard)
-                AnyView(telemetryCard(vehicle))
-                AnyView(aiAssistantCard(vehicle))
-            }
-            .padding()
-            .padding(.top, 12)
-        }
-    }
-
     // ترتيب الأزرار مقصود: الرئيسية هي أول صفحة عند الفتح، لكن موقعها وسط
     // الشريط حتى تبقى نقطة التركيز البصرية في واجهة Liquid Glass.
     // Tabs in on-screen order, left to right. The bar itself is laid out LTR
@@ -407,7 +386,7 @@ struct ContentView: View {
 
     private func liquidTabInfo(_ tag: Int) -> (title: String, icon: String) {
         switch tag {
-        case 1: return (JL("السيارة", "Vehicle"), "car.fill")
+        case 1: return (JL("سيارتي", "My car"), "car.fill")
         case 2: return (JL("الخريطة", "Map"), "map.fill")
         case 3: return ("OBD", "stethoscope")
         default: return (JL("معلومات", "About"), "info.circle")
@@ -489,8 +468,6 @@ struct ContentView: View {
                 topAction("NFC", icon: "wave.3.right.circle.fill") { showingNFC = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
                 topAction("HUD", icon: "display") { showingHUD = true }
-                    .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
-                topAction(JL("سيارتي", "My car"), icon: "wrench.and.screwdriver.fill") { showingCare = true }
         }
         .journeyLiquidGlass(in: RoundedRectangle(cornerRadius: 25))
         .overlay(
