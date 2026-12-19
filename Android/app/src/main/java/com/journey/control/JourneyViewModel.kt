@@ -34,7 +34,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  val selectedDeviceID=MutableStateFlow(prefs.getString("mqtt.deviceID","")?:"")
  val mqttStatus=MutableStateFlow("MQTT_DISCONNECTED")
  private var lastCloudPacketAt=0L
- private val mqtt=JourneyMqttManager({device,packet->
+ private val mqtt:JourneyMqttManager=JourneyMqttManager({device,packet->
   viewModelScope.launch {
    if(!demoEnabled.value && device==selectedDeviceID.value && device.isNotBlank()){
     val j=runCatching{JSONObject(packet)}.getOrNull()
@@ -59,7 +59,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    }
   }
  })
- val ble=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
+ val ble:JourneyBleManager=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
   if(!demoEnabled.value){
    _status.value=message
    if(!connected && !cloudFresh()){
