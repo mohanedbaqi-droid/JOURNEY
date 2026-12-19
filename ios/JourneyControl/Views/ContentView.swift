@@ -208,6 +208,7 @@ struct ContentView: View {
                 }
             }
             .onChange(of: scenePhase, initial: false) { _, phase in
+                BackgroundLog.log("phase \(phase == .active ? "active" : phase == .background ? "background" : "inactive")")
                 guard phase == .active, !demoEnabled else { return }
                 // 2.4.127: reconnect to the server at once instead of waiting
                 // for the socket iOS closed in the background to time out.
@@ -2762,6 +2763,11 @@ private struct MQTTSettingsView: View {
                             "Keeps the app connected in the background so notifications arrive when you are away. Needs Always location access and uses a little battery. Swiping the app away stops it until you open it again."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Button {
+                        UIPasteboard.general.string = BackgroundLog.shared.text
+                    } label: {
+                        Label(JL("نسخ سجل الخلفية", "Copy background log"), systemImage: "doc.on.doc")
+                    }
                     Toggle(tr(JL("تشغيل وإطفاء المحرك", "Engine start and stop"), "Engine start/stop"), isOn: $notifyEngine)
                     Toggle(tr(JL("الاقتراب والابتعاد", "Approach and departure"), "Approach/departure"), isOn: $notifyKeyless)
                     Toggle(tr(JL("القفل والفتح", "Lock and unlock"), "Lock/unlock"), isOn: $notifyLocks)

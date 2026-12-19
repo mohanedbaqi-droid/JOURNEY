@@ -84,6 +84,8 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        let keys = launchOptions?.keys.map(\.rawValue).joined(separator: ",") ?? ""
+        BackgroundLog.log("LAUNCH \(keys.isEmpty ? "normal" : keys)")
         // Activate the paired-watch transport on every iPhone launch,
         // including launches initiated in the background by WatchConnectivity.
         Task { @MainActor in JourneyWatchBridge.shared.activate() }
@@ -105,6 +107,22 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
             }
         }
         return true
+    }
+
+    func applicationWillTerminate(_ application: UIApplication) {
+        BackgroundLog.log("TERMINATE")
+    }
+
+    func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
+        BackgroundLog.log("memory warning")
+    }
+
+    func applicationProtectedDataWillBecomeUnavailable(_ application: UIApplication) {
+        BackgroundLog.log("phone locked")
+    }
+
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        BackgroundLog.log("phone unlocked")
     }
 
     func userNotificationCenter(

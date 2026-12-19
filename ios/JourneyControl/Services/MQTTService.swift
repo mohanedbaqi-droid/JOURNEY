@@ -746,6 +746,7 @@ final class MQTTService: ObservableObject {
             return
         }
 
+        BackgroundLog.log("server connect (was \(connection))")
         client?.disconnect()
         subscribedCloudDeviceID = nil
         let mqtt = CocoaMQTT(
@@ -767,7 +768,14 @@ final class MQTTService: ObservableObject {
         connectStartedAt = Date()
         if cloudWatchdog == nil {
             cloudWatchdog = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in
-                Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
+                Task { @MainActor in
+                    let s = MQTTService.shared
+                    s.ensureCloudConnected(staleAfter: 20)
+                    BackgroundLog.shared.noteAlive(connected: s.connection == .connected)
+                    if s.connection == .connected, let c = s.client, let id = s.subscribedCloudDeviceID {
+                        BackgroundLog.shared.upload(using: c, deviceID: id)
+                    }
+                }
             }
         }
 
@@ -781,7 +789,12 @@ final class MQTTService: ObservableObject {
                     // Subscribe only to the selected vehicle. EMQX restricts journey_app
                     // to its assigned device topic; a wildcard subscription is denied.
                     self.subscribeToSelectedVehicle(using: mqtt)
+                    BackgroundLog.log("server connected")
+                    if let id = self.subscribedCloudDeviceID {
+                        BackgroundLog.shared.upload(using: mqtt, deviceID: id, force: true)
+                    }
                 } else {
+                    BackgroundLog.log("server refused \(ack)")
                     self.connection = .disconnected
                     self.lastError = JL("رفض خادم MQTT الاتصال: \(ack)", "MQTT server refused connection: \(ack)")
                 }
@@ -842,6 +855,7 @@ final class MQTTService: ObservableObject {
         mqtt.didDisconnect = { [weak self] _, error in
             DispatchQueue.main.async {
                 guard let self, self.client === mqtt else { return }
+                BackgroundLog.log("server disconnected: \(error?.localizedDescription ?? "no error")")
                 self.connection = .disconnected
                 self.lastCloudStateAt.removeAll()
                 if let error { self.lastError = error.localizedDescription }

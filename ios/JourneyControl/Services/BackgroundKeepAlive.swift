@@ -57,6 +57,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     private func start() {
         guard !running else { return }
+        BackgroundLog.log("keep-alive start auth=\(manager.authorizationStatus.rawValue)")
         running = true
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = false
@@ -66,6 +67,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     func stop() {
         guard running else { return }
+        BackgroundLog.log("keep-alive stop")
         running = false
         manager.stopUpdatingLocation()
         manager.stopMonitoringSignificantLocationChanges()
@@ -93,9 +95,11 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+        BackgroundLog.log("car region enter")
         Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+        BackgroundLog.log("car region exit")
         Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
     }
 
@@ -104,6 +108,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     nonisolated static let refreshID = "com.abuseif.journey.refresh"
     nonisolated static func registerBackgroundRefresh() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { task in
+            BackgroundLog.log("background refresh wake")
             scheduleBackgroundRefresh()
             task.expirationHandler = { task.setTaskCompleted(success: false) }
             Task { @MainActor in
@@ -120,12 +125,27 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        BackgroundLog.log("location auth=\(manager.authorizationStatus.rawValue)")
         Task { @MainActor in self.apply() }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        Task { @MainActor in MQTTService.shared.ensureCloudConnected(staleAfter: 20) }
+        let acc = locations.last?.horizontalAccuracy ?? -1
+        Task { @MainActor in
+            BackgroundLog.shared.noteLocation(accuracy: acc)
+            MQTTService.shared.ensureCloudConnected(staleAfter: 20)
+        }
     }
 
-    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        BackgroundLog.log("location error: \(error.localizedDescription)")
+    }
+
+    nonisolated func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+        BackgroundLog.log("location PAUSED by iOS")
+    }
+
+    nonisolated func locationManagerDidResumeLocationUpdates(_ manager: CLLocationManager) {
+        BackgroundLog.log("location resumed")
+    }
 }
