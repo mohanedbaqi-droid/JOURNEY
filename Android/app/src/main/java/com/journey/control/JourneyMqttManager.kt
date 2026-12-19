@@ -14,7 +14,8 @@ import java.util.UUID
  */
 class JourneyMqttManager(
  private val onPacket:(String,String)->Unit,
- private val onStatus:(Boolean,String)->Unit
+ private val onStatus:(Boolean,String)->Unit,
+ private val onEvent:(String,String)->Unit={_,_->}
 ) {
  @Volatile private var client:MqttAsyncClient?=null
  @Volatile private var running=false
@@ -32,7 +33,7 @@ class JourneyMqttManager(
    m.setCallback(object:MqttCallbackExtended {
     override fun connectComplete(reconnect:Boolean,serverURI:String) {
      if(!running||client!==m)return
-     runCatching{m.subscribe("journey/+/state",1)}
+     runCatching{m.subscribe("journey/+/state",1);m.subscribe("journey/+/telemetry/events",1)}
       .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
      onStatus(true,"MQTT_CONNECTED")
     }
@@ -42,6 +43,9 @@ class JourneyMqttManager(
     override fun messageArrived(topic:String,message:MqttMessage) {
      if(!running || client!==m || message.isRetained)return
      val parts=topic.split("/")
+     if(parts.size==4&&parts[0]=="journey"&&parts[2]=="telemetry"&&parts[3]=="events"&&message.payload.size<=8192){
+      onEvent(parts[1],String(message.payload,Charsets.UTF_8));return
+     }
      if(parts.size!=3||parts[0]!="journey"||parts[1].isBlank()||parts[2]!="state")return
      if(message.payload.size>32768)return
      onPacket(parts[1],String(message.payload,Charsets.UTF_8))

@@ -50,6 +50,14 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    if(connected)_status.value="MQTT_CONNECTED"
    else if(!demoEnabled.value && _status.value=="MQTT_CONNECTED")_status.value="DISCONNECTED"
   }
+ },{device,payload->
+  viewModelScope.launch{
+   // Over Bluetooth the same events arrive inside the state packet.
+   if(!demoEnabled.value && device==selectedDeviceID.value && !ble.isLinked()){
+    val j=runCatching{JSONObject(payload)}.getOrNull()
+    if(j!=null)VehicleEvents.handle(getApplication(),"",j.optString("event"),j.optString("text"),true)
+   }
+  }
  })
  val ble=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
   if(!demoEnabled.value){
@@ -99,8 +107,18 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   }
  }
 
+ private var lastHousekeepingAt=0L
  private fun publish(next:VehicleState){
   _state.value=next
+  if(!demoEnabled.value){
+   val app=getApplication<Application>()
+   runCatching{
+    CarCare.ingest(app,selectedDeviceID.value,next)
+    LeaveReminder.ingest(app,next)
+    val now=SystemClock.elapsedRealtime()
+    if(now-lastHousekeepingAt>600_000){lastHousekeepingAt=now;CarCare.autoBackup(app);CarCare.monthlyIfDue(app)}
+   }
+  }
   JourneyHomeWidget.storeRealState(getApplication(),next)
   JourneyHomeWidget.refreshAll(getApplication())
   if(lockStatusEnabled.value)JourneyStatusNotification.update(getApplication(),next,demoEnabled.value)
@@ -263,11 +281,16 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     EspHealthNotifications.show(getApplication(),next,english.value)
    _realState.value=next
    publish(next)
+   if(next.eventType.isNotBlank()){
+    val shown=VehicleEvents.handle(getApplication(),next.eventId,next.eventType,next.eventText,source=="MQTT")
+    if(shown&&next.eventId.isNotBlank()&&source!="MQTT")ble.send(JourneyProtocol.command(phoneId,"event_ack",JSONObject().put("ownerTarget",next.eventId)))
+   }
    _status.value=if(source=="MQTT")"MQTT_CONNECTED"else "CONNECTED"
   }.onFailure{_status.value="INVALID_PACKET"}
  }
 
  override fun onCleared(){
+  CarCare.save()
   ble.stop()
   mqtt.stop()
   super.onCleared()

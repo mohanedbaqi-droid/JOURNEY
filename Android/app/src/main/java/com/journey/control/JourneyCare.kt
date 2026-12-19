@@ -1,0 +1,560 @@
+package com.journey.control
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * 2.4.137 (Android): same "My car" data as the iPhone: automatic fuel log,
+ * car-battery history, maintenance reminders and daily driving totals.
+ * Everything comes from readings the ESP already sends.
+ */
+data class FuelEntry(val t: Long, val before: Double, val after: Double, val liters: Double, val price: Double, val km: Double) {
+    val cost get() = liters * price
+}
+data class BatterySample(val t: Long, val v: Double, val running: Boolean)
+data class LevelPoint(val t: Long, val v: Double, val km: Double)
+data class MaintItem(val id: String, val everyKm: Double, val everyMonths: Int, val lastKm: Double, val lastDate: Long)
+data class DayStat(val km: Double = 0.0, val sec: Long = 0, val maxKph: Int = 0, val trips: Int = 0)
+
+object CarCare {
+    private const val DAY = 86_400_000L
+    private var appCtx: Context? = null
+    private var deviceId = ""
+
+    // ---------- book (one file per ESP) ----------
+    private var fuel = mutableListOf<FuelEntry>()
+    private var battery = mutableListOf<BatterySample>()
+    private var levels = mutableListOf<LevelPoint>()
+    private var maint = mutableListOf<MaintItem>()
+    private var days = sortedMapOf<String, DayStat>()
+    private var totalKm = 0.0           // GPS distance counted by the phone
+    private var odoKm = 0.0             // user's odometer reading
+    private var odoAtTotal = 0.0        // totalKm when the reading was entered
+    private var anchorLevel: Double? = null
+    private var anchorAt = 0L
+    var revision = 0; private set
+
+    private fun prefs(c: Context) = c.getSharedPreferences("journey.care", Context.MODE_PRIVATE)
+    fun folder(c: Context) = File(c.filesDir, "care").apply { mkdirs() }
+    private fun file(c: Context, id: String) = File(folder(c), id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { "default" } + ".json")
+
+    fun use(c: Context, id: String) {
+        appCtx = c.applicationContext
+        val key = id.ifBlank { "default" }
+        if (key == deviceId && revision > 0) return
+        if (deviceId.isNotEmpty()) save()
+        deviceId = key
+        load()
+    }
+
+    private fun load() {
+        val c = appCtx ?: return
+        fuel.clear(); battery.clear(); levels.clear(); maint.clear(); days.clear()
+        totalKm = 0.0; odoKm = 0.0; odoAtTotal = 0.0; anchorLevel = null; anchorAt = 0
+        runCatching {
+            val j = JSONObject(file(c, deviceId).readText())
+            j.optJSONArray("fuel")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).run { fuel += FuelEntry(getLong("t"), optDouble("b"), optDouble("a"), optDouble("l"), optDouble("p", 450.0), optDouble("k")) } }
+            j.optJSONArray("battery")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).run { battery += BatterySample(getLong("t"), getDouble("v"), optBoolean("r")) } }
+            j.optJSONArray("levels")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).run { levels += LevelPoint(getLong("t"), getDouble("v"), optDouble("k")) } }
+            j.optJSONArray("maint")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).run { maint += MaintItem(getString("id"), optDouble("km"), optInt("mo"), optDouble("lk"), optLong("ld")) } }
+            j.optJSONObject("days")?.let { o -> o.keys().forEach { k -> o.getJSONObject(k).run { days[k] = DayStat(optDouble("km"), optLong("s"), optInt("mx"), optInt("tr")) } } }
+            totalKm = j.optDouble("totalKm", 0.0); odoKm = j.optDouble("odoKm", 0.0); odoAtTotal = j.optDouble("odoAt", 0.0)
+            if (j.has("anchor")) anchorLevel = j.optDouble("anchor"); anchorAt = j.optLong("anchorAt")
+        }
+        if (maint.isEmpty()) maint += defaultMaintenance()
+        revision++
+    }
+
+    private fun toJson(): JSONObject = JSONObject().apply {
+        put("fuel", JSONArray().apply { fuel.forEach { put(JSONObject().put("t", it.t).put("b", it.before).put("a", it.after).put("l", it.liters).put("p", it.price).put("k", it.km)) } })
+        put("battery", JSONArray().apply { battery.forEach { put(JSONObject().put("t", it.t).put("v", it.v).put("r", it.running)) } })
+        put("levels", JSONArray().apply { levels.forEach { put(JSONObject().put("t", it.t).put("v", it.v).put("k", it.km)) } })
+        put("maint", JSONArray().apply { maint.forEach { put(JSONObject().put("id", it.id).put("km", it.everyKm).put("mo", it.everyMonths).put("lk", it.lastKm).put("ld", it.lastDate)) } })
+        put("days", JSONObject().apply { days.forEach { (k, d) -> put(k, JSONObject().put("km", d.km).put("s", d.sec).put("mx", d.maxKph).put("tr", d.trips)) } })
+        put("totalKm", totalKm); put("odoKm", odoKm); put("odoAt", odoAtTotal)
+        anchorLevel?.let { put("anchor", it) }; put("anchorAt", anchorAt)
+    }
+
+    private var lastSaveAt = 0L
+    private var dirty = false
+    fun save() {
+        val c = appCtx ?: return
+        if (deviceId.isEmpty()) return
+        runCatching { file(c, deviceId).writeText(toJson().toString()) }
+        dirty = false; lastSaveAt = System.currentTimeMillis()
+    }
+    private fun changed() {
+        revision++; dirty = true
+        if (System.currentTimeMillis() - lastSaveAt > 30_000) save()
+    }
+
+    // ---------- settings ----------
+    var price: Double
+        get() = appCtx?.let { prefs(it).getFloat("price", 450f).toDouble() } ?: 450.0
+        set(v) { appCtx?.let { prefs(it).edit().putFloat("price", v.toFloat()).apply() }; revision++ }
+    var tankLiters: Double
+        get() = appCtx?.let { prefs(it).getFloat("tank", 78f).toDouble() } ?: 78.0
+        set(v) { appCtx?.let { prefs(it).edit().putFloat("tank", v.toFloat()).apply() }; revision++ }
+    /** The user's own L/100 km. 0 = automatic. */
+    var manualConsumption: Double
+        get() = appCtx?.let { prefs(it).getFloat("manual", 0f).toDouble() } ?: 0.0
+        set(v) { appCtx?.let { prefs(it).edit().putFloat("manual", v.toFloat()).apply() }; revision++ }
+
+    // ---------- live input ----------
+    private var recent = mutableListOf<Pair<Long, Double>>()
+    private var lastBatteryAt = 0L
+    private var lastFuelAt = 0L
+    private var lastDueAt = 0L
+    private var lastGps: Triple<Long, Double, Double>? = null
+    private var lastDriveAt = 0L
+    private var wasRunning = false
+    var runningSince = 0L; private set
+
+    fun dayKey(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(t))
+    private fun bumpDay(t: Long, change: (DayStat) -> DayStat) { val k = dayKey(t); days[k] = change(days[k] ?: DayStat()) }
+
+    fun ingest(c: Context, id: String, s: VehicleState) {
+        use(c, id)
+        if (!s.online) { lastGps = null; return }
+        val now = System.currentTimeMillis()
+        // GPS distance (odometer, stats, consumption)
+        if (s.gpsValid && (s.latitude != 0.0 || s.longitude != 0.0)) {
+            val prev = lastGps
+            if (prev == null || now - prev.first > 180_000) lastGps = Triple(now, s.latitude, s.longitude)
+            else {
+                val m = JourneyHistory.meters(prev.second, prev.third, s.latitude, s.longitude)
+                if (m >= 15 && m < 3000) {
+                    totalKm += m / 1000; bumpDay(now) { it.copy(km = it.km + m / 1000) }
+                    lastGps = Triple(now, s.latitude, s.longitude); changed()
+                } else if (m >= 3000) lastGps = Triple(now, s.latitude, s.longitude)
+            }
+        }
+        // driving time, top speed, trips (engine starts)
+        val running = s.rpmValid && s.engineRunning
+        if (running && !wasRunning) { bumpDay(now) { it.copy(trips = it.trips + 1) }; runningSince = now; changed() }
+        if (!running) runningSince = 0
+        wasRunning = running
+        if (running && s.speedValid && s.speed > 0) {
+            val dt = if (lastDriveAt == 0L) 0 else ((now - lastDriveAt) / 1000).coerceIn(0, 10)
+            bumpDay(now) { it.copy(sec = it.sec + dt, maxKph = maxOf(it.maxKph, s.speed)) }
+            lastDriveAt = now
+            if (dt > 0) revision++
+        } else lastDriveAt = 0
+        // battery every 5 minutes, kept 30 days
+        if (s.obdConnected && s.battery in 6.0..18.0 && now - lastBatteryAt >= 300_000) {
+            lastBatteryAt = now
+            battery += BatterySample(now, Math.round(s.battery * 100) / 100.0, running)
+            battery.removeAll { it.t < now - 30 * DAY }
+            changed()
+        }
+        if (now - lastDueAt >= 6 * 3600_000L) { lastDueAt = now; checkMaintenanceDue(c) }
+        if (s.fuelValid && s.fuel > 0 && now - lastFuelAt >= 2000) {
+            lastFuelAt = now
+            ingestFuel(c, s.fuel.toDouble(), now, !s.speedValid || s.speed == 0)
+        }
+        if (dirty && now - lastSaveAt > 30_000) save()
+    }
+
+    /** Median of 7 readings; a rise of 7 % or more while parked (or after a gap) is a refuel. */
+    private fun ingestFuel(c: Context, level: Double, now: Long, parked: Boolean) {
+        if (recent.lastOrNull()?.let { now - it.first > 300_000 } != false) recent.clear()
+        recent += now to level
+        if (recent.size > 7) recent.removeAt(0)
+        if (recent.size < 7) return
+        val median = recent.map { it.second }.sorted()[3]
+        val lp = levels.lastOrNull()
+        if (lp == null || now - lp.t >= 600_000 || abs(lp.v - median) >= 2) {
+            levels += LevelPoint(now, median, totalKm)
+            levels.removeAll { it.t < now - 90 * DAY }
+            changed()
+        }
+        val anchor = anchorLevel
+        if (anchor == null) { anchorLevel = median; anchorAt = now; changed(); return }
+        val rise = median - anchor
+        if (rise >= 7 && (parked || now - anchorAt > 300_000)) {
+            val last = fuel.lastOrNull()
+            val entry = if (last != null && now - last.t < 1_200_000) {
+                fuel.removeAt(fuel.size - 1)
+                last.copy(after = median, liters = (median - last.before) / 100 * tankLiters)
+            } else FuelEntry(now, anchor, median, rise / 100 * tankLiters, price, totalKm)
+            fuel += entry
+            anchorLevel = median; anchorAt = now; changed(); save()
+            CareNotify.show(c, 7710, CareText.t(c, "تعبئة بانزين", "Refuel"),
+                CareText.t(c, "انضاف تقريباً ${entry.liters.toInt()} لتر بـ ${money(c, entry.cost)}. تكدر تعدلها من سجل البانزين.",
+                    "About ${entry.liters.toInt()} L added for ${money(c, entry.cost)}. You can edit it in the fuel log."))
+        } else if (median < anchor || (now - anchorAt > 600_000 && abs(rise) < 7)) {
+            anchorLevel = median; anchorAt = now
+        }
+    }
+
+    // ---------- fuel ----------
+    fun fuelLog(): List<FuelEntry> = fuel.sortedByDescending { it.t }
+    fun deleteFuel(e: FuelEntry) { fuel.removeAll { it.t == e.t }; changed(); save() }
+    fun editFuel(e: FuelEntry, liters: Double, price: Double) {
+        val i = fuel.indexOfFirst { it.t == e.t }; if (i < 0) return
+        fuel[i] = fuel[i].copy(liters = liters, price = price); changed(); save()
+    }
+    fun addFuel(liters: Double, price: Double) { fuel += FuelEntry(System.currentTimeMillis(), 0.0, 0.0, liters, price, totalKm); changed(); save() }
+
+    /** L/100 km between refuels, from the km the phone counted between them. */
+    fun consumptionFromRefuels(): Double? {
+        val l = fuel.sortedBy { it.t }
+        if (l.size < 2) return null
+        var liters = 0.0; var km = 0.0
+        for (i in 1 until l.size) { val d = l[i].km - l[i - 1].km; if (d > 20) { liters += l[i].liters; km += d } }
+        return if (km > 50) liters / km * 100 else null
+    }
+    /** L/100 km from the tank going down (stretches between refuels, 10 % or more, last 60 days, 80 km+). */
+    fun consumptionFromTank(): Double? {
+        val since = System.currentTimeMillis() - 60 * DAY
+        val pts = levels.filter { it.t >= since }.sortedBy { it.t }
+        if (pts.size < 2) return null
+        var liters = 0.0; var km = 0.0
+        var start = pts[0]; var prev = pts[0]
+        fun close(end: LevelPoint) {
+            val drop = start.v - end.v; val d = end.km - start.km
+            if (drop >= 10 && d > 20) { liters += drop / 100 * tankLiters; km += d }
+        }
+        for (p in pts.drop(1)) { if (p.v - prev.v >= 5) { close(prev); start = p }; prev = p }
+        close(prev)
+        if (km < 80) return null
+        val c = liters / km * 100
+        return if (c in 3.0..40.0) c else null
+    }
+    fun measuredConsumption() = consumptionFromRefuels() ?: consumptionFromTank()
+    fun consumption(): Double = manualConsumption.takeIf { it > 0 } ?: measuredConsumption() ?: 11.5
+
+    // ---------- battery ----------
+    fun batteryLog(): List<BatterySample> = battery.toList()
+
+    // ---------- stats ----------
+    fun day(t: Long) = days[dayKey(t)] ?: DayStat()
+    fun range(fromMs: Long, toMs: Long): DayStat {
+        var r = DayStat(); var t = fromMs
+        val seen = HashSet<String>()
+        while (t <= toMs) { val k = dayKey(t); if (seen.add(k)) days[k]?.let { d -> r = DayStat(r.km + d.km, r.sec + d.sec, maxOf(r.maxKph, d.maxKph), r.trips + d.trips) }; t += DAY / 2 }
+        return r
+    }
+    fun fuelSpent(fromMs: Long, toMs: Long) = fuel.filter { it.t in fromMs..toMs }.sumOf { it.cost }
+
+    // ---------- maintenance ----------
+    fun defaultMaintenance(): List<MaintItem> {
+        val now = System.currentTimeMillis()
+        return listOf(MaintItem("oil", 5000.0, 6, 0.0, now), MaintItem("oil_filter", 5000.0, 6, 0.0, now), MaintItem("air_filter", 15000.0, 12, 0.0, now),
+            MaintItem("ac_filter", 15000.0, 12, 0.0, now), MaintItem("spark_plugs", 50000.0, 0, 0.0, now), MaintItem("brakes", 20000.0, 0, 0.0, now),
+            MaintItem("transmission", 60000.0, 0, 0.0, now), MaintItem("coolant", 0.0, 24, 0.0, now), MaintItem("battery", 0.0, 36, 0.0, now))
+    }
+    fun maintTitle(en: Boolean, id: String) = when (id) {
+        "oil" -> if (en) "Engine oil" else "دهن المحرك"
+        "oil_filter" -> if (en) "Oil filter" else "فلتر الدهن"
+        "air_filter" -> if (en) "Air filter" else "فلتر الهواء"
+        "ac_filter" -> if (en) "Cabin (A/C) filter" else "فلتر المبردة"
+        "spark_plugs" -> if (en) "Spark plugs" else "البواجي"
+        "brakes" -> if (en) "Brakes and pads" else "فحص الفرامل والصفايح"
+        "transmission" -> if (en) "Transmission fluid" else "زيت الگير"
+        "coolant" -> if (en) "Coolant" else "ماي الراديتر (كولنت)"
+        "battery" -> if (en) "Car battery" else "بطارية السيارة"
+        else -> id
+    }
+    fun odometer(): Double? = if (odoKm > 0) odoKm + (totalKm - odoAtTotal) else null
+    fun setOdometer(km: Double) {
+        for (i in maint.indices) if (maint[i].lastKm == 0.0) maint[i] = maint[i].copy(lastKm = km)
+        odoKm = km; odoAtTotal = totalKm; changed(); save()
+    }
+    fun maintenance(): List<MaintItem> = maint.toList()
+    fun markServiced(itemId: String) {
+        val i = maint.indexOfFirst { it.id == itemId }; if (i < 0) return
+        maint[i] = maint[i].copy(lastKm = odometer() ?: 0.0, lastDate = System.currentTimeMillis()); changed(); save()
+    }
+    fun setInterval(itemId: String, km: Double, months: Int) {
+        val i = maint.indexOfFirst { it.id == itemId }; if (i < 0) return
+        maint[i] = maint[i].copy(everyKm = km, everyMonths = months); changed(); save()
+    }
+    data class Usage(val fraction: Double, val kmLeft: Double?, val daysLeft: Int?)
+    fun usage(m: MaintItem): Usage {
+        var f = 0.0; var kmLeft: Double? = null; var daysLeft: Int? = null
+        val odo = odometer()
+        if (m.everyKm > 0 && odo != null && m.lastKm > 0) { val used = odo - m.lastKm; kmLeft = m.everyKm - used; f = maxOf(f, used / m.everyKm) }
+        if (m.everyMonths > 0) {
+            val due = Calendar.getInstance().apply { timeInMillis = m.lastDate; add(Calendar.MONTH, m.everyMonths) }.timeInMillis
+            val now = System.currentTimeMillis()
+            daysLeft = ((due - now) / DAY).toInt(); f = maxOf(f, (now - m.lastDate).toDouble() / (due - m.lastDate))
+        }
+        return Usage(f, kmLeft, daysLeft)
+    }
+    private fun checkMaintenanceDue(c: Context) {
+        val p = prefs(c)
+        for (m in maint) {
+            val key = "due.$deviceId.${m.id}.${m.lastDate}"
+            if (usage(m).fraction >= 1 && !p.getBoolean(key, false)) {
+                p.edit().putBoolean(key, true).apply()
+                val en = CareText.en(c)
+                CareNotify.show(c, 7720 + m.id.hashCode() % 50, if (en) "Maintenance due" else "موعد صيانة",
+                    (if (en) "Time for: " else "جاء موعد: ") + maintTitle(en, m.id))
+            }
+        }
+    }
+
+    // ---------- backup ----------
+    fun exportAll(c: Context): String {
+        save()
+        val out = JSONObject().put("app", "JOURNEY-android").put("version", 1).put("created", System.currentTimeMillis())
+        val books = JSONObject()
+        folder(c).listFiles()?.filter { it.extension == "json" }?.forEach { f -> runCatching { books.put(f.nameWithoutExtension, JSONObject(f.readText())) } }
+        out.put("care", books)
+        out.put("history", c.getSharedPreferences("journey.history", Context.MODE_PRIVATE).getString("points", ""))
+        out.put("price", price).put("tank", tankLiters).put("manual", manualConsumption)
+        return out.toString()
+    }
+    fun importAll(c: Context, text: String): Boolean = runCatching {
+        val j = JSONObject(text)
+        if (!j.has("care")) return false
+        autoBackup(c, force = true)
+        val books = j.getJSONObject("care")
+        books.keys().forEach { k -> File(folder(c), "$k.json").writeText(books.getJSONObject(k).toString()) }
+        j.optString("history").takeIf { it.isNotEmpty() }?.let { c.getSharedPreferences("journey.history", Context.MODE_PRIVATE).edit().putString("points", it).apply() }
+        prefs(c).edit().putFloat("price", j.optDouble("price", 450.0).toFloat()).putFloat("tank", j.optDouble("tank", 78.0).toFloat())
+            .putFloat("manual", j.optDouble("manual", 0.0).toFloat()).apply()
+        val id = deviceId; deviceId = ""; revision = 0; use(c, id)
+        true
+    }.getOrDefault(false)
+    fun backupDir(c: Context) = File(c.getExternalFilesDir(null) ?: c.filesDir, "Backups").apply { mkdirs() }
+    fun lastBackupAt(c: Context) = prefs(c).getLong("lastBackup", 0L)
+    /** Daily copy, last 7 kept. */
+    fun autoBackup(c: Context, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastBackupAt(c) < DAY) return
+        runCatching {
+            File(backupDir(c), "JOURNEY-backup-${dayKey(now)}${if (force) "-before-restore" else ""}.json").writeText(exportAll(c))
+            backupDir(c).listFiles()?.sortedByDescending { it.lastModified() }?.drop(7)?.forEach { it.delete() }
+            prefs(c).edit().putLong("lastBackup", now).apply()
+        }
+    }
+
+    // ---------- monthly report ----------
+    data class Month(val label: String, val km: Double, val trips: Int, val hours: Double, val liters: Double, val cost: Double, val estimated: Boolean, val minBattery: Double?, val overdue: List<String>)
+    fun lastMonth(en: Boolean): Month {
+        val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        val end = cal.timeInMillis - 1
+        cal.add(Calendar.MONTH, -1)
+        val start = cal.timeInMillis
+        val r = range(start, end)
+        val refuels = fuel.filter { it.t in start..end }
+        val estimated = refuels.isEmpty()
+        val liters = if (estimated) r.km * consumption() / 100 else refuels.sumOf { it.liters }
+        val cost = if (estimated) liters * price else refuels.sumOf { it.cost }
+        val label = SimpleDateFormat("MMMM yyyy", if (en) Locale.ENGLISH else Locale("ar")).format(Date(start))
+        return Month(label, r.km, r.trips, r.sec / 3600.0, liters, cost, estimated,
+            battery.filter { it.t in start..end && !it.running }.minOfOrNull { it.v },
+            maint.filter { usage(it).fraction >= 1 }.map { maintTitle(en, it.id) })
+    }
+    fun monthlyIfDue(c: Context) {
+        if (!CareText.flag(c, "monthlyReport", true)) return
+        val key = "report." + SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+        val p = prefs(c)
+        if (p.getBoolean(key, false)) return
+        p.edit().putBoolean(key, true).apply()
+        val en = CareText.en(c)
+        val m = lastMonth(en)
+        if (m.km < 1 && m.liters < 1) return
+        val text = if (en) "%.0f km, %d trips, fuel %.0f L (%s)%s".format(Locale.US, m.km, m.trips, m.liters, money(c, m.cost), if (m.overdue.isEmpty()) "" else ". Due: " + m.overdue.joinToString())
+        else "%.0f كم، %d مشوار، بانزين %.0f لتر (%s)%s".format(Locale.US, m.km, m.trips, m.liters, money(c, m.cost), if (m.overdue.isEmpty()) "" else ". صيانة متأخرة: " + m.overdue.joinToString("، "))
+        CareNotify.show(c, 7730, (if (en) "Monthly report: " else "تقرير شهر ") + m.label, text)
+    }
+
+    fun money(c: Context?, iqd: Double): String {
+        val v = Math.round(iqd / 250) * 250
+        val s = String.format(Locale.US, "%,d", v)
+        return if (c != null && CareText.en(c)) "$s IQD" else "$s دينار"
+    }
+}
+
+object CareText {
+    fun en(c: Context) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getBoolean("english", false)
+    fun t(c: Context, ar: String, en: String) = if (en(c)) en else ar
+    fun flag(c: Context, key: String, def: Boolean) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getBoolean("settings.$key", def)
+    fun setFlag(c: Context, key: String, v: Boolean) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).edit().putBoolean("settings.$key", v).apply()
+}
+
+object CareNotify {
+    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = if (urgent) "journey_alerts" else "journey_car"
+        if (Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(NotificationChannel(ch, if (urgent) "Security alerts" else "Car", if (urgent) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT))
+        val open = c.packageManager.getLaunchIntentForPackage(c.packageName)?.let {
+            android.app.PendingIntent.getActivity(c, 0, it, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, ch) else Notification.Builder(c)
+        b.setSmallIcon(if (urgent) android.R.drawable.stat_sys_warning else android.R.drawable.ic_dialog_info)
+            .setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
+        if (open != null) b.setContentIntent(open)
+        m.notify(id, b.build())
+    }
+}
+
+/** Vehicle events from the ESP (theft alerts, keyless, engine, warnings). */
+object VehicleEvents {
+    private val seen = LinkedHashSet<String>()
+    private val lastByType = HashMap<String, Long>()
+    fun label(en: Boolean, type: String): String? = when (type) {
+        "engine_started_obd" -> if (en) "Engine started" else "تم تشغيل السيارة"
+        "engine_stopped_obd" -> if (en) "Engine stopped" else "تم إطفاء السيارة"
+        "coolant_high" -> if (en) "Warning: high engine temperature" else "تحذير: حرارة المحرك مرتفعة"
+        "battery_low" -> if (en) "Warning: low car battery voltage" else "تحذير: فولت بطارية السيارة منخفض"
+        "theft_door_open" -> if (en) "Alert: a door opened while the car is locked" else "تنبيه: انفتح باب والسيارة مقفولة"
+        "theft_engine_start" -> if (en) "Alert: the engine started without your phone nearby" else "تنبيه: السيارة اشتغلت وتلفونك مو قريب"
+        "theft_moved" -> if (en) "Alert: the car moved while switched off" else "تنبيه: السيارة تحركت وهي طافية"
+        "keyless_unlock" -> if (en) "Approaching vehicle — unlocked" else "اقتربت من السيارة — تم فتح السيارة"
+        "keyless_lock", "keyless_lock_departure" -> if (en) "Leaving vehicle — locked" else "ابتعدت عن السيارة — تم قفل السيارة"
+        "esp_temperature_high" -> if (en) "Warning: high ESP chip temperature" else "تنبيه: حرارة شريحة ESP مرتفعة"
+        else -> null
+    }
+    /** Returns true when shown (or deliberately skipped), so the ESP may drop it. */
+    fun handle(c: Context, id: String, type: String, text: String, cloud: Boolean): Boolean {
+        if (type.isBlank()) return false
+        val key = id.ifBlank { "$type.${System.currentTimeMillis() / 30000}" }
+        if (!seen.add(key)) return true
+        if (seen.size > 200) seen.remove(seen.first())
+        val now = System.currentTimeMillis()
+        if (cloud && now - (lastByType[type] ?: 0) < 30_000) return true
+        lastByType[type] = now
+        val theft = type.startsWith("theft_")
+        if (theft && !CareText.flag(c, "notifyTheft", true)) return true
+        val en = CareText.en(c)
+        val body = label(en, type) ?: text.ifBlank { return true }
+        CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 JOURNEY" else "JOURNEY", body, urgent = theft)
+        return true
+    }
+}
+
+/** 2.4.133 parity: reminders after switching the car off. */
+object LeaveReminder {
+    private var stoppedAt = 0L
+    private var wasRunning = false
+    private val sent = HashSet<String>()
+    private var openSince = 0L; private var lightSince = 0L; private var unlockedSince = 0L
+    fun ingest(c: Context, s: VehicleState) {
+        if (!s.online || !s.rpmValid) return
+        val now = System.currentTimeMillis()
+        if (s.engineRunning) { wasRunning = true; stoppedAt = 0; sent.clear(); openSince = 0; lightSince = 0; unlockedSince = 0; return }
+        if (wasRunning) { wasRunning = false; stoppedAt = now }
+        if (stoppedAt == 0L || !CareText.flag(c, "notifyLeave", true)) return
+        val en = CareText.en(c)
+        fun once(key: String, since: Long, wait: Long, ar: String, enText: String) {
+            if (since > 0 && now - since >= wait && sent.add(key)) CareNotify.show(c, 7740 + key.length, "JOURNEY", if (en) enText else ar)
+        }
+        lightSince = if (s.lightsValid && s.headlightsOn) (if (lightSince == 0L) now else lightSince) else 0
+        openSince = if (s.doorsValid && s.doorsOpen) (if (openSince == 0L) now else openSince) else 0
+        unlockedSince = if (s.canLockValid && !s.canLocked) (if (unlockedSince == 0L) now else unlockedSince) else 0
+        once("light", lightSince, 60_000, "الضوء بقى شغال والسيارة طافية.", "The lights are still on with the car off.")
+        once("door", openSince, 120_000, "باب السيارة بقى مفتوح.", "A car door is still open.")
+        once("lock", unlockedSince, 600_000, "السيارة بقت مو مقفولة.", "The car has been left unlocked.")
+    }
+}
+
+/** Meaning of OBD fault codes (same list as the iPhone). */
+object TroubleCodes {
+    data class Entry(val code: String, val title: String, val advice: String, val severity: Int) // 0 info, 1 check, 2 urgent
+    private class K(val ar: String, val en: String, val aAr: String, val aEn: String, val sev: Int)
+    fun describe(en: Boolean, raw: String): Entry {
+        val code = raw.trim().uppercase()
+        known[code]?.let { return Entry(code, if (en) it.en else it.ar, if (en) it.aEn else it.aAr, it.sev) }
+        if (code.startsWith("P030")) return Entry(code,
+            if (en) "Misfire in cylinder ${code.last()}" else "تقطيع (Misfire) بسلندر ${code.last()}",
+            if (en) "Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes." else "افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)
+        return Entry(code, system(en, code), if (en) "General code. Have it checked to find the exact cause." else "كود عام. اعرضه على الفحص حتى يحدد السبب بالضبط.", 1)
+    }
+    private fun system(en: Boolean, code: String): String {
+        if (code.length != 5) return if (en) "Unknown code" else "كود غير معروف"
+        val maker = code[1] != '0' && code[1] != '2'
+        val mt = if (!maker) "" else if (en) " (manufacturer)" else " (خاص بالشركة)"
+        when (code[0]) {
+            'B' -> return (if (en) "Body fault (doors, seats, airbags…)" else "عطل بالبدي (أبواب، كراسي، أكياس هواء…)") + mt
+            'C' -> return (if (en) "Chassis fault (ABS, steering, suspension…)" else "عطل بالشاصي (ABS، ستيرن، تعليق…)") + mt
+            'U' -> return (if (en) "Communication fault between vehicle modules" else "عطل اتصال بين كمبيوترات السيارة") + mt
+        }
+        val sys = when (code[2]) {
+            '0', '1' -> if (en) "Fuel and air metering" else "قياس الهواء والوقود"
+            '2' -> if (en) "Fuel injector circuit" else "دائرة البخاخات والوقود"
+            '3' -> if (en) "Ignition / misfire" else "الاحتراق والبواجي (Misfire)"
+            '4' -> if (en) "Emission controls" else "نظام العوادم والانبعاثات"
+            '5' -> if (en) "Speed and idle control" else "السرعة والسلانسي (Idle)"
+            '6' -> if (en) "Engine computer and circuits" else "كمبيوتر المحرك ودوائره"
+            '7', '8', '9' -> if (en) "Transmission" else "الگير (ناقل الحركة)"
+            else -> if (en) "Engine" else "المحرك"
+        }
+        return (if (en) "Fault in: " else "عطل بنظام: ") + sys + mt
+    }
+    private val known: Map<String, K> = mapOf(
+        "P0016" to K("توقيت الكرنك والكام غير متطابق", "Crank/cam position correlation", "غالباً سلسلة التايمن أو حساس الكام. افحصها قريباً.", "Often the timing chain or cam sensor. Check soon.", 2),
+        "P0101" to K("حساس الهواء MAF قراءته غير منطقية", "MAF sensor range/performance", "نظف أو بدّل حساس MAF وافحص فلتر الهواء.", "Clean or replace the MAF sensor and check the air filter.", 1),
+        "P0106" to K("حساس الضغط MAP قراءته غير منطقية", "MAP sensor range/performance", "افحص حساس MAP وخراطيم الفاكيوم.", "Check the MAP sensor and vacuum hoses.", 1),
+        "P0107" to K("حساس MAP فولتيته واطية", "MAP sensor low input", "افحص فيشة وأسلاك حساس MAP.", "Check the MAP sensor plug and wiring.", 1),
+        "P0108" to K("حساس MAP فولتيته عالية", "MAP sensor high input", "افحص فيشة وأسلاك حساس MAP.", "Check the MAP sensor plug and wiring.", 1),
+        "P0112" to K("حساس حرارة الهواء الداخل قراءته واطية", "Intake air temp sensor low", "افحص الحساس وأسلاكه.", "Check the sensor and its wiring.", 0),
+        "P0113" to K("حساس حرارة الهواء الداخل قراءته عالية", "Intake air temp sensor high", "غالباً فيشة مفصولة أو الحساس عاطل.", "Usually an unplugged connector or a bad sensor.", 0),
+        "P0117" to K("حساس حرارة الماي قراءته واطية", "Coolant temp sensor low", "افحص حساس حرارة الماي وأسلاكه.", "Check the coolant temp sensor and wiring.", 1),
+        "P0118" to K("حساس حرارة الماي قراءته عالية", "Coolant temp sensor high", "افحص حساس حرارة الماي وأسلاكه.", "Check the coolant temp sensor and wiring.", 1),
+        "P0122" to K("حساس دعسة البانزين (TPS) واطي", "Throttle position sensor low", "افحص بوابة الهواء وحساسها.", "Check the throttle body and its sensor.", 1),
+        "P0123" to K("حساس دعسة البانزين (TPS) عالي", "Throttle position sensor high", "افحص بوابة الهواء وحساسها.", "Check the throttle body and its sensor.", 1),
+        "P0128" to K("المحرك ما يوصل حرارته الطبيعية", "Coolant below thermostat temperature", "غالباً الثرموستات مفتوح وعاطل. بدّله.", "Usually a stuck-open thermostat. Replace it.", 1),
+        "P0133" to K("حساس الأوكسجين بطيء", "O2 sensor slow response", "بدّل حساس الأوكسجين الأمامي.", "Replace the upstream O2 sensor.", 1),
+        "P0135" to K("سخان حساس الأوكسجين الأمامي عاطل", "O2 sensor heater circuit (bank 1 sensor 1)", "بدّل حساس الأوكسجين الأمامي أو افحص فيوزه.", "Replace the upstream O2 sensor or check its fuse.", 1),
+        "P0141" to K("سخان حساس الأوكسجين الخلفي عاطل", "O2 sensor heater circuit (bank 1 sensor 2)", "بدّل حساس الأوكسجين الخلفي.", "Replace the downstream O2 sensor.", 1),
+        "P0171" to K("الخلطة فقيرة (هواء زايد)", "System too lean (bank 1)", "افحص تهريب الفاكيوم، فلتر البانزين، والبخاخات.", "Check for vacuum leaks, the fuel filter and injectors.", 1),
+        "P0172" to K("الخلطة غنية (بانزين زايد)", "System too rich (bank 1)", "افحص البخاخات وحساس الهواء وضغط البانزين.", "Check injectors, the air sensor and fuel pressure.", 1),
+        "P0174" to K("الخلطة فقيرة (الجهة الثانية)", "System too lean (bank 2)", "افحص تهريب الفاكيوم وضغط البانزين.", "Check for vacuum leaks and fuel pressure.", 1),
+        "P0300" to K("تقطيع عشوائي بأكثر من سلندر", "Random/multiple cylinder misfire", "افحص البواجي والكويلات والبانزين. لا تضغط على المحرك.", "Check plugs, coils and fuel. Go easy on the engine.", 2),
+        "P0325" to K("حساس الطرق (Knock) عاطل", "Knock sensor circuit", "افحص حساس الطرق وأسلاكه.", "Check the knock sensor and wiring.", 1),
+        "P0335" to K("حساس الكرنك عاطل", "Crankshaft position sensor circuit", "بدّله قريباً، ممكن السيارة تطفي أو ما تشتغل.", "Replace soon: the engine may stall or not start.", 2),
+        "P0340" to K("حساس الكام عاطل", "Camshaft position sensor circuit", "بدّله قريباً، ممكن السيارة ما تشتغل.", "Replace soon: the engine may not start.", 2),
+        "P0401" to K("تدفق EGR قليل", "EGR flow insufficient", "نظف أو بدّل صمام EGR.", "Clean or replace the EGR valve.", 1),
+        "P0420" to K("كفاءة الدبة (الكتلايزر) واطية", "Catalyst efficiency below threshold", "غالباً الدبة ضعفت أو حساس الأوكسجين الخلفي. مو عاجل.", "Usually a worn catalyst or rear O2 sensor. Not urgent.", 0),
+        "P0430" to K("كفاءة الدبة واطية (الجهة الثانية)", "Catalyst efficiency below threshold (bank 2)", "غالباً الدبة ضعفت. مو عاجل.", "Usually a worn catalyst. Not urgent.", 0),
+        "P0440" to K("عطل بنظام أبخرة البانزين EVAP", "EVAP system malfunction", "ابدأ بفحص غطاء الخزان وتأكد مسدود زين.", "Start by checking that the fuel cap is tight.", 0),
+        "P0441" to K("تدفق أبخرة البانزين غير صحيح", "EVAP incorrect purge flow", "افحص صمام الـ Purge.", "Check the purge valve.", 0),
+        "P0442" to K("تهريب صغير بأبخرة البانزين", "EVAP small leak detected", "تأكد من غطاء الخزان، وبعدين افحص خراطيم EVAP.", "Check the fuel cap, then the EVAP hoses.", 0),
+        "P0455" to K("تهريب كبير بأبخرة البانزين", "EVAP large leak detected", "غالباً غطاء الخزان مفتوح أو تالف.", "Usually a loose or damaged fuel cap.", 0),
+        "P0456" to K("تهريب صغير جداً بأبخرة البانزين", "EVAP very small leak", "شائع بالجورني. افحص غطاء الخزان وصمام الـ Purge.", "Common on the Journey. Check the fuel cap and purge valve.", 0),
+        "P0457" to K("غطاء خزان البانزين مفتوح", "EVAP leak: fuel cap loose/off", "سد غطاء الخزان زين، والكود يروح بعد كم رحلة.", "Tighten the fuel cap; the code clears after a few drives.", 0),
+        "P0480" to K("دائرة مروحة التبريد عاطلة", "Cooling fan relay circuit", "افحص المروحة وريليها. انتبه للحرارة.", "Check the fan and relay. Watch the temperature.", 2),
+        "P0500" to K("حساس السرعة عاطل", "Vehicle speed sensor", "افحص حساس السرعة وأسلاكه.", "Check the speed sensor and wiring.", 1),
+        "P0505" to K("نظام السلانسي (Idle) غير طبيعي", "Idle control system", "نظف بوابة الهواء.", "Clean the throttle body.", 1),
+        "P0506" to K("السلانسي أقل من الطبيعي", "Idle RPM lower than expected", "نظف بوابة الهواء وافحص تهريب الفاكيوم.", "Clean the throttle body and check for vacuum leaks.", 1),
+        "P0507" to K("السلانسي أعلى من الطبيعي", "Idle RPM higher than expected", "افحص تهريب الهواء ونظف بوابة الهواء.", "Check for air leaks and clean the throttle body.", 1),
+        "P0562" to K("فولتية الكهرباء واطية", "System voltage low", "افحص البطارية والدينمو.", "Check the battery and alternator.", 2),
+        "P0563" to K("فولتية الكهرباء عالية", "System voltage high", "افحص منظم الدينمو.", "Check the alternator regulator.", 2),
+        "P0601" to K("ذاكرة كمبيوتر المحرك عاطلة", "ECM memory checksum error", "يحتاج فحص كمبيوتر المحرك.", "The engine computer needs checking.", 2),
+        "P0622" to K("دائرة الدينمو عاطلة", "Generator field control circuit", "افحص الدينمو وفيشته. ممكن البطارية تفرغ.", "Check the alternator and its plug. The battery may drain.", 2),
+        "P0627" to K("دائرة ماطور البانزين عاطلة", "Fuel pump control circuit", "افحص ريلي وفيوز ماطور البانزين.", "Check the fuel pump relay and fuse.", 2),
+        "P0700" to K("عطل بالگير (كمبيوتر الگير سجل كود)", "Transmission control system fault", "اقرا أكواد كمبيوتر الگير بفحص كامل.", "Read the transmission module codes with a full scan.", 1),
+        "P0730" to K("نسبة الگير غير صحيحة", "Incorrect gear ratio", "افحص زيت الگير ومستواه.", "Check the transmission fluid level and condition.", 2),
+        "P0740" to K("دائرة القفل (Torque Converter) عاطلة", "Torque converter clutch circuit", "افحص زيت الگير والسولنويد.", "Check the transmission fluid and solenoid.", 1),
+        "P0841" to K("حساس ضغط زيت الگير", "Transmission fluid pressure sensor", "افحص مستوى زيت الگير.", "Check the transmission fluid level.", 1),
+        "P0868" to K("ضغط زيت الگير واطي", "Transmission fluid pressure low", "افحص مستوى زيت الگير فوراً.", "Check the transmission fluid level now.", 2),
+        "P1281" to K("المحرك بارد لفترة طويلة", "Engine cold too long", "غالباً الثرموستات. بدّله.", "Usually the thermostat. Replace it.", 1),
+        "P1684" to K("انقطعت كهرباء البطارية عن الكمبيوتر", "Battery disconnected", "طبيعي بعد فصل البطارية. امسحه.", "Normal after the battery was disconnected. Clear it.", 0),
+        "P2096" to K("الخلطة فقيرة بعد الدبة", "Post-catalyst fuel trim too lean", "افحص تهريب الإكزوز وحساس الأوكسجين.", "Check for exhaust leaks and the O2 sensor.", 0),
+        "P2101" to K("ماطور بوابة الهواء الإلكترونية عاطل", "Throttle actuator control motor", "نظف أو بدّل بوابة الهواء.", "Clean or replace the throttle body.", 2),
+        "P2135" to K("حساسات دعسة البانزين متعارضة", "Throttle position sensor correlation", "افحص بوابة الهواء وحساس الدعسة.", "Check the throttle body and pedal sensor.", 2),
+        "P2181" to K("أداء نظام التبريد غير طبيعي", "Cooling system performance", "افحص الثرموستات ومستوى الماي.", "Check the thermostat and coolant level.", 1),
+        "U0100" to K("انقطع الاتصال بكمبيوتر المحرك", "Lost communication with ECM", "افحص البطارية والأرضيات وفيشة الكمبيوتر.", "Check the battery, grounds and ECM plug.", 2),
+        "U0101" to K("انقطع الاتصال بكمبيوتر الگير", "Lost communication with TCM", "افحص فيشة وفيوز كمبيوتر الگير.", "Check the TCM plug and fuse.", 1),
+        "U0121" to K("انقطع الاتصال بكمبيوتر ABS", "Lost communication with ABS", "افحص فيوز وفيشة الـ ABS.", "Check the ABS fuse and plug.", 1),
+        "U0140" to K("انقطع الاتصال بكمبيوتر البدي BCM", "Lost communication with BCM", "افحص البطارية وفيوزات الـ BCM.", "Check the battery and BCM fuses.", 1),
+        "U0155" to K("انقطع الاتصال بالعدادات", "Lost communication with instrument cluster", "افحص فيشة العدادات.", "Check the instrument cluster plug.", 1),
+    )
+}

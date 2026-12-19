@@ -164,6 +164,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  // 2.4.114: Bluetooth strength for the header gauge, read every 2 s.
  private fun pollRssi(g:BluetoothGatt){handler.postDelayed({if(g===gatt&&ready){if(!busy&&permitted())runCatching{g.readRemoteRssi()};pollRssi(g)}},2000)}
  private fun deliver(g:BluetoothGatt,id:UUID,value:ByteArray){handler.post{if(g===gatt&&id==state)onState(value.toString(Charsets.UTF_8))}}
+ fun isLinked()=ready
  fun send(payload:String):Boolean {
   if(!ready||!permitted())return false
   val bytes=payload.toByteArray(Charsets.UTF_8)

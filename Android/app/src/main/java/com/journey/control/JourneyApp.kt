@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Cyan=Color(0xFF35D9FF)
-private val English=staticCompositionLocalOf{false}
-@Composable private fun L(ar:String,en:String)=if(English.current)en else ar
+internal val Cyan=Color(0xFF35D9FF)
+internal val English=staticCompositionLocalOf{false}
+@Composable internal fun L(ar:String,en:String)=if(English.current)en else ar
 @Composable fun JourneyApp(vm:JourneyViewModel){
  val s by vm.state.collectAsState();val en by vm.english.collectAsState();val dark by vm.dark.collectAsState();var tab by rememberSaveable{mutableIntStateOf(2)}
  // 2.4.114: Back returns to the home page instead of closing the app.
@@ -44,7 +44,7 @@ private val English=staticCompositionLocalOf{false}
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
-   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->Car(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
   }
  }
 }
@@ -88,7 +88,7 @@ private val English=staticCompositionLocalOf{false}
 @Composable private fun Nav(sel:Int,set:(Int)->Unit){
  val en=English.current
  val order=if(en)listOf(0,1,2,3,4) else listOf(4,3,2,1,0)
- val labels=mapOf(0 to L("معلومات","About"),1 to "OBD",2 to L("الرئيسية","Home"),3 to L("السيارة","Vehicle"),4 to L("الخريطة","Map"))
+ val labels=mapOf(0 to L("معلومات","About"),1 to "OBD",2 to L("الرئيسية","Home"),3 to L("سيارتي","My car"),4 to L("الخريطة","Map"))
  val icons=mapOf(0 to Icons.Default.Info,1 to Icons.Default.MedicalServices,2 to Icons.Default.Home,3 to Icons.Default.DirectionsCar,4 to Icons.Default.Map)
  val ink=MaterialTheme.colorScheme.onSurface
  var dragX by remember{mutableStateOf<Float?>(null)}
@@ -147,11 +147,14 @@ private val English=staticCompositionLocalOf{false}
   }
  }
 }
-@Composable private fun Page(content:@Composable ColumnScope.()->Unit)=Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
-@Composable private fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=GlassCard{Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}
+@Composable internal fun Page(content:@Composable ColumnScope.()->Unit)=Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
+@Composable internal fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=GlassCard{Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}
 @Composable private fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
  val angled by vm.angled.collectAsState()
- JourneyCarVisual(s,angled)
+ Box(Modifier.fillMaxWidth()){
+  JourneyCarVisual(s,angled)
+  TireTempOverlay(s,Modifier.matchParentSize())
+ }
 }
 // iPhone status strip: three capsules, cyan when active.
 @Composable private fun StatusStrip(s:VehicleState){
@@ -292,7 +295,7 @@ private val English=staticCompositionLocalOf{false}
   }
  }
 }
-@Composable private fun GlassCard(content:@Composable ColumnScope.()->Unit){
+@Composable internal fun GlassCard(content:@Composable ColumnScope.()->Unit){
  val ink=MaterialTheme.colorScheme.onSurface
  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.16f),Cyan.copy(alpha=.14f))),RoundedCornerShape(24.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
@@ -430,7 +433,7 @@ private val English=staticCompositionLocalOf{false}
   Text(if(s.online)L("الـ ESP متصل","ESP connected")else L("الـ ESP غير متصل","ESP disconnected"),fontSize=12.sp,color=if(s.online)Color(0xFF22C55E)else Color(0xFFF97316))
  }
 }
-@Composable private fun Segments(items:List<String>,sel:Int,set:(Int)->Unit){
+@Composable internal fun Segments(items:List<String>,sel:Int,set:(Int)->Unit){
  val ink=MaterialTheme.colorScheme.onSurface
  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ink.copy(alpha=.07f)).padding(3.dp)){
   items.forEachIndexed{i,t->
@@ -440,14 +443,14 @@ private val English=staticCompositionLocalOf{false}
   }
  }
 }
-@Composable private fun Row2(label:String,value:String){
+@Composable internal fun Row2(label:String,value:String){
  Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   Text(label,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f),fontSize=14.sp)
   Spacer(Modifier.width(10.dp))
   Text(value,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.End)
  }
 }
-@Composable private fun SectionTitle(t:String,icon:ImageVector?=null){
+@Composable internal fun SectionTitle(t:String,icon:ImageVector?=null){
  Row(verticalAlignment=Alignment.CenterVertically){if(icon!=null){Icon(icon,null,tint=Cyan,modifier=Modifier.size(20.dp));Spacer(Modifier.width(8.dp))};Text(t,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)}
 }
 private fun fmtTime(t:Long)=java.text.SimpleDateFormat("d/M HH:mm",java.util.Locale.US).format(java.util.Date(t))
@@ -617,7 +620,9 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  GlassCard{
   SectionTitle(L("الأخطاء والتحليل","Faults and analysis"),Icons.Default.MedicalServices)
   val codes=runCatching{val a=JSONArray(s.dtc);(0 until a.length()).map{a.getString(it)}}.getOrElse{if(s.dtc.isBlank())emptyList() else listOf(s.dtc)}
-  Row2(L("الأكواد","Codes"),if(codes.isEmpty())L("لا توجد أكواد","No codes")else codes.joinToString(", "))
+  val allCodes=(codes+s.pendingCodes.codes()+s.permanentCodes.codes()).distinct()
+  if(allCodes.isEmpty())Row2(L("الأكواد","Codes"),L("لا توجد أكواد","No codes"))
+  allCodes.forEach{c->val e=TroubleCodes.describe(English.current,c);Column{Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp,color=when(e.severity){2->Color(0xFFEF4444);1->Color(0xFFF97316);else->Cyan});Text(e.advice,fontSize=12.sp,color=ink.copy(alpha=.65f))}}
   Text(L("فحص الأكواد يدوي فقط؛ لا يوجد فحص دوري بالخلفية.","Code scanning is manual only. There is no periodic background scan."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
@@ -740,6 +745,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("نموذج السيارة الجانبي","Angled car model"));Switch(angled,{vm.setAppearance(it)})}
  }
  KeylessSettings(vm,s)
+ CareSettingsCard()
  OwnerCard(vm,s)
  GlassCard{
   Text(L("الربط بالـ ESP","ESP connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)

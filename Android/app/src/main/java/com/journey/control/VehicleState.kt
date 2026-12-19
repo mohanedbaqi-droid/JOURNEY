@@ -25,7 +25,11 @@ data class VehicleState(
     val canLockValid:Boolean=false, val canLocked:Boolean=false, val gear:String="", val gearValid:Boolean=false,
     val obdRate:Int=0, val obdTotal:Int=0, val obdScanned:Int=0, val obdSupported:Int=0, val obdProgress:Int=0, val obdScanDone:Boolean=false,
     val obdPid:String="", val obdLastReply:String="", val obdAdapterName:String="", val ignitionState:String="", val canAwake:Boolean=false,
-    val fuelRaw:Int?=null, val obdClearing:Boolean=false
+    val fuelRaw:Int?=null, val obdClearing:Boolean=false,
+    // 2.4.137 parity: fault codes by type, vehicle events, tyres, outside temperature, cluster range
+    val pendingCodes:String="", val permanentCodes:String="", val dtcBusy:Boolean=false, val dtcResult:String="",
+    val eventId:String="", val eventType:String="", val eventText:String="",
+    val tirePsi:List<Double> = emptyList(), val outsideTemp:Int?=null, val rangeKm:Int?=null
 ) {
     fun doorKnown(bit:Int)=online && doorsValid && doorKnownMask.and(bit)!=0
     fun doorOpen(bit:Int)=doorKnown(bit) && doorOpenMask.and(bit)!=0
@@ -104,7 +108,13 @@ object JourneyStateDecoder {
             obdPid=t("obdCurrentPid","cp",old.obdPid),obdLastReply=t("obdLastReply",fallback=old.obdLastReply),obdAdapterName=t("obdAdapterName","an",old.obdAdapterName),
             ignitionState=t("ignitionState",fallback=old.ignitionState),canAwake=b("canAwake","ca",old.canAwake),
             fuelRaw=if(j.has("fcr")||j.has("fuelCandidateRaw")){if(b("fuelCandidateValid","fcv",true))i("fuelCandidateRaw","fcr") else null} else old.fuelRaw,
-            obdClearing=b("obdClearInProgress",fallback=old.obdClearing)
+            obdClearing=b("obdClearInProgress",fallback=old.obdClearing),
+            pendingCodes=t("obdPendingDiagnosticCodes",fallback=old.pendingCodes),permanentCodes=t("obdPermanentDiagnosticCodes",fallback=old.permanentCodes),
+            dtcBusy=b("obdDtcBusy",fallback=old.dtcBusy),dtcResult=t("obdDtcResult",fallback=old.dtcResult),
+            eventId=t("vehicleEventId"),eventType=t("vehicleEventType"),eventText=t("vehicleEventText"),
+            tirePsi=if(obd)(j.optJSONArray("tp")?.let{a->(0 until a.length()).map{a.optDouble(it)}.takeIf{it.size==4}}?:old.tirePsi.takeIf{!j.has("ot")}.orEmpty()) else old.tirePsi,
+            outsideTemp=if(obd)(if(j.has("oat"))j.optInt("oat") else old.outsideTemp.takeIf{!j.has("ot")}) else old.outsideTemp,
+            rangeKm=if(obd)(if(j.has("rg"))j.optInt("rg") else old.rangeKm.takeIf{!j.has("ot")}) else old.rangeKm
         )
         return result
     }
