@@ -38,6 +38,8 @@ enum BenchAction: String, Codable, Hashable {
     case obdScanDTC = "obd_scan_dtc"
     case obdClearDTC = "obd_clear_dtc"
     case espDiagnostics = "esp_diagnostics"
+    /// 2.4.138: the app is on screen; the ESP sends cloud state every second for 35 s.
+    case cloudWatch = "cloud_watch"
     case eventAck = "event_ack"
     case cellularConfig = "cellular_config"
     case cloudConfig = "cloud_config"
@@ -314,6 +316,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .espDiagnostics:
             title = JL("سحب التشخيص الكامل من ESP", "Download full ESP diagnostics")
             icon = "arrow.down.doc.fill"
+        case .cloudWatch:
+            title = JL("متابعة مباشرة عبر السيرفر", "Live updates over the server")
+            icon = "dot.radiowaves.left.and.right"
         case .eventAck:
             title = JL("تأكيد استلام حدث ESP", "Confirm ESP event received")
             icon = "checkmark.circle.fill"

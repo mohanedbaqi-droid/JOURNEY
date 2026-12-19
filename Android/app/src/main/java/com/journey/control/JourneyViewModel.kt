@@ -97,6 +97,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
       publish(updated.toVehicleState())
      }
     } else {
+     keepCloudWatch()
      val expired=_realState.value.expire(SystemClock.elapsedRealtime())
      if(expired!=_realState.value){
       _realState.value=expired
@@ -184,9 +185,19 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  var requestBlePermission:()->Unit={}
  fun connectTo(address:String){if(!demoEnabled.value)ble.connectTo(address,phoneId)}
 
+ // 2.4.138: the ESP sends its full state every second only while an app on
+ // screen asks for it (cloud_watch); otherwise once a minute. A broker session
+ // can carry commands even between those packets.
  private fun cloudFresh()=mqtt.isConnected() &&
-   SystemClock.elapsedRealtime()-lastCloudPacketAt in 0..8000 &&
+   SystemClock.elapsedRealtime()-lastCloudPacketAt in 0..75000 &&
    selectedDeviceID.value.isNotBlank()
+ private var lastCloudWatchAt=0L
+ private fun keepCloudWatch(){
+  val now=SystemClock.elapsedRealtime()
+  if(!JourneyForeground.active || !mqtt.isConnected() || ble.isLinked() || selectedDeviceID.value.isBlank()){lastCloudWatchAt=0L;return}
+  if(lastCloudWatchAt!=0L && now-lastCloudWatchAt<20000)return
+  if(mqtt.publish(selectedDeviceID.value,JourneyProtocol.command(phoneId,"cloud_watch",JSONObject()).toString(),0))lastCloudWatchAt=now
+ }
 
  fun configureMqtt(host:String,port:Int,user:String,password:String,deviceID:String){
   val safeHost=host.trim()

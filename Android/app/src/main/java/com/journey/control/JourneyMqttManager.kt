@@ -6,7 +6,7 @@ import java.util.UUID
 
 /**
  * TLS-only Android cloud transport compatible with the iPhone app:
- * journey/+/state and journey/<deviceId>/cmd.
+ * journey/+/telemetry/state and journey/<deviceId>/cmd.
  *
  * Cloud commands are sent only when the selected ESP has produced a fresh,
  * non-retained state packet and the broker connection is established.
@@ -33,7 +33,7 @@ class JourneyMqttManager(
    m.setCallback(object:MqttCallbackExtended {
     override fun connectComplete(reconnect:Boolean,serverURI:String) {
      if(!running||client!==m)return
-     runCatching{m.subscribe("journey/+/state",1);m.subscribe("journey/+/telemetry/events",1)}
+     runCatching{m.subscribe("journey/+/telemetry/state",1);m.subscribe("journey/+/telemetry/events",1)}
       .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
      onStatus(true,"MQTT_CONNECTED")
     }
@@ -46,7 +46,7 @@ class JourneyMqttManager(
      if(parts.size==4&&parts[0]=="journey"&&parts[2]=="telemetry"&&parts[3]=="events"&&message.payload.size<=8192){
       onEvent(parts[1],String(message.payload,Charsets.UTF_8));return
      }
-     if(parts.size!=3||parts[0]!="journey"||parts[1].isBlank()||parts[2]!="state")return
+     if(parts.size!=4||parts[0]!="journey"||parts[1].isBlank()||parts[2]!="telemetry"||parts[3]!="state")return
      if(message.payload.size>32768)return
      onPacket(parts[1],String(message.payload,Charsets.UTF_8))
     }
@@ -74,13 +74,13 @@ class JourneyMqttManager(
 
  fun isConnected():Boolean=runCatching{running&&client?.isConnected==true}.getOrDefault(false)
 
- fun publish(deviceID:String,payload:String):Boolean {
+ fun publish(deviceID:String,payload:String,qos:Int=1):Boolean {
   if(!isConnected() || deviceID.isBlank() ||
      deviceID.any{it=='/'||it=='#'||it=='+'} || payload.length>8192)return false
   val m=client?:return false
   return runCatching{
    m.publish("journey/$deviceID/cmd",MqttMessage(payload.toByteArray(Charsets.UTF_8)).apply{
-    qos=1
+    this.qos=qos
     isRetained=false
    })
    true

@@ -3,6 +3,7 @@ import Combine
 import CryptoKit
 import Foundation
 import Security
+import UIKit
 
 @MainActor
 final class MQTTService: ObservableObject {
@@ -568,10 +569,15 @@ final class MQTTService: ObservableObject {
                         self.vehicles[deviceID] = state
                     }
                 }
+                self.keepCloudWatch(now)
                 for (deviceID, seenAt) in self.lastStateAt where now.timeIntervalSince(seenAt) > 4.0 {
                     // Do not mark offline when the broker still delivers fresh 4G/Wi-Fi state.
+                    // 2.4.138: the ESP sends every second only while the app watches;
+                    // otherwise once a minute, so allow 75 s outside a live watch.
+                    let watchedFor = self.cloudWatchSince[deviceID].map { now.timeIntervalSince($0) } ?? 0
+                    let window: TimeInterval = watchedFor > 8 ? 12.0 : 75.0
                     let cloudFresh = self.connection == .connected &&
-                        self.lastCloudStateAt[deviceID].map { now.timeIntervalSince($0) <= 12.0 } == true
+                        self.lastCloudStateAt[deviceID].map { now.timeIntervalSince($0) <= window } == true
                     if self.bluetooth.isConnected(to: deviceID) || cloudFresh {
                         if var state = self.vehicles[deviceID], !state.online {
                             state.online = true
@@ -770,6 +776,7 @@ final class MQTTService: ObservableObject {
                 guard let self, self.client === mqtt else { return }
                 if ack == .accept {
                     self.connection = .connected
+                    self.lastCloudWatchAt.removeAll()
                     self.lastError = nil
                     // Subscribe only to the selected vehicle. EMQX restricts journey_app
                     // to its assigned device topic; a wildcard subscription is denied.
@@ -985,6 +992,28 @@ final class MQTTService: ObservableObject {
     func state(for deviceID: String) -> VehicleState {
         if let state = vehicles[deviceID] { return state }
         return cachedOwnerState(for: deviceID) ?? VehicleState()
+    }
+
+    /// 2.4.138: data saving. The ESP sends its full state to the server every
+    /// second only while an app on screen asks for it, so ask every 20 s while
+    /// the app is open and the car is not linked over Bluetooth.
+    private var lastCloudWatchAt: [String: Date] = [:]
+    private var cloudWatchSince: [String: Date] = [:]
+    private func keepCloudWatch(_ now: Date) {
+        guard UIApplication.shared.applicationState == .active,
+              connection == .connected, let client,
+              !defaults.bool(forKey: "journey.demo.enabled") else {
+            cloudWatchSince.removeAll(); lastCloudWatchAt.removeAll(); return
+        }
+        for deviceID in vehicles.keys where cloudPathAvailable(for: deviceID) {
+            if bluetooth.isConnected(to: deviceID) { cloudWatchSince[deviceID] = nil; lastCloudWatchAt[deviceID] = nil; continue }
+            if let last = lastCloudWatchAt[deviceID], now.timeIntervalSince(last) < 20 { continue }
+            guard let data = try? JSONEncoder().encode(VehicleCommand(action: .cloudWatch)),
+                  let json = String(data: data, encoding: .utf8) else { continue }
+            client.publish(AppConfig.commandTopic(for: deviceID), withString: json, qos: .qos0, retained: false)
+            lastCloudWatchAt[deviceID] = now
+            if cloudWatchSince[deviceID] == nil { cloudWatchSince[deviceID] = now }
+        }
     }
 
     private func cloudPathAvailable(for deviceID: String) -> Bool {
