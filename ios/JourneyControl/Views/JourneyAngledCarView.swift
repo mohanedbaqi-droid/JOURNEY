@@ -42,6 +42,8 @@ struct JourneyAngledCarView: View {
 
                 if state.hornActive { hornWaves }
 
+                readingsOverlay(in: proxy.size)
+                    .allowsHitTesting(false)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -181,6 +183,63 @@ struct JourneyAngledCarView: View {
         )
     }
 
+
+    /// Tyre pressure around the picture and outside temperature above it.
+    /// The car faces the viewer, so the driver side (left-hand drive) is on
+    /// the screen's right, and the rear wheels sit higher than the front.
+    private func readingsOverlay(in size: CGSize) -> some View {
+        let p = state.tirePsi.count == 4 ? state.tirePsi : []
+        func psi(_ i: Int) -> Double? { p.isEmpty ? nil : p[i] }
+        return ZStack {
+            tireBadge(psi(3)).position(x: size.width * 0.12, y: size.height * 0.30) // rear right
+            tireBadge(psi(1)).position(x: size.width * 0.11, y: size.height * 0.72) // front right
+            tireBadge(psi(2)).position(x: size.width * 0.88, y: size.height * 0.30) // rear left
+            tireBadge(psi(0)).position(x: size.width * 0.89, y: size.height * 0.72) // front left
+            tempBadge.position(x: size.width * 0.5, y: size.height * 0.10)
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func tireColor(_ v: Double?) -> Color {
+        guard let v else { return .secondary }
+        if v < 22 { return .red }
+        if v < 28 { return .orange }
+        return .green
+    }
+
+    private func tireBadge(_ v: Double?) -> some View {
+        let text = v.map { String(Int($0.rounded())) } ?? "--"
+        return VStack(spacing: 0) {
+            Text(text)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tireColor(v))
+            Text("PSI")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .frame(width: 50, height: 42)
+        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(tireColor(v).opacity(0.55), lineWidth: 1))
+        .opacity(v == nil ? 0.55 : 1)
+    }
+
+    private var tempBadge: some View {
+        let text = state.outsideTempC.map { "\($0)°" } ?? "--°"
+        return HStack(spacing: 4) {
+            Image(systemName: "thermometer.medium")
+                .font(.system(size: 12, weight: .semibold))
+            Text(text)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .monospacedDigit()
+        }
+        .foregroundStyle(state.outsideTempC == nil ? Color.secondary : Color.yellow)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(.black.opacity(0.45), in: Capsule())
+        .overlay(Capsule().stroke(Color.yellow.opacity(0.45), lineWidth: 1))
+        .opacity(state.outsideTempC == nil ? 0.55 : 1)
+    }
 
     private var groundGlow: some View {
         Ellipse()
