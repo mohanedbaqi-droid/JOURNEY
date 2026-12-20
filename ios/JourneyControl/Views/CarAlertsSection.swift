@@ -40,7 +40,6 @@ struct CarAlertsSection: View {
         } header: {
             Label(JL("التشغيل المجدول", "Scheduled start"), systemImage: "alarm.fill")
         }
-    }
 
         Section {
             Toggle(JL("البانزين قليل (15%)", "Low fuel (15%)"), isOn: $lowFuel)
@@ -89,6 +88,7 @@ struct CarAlertsSection: View {
         } header: {
             Label(JL("تنبيهات السيارة", "Car alerts"), systemImage: "exclamationmark.bubble.fill")
         }
+    }
 
     private var timeBinding: Binding<Date> {
         Binding {
