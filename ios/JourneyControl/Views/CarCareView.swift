@@ -564,6 +564,13 @@ struct SmartAssistantView: View {
     let vehicle: VehicleState
     @State private var expanded: Set<String> = []
 
+    /// 2.4.149: worked out from the last fuel reading, with the 5 L reserve.
+    private var rangeText: String {
+        guard let f = care.fuelShown(vehicle) else { return "—" }
+        let km = care.rangeKm(deviceID, liters: Double(f.percent) / 100 * care.tankLiters)
+        return String(format: JL("%.0f كم", "%.0f km"), km)
+    }
+
     var body: some View {
         let report = AIAnalysisService.report(vehicle, deviceID: deviceID)
         List {
@@ -599,13 +606,13 @@ struct SmartAssistantView: View {
                     Text(LastTemps.outside(vehicle).map { "\($0)°" } ?? "—").monospacedDigit()
                 }
                 HStack {
-                    Label(JL("يكفي حسب الطبلون", "Range (cluster)"), systemImage: "fuelpump")
+                    Label(JL("يكفي تقريباً", "Range about"), systemImage: "fuelpump")
                     Spacer()
-                    Text(vehicle.rangeKm.map { String(format: JL("%d كم", "%d km"), $0) } ?? "—").monospacedDigit()
+                    Text(rangeText).monospacedDigit()
                 }
-                if vehicle.tirePsi.count != 4 || LastTemps.outside(vehicle) == nil || vehicle.rangeKm == nil {
-                    Text(JL("هوا التايرات وحرارة الجو والمسافة الباقية تطلع بعد ما نلكى رسائلهن من السيارة بمشوار الفحص.",
-                            "Tyre pressure, outside temperature and range appear once their messages are found in a test drive."))
+                if vehicle.tirePsi.count != 4 {
+                    Text(JL("هوا التايرات يطلع بعد ما توصل قطعة الكان.",
+                            "Tyre pressure appears once the CAN module is fitted."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
