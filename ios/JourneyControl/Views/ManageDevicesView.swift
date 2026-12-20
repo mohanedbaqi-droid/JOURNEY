@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 struct ManageDevicesView: View {
     @Environment(\.dismiss) private var dismiss
@@ -168,6 +169,10 @@ private struct EditCarView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var devices: DeviceStore
     @State var car: DeviceProfile
+    @State private var pick: PhotosPickerItem?
+    @State private var photo: UIImage?
+    @State private var working = false
+    @State private var photoError: String?
 
     var body: some View {
         NavigationStack {
@@ -183,14 +188,53 @@ private struct EditCarView: View {
                     TextField(JL("الموديل", "Model"), text: $car.model).autocorrectionDisabled()
                 }
                 Section {
+                    if let photo {
+                        Image(uiImage: photo).resizable().scaledToFit().frame(maxHeight: 160).frame(maxWidth: .infinity)
+                    }
+                    if working {
+                        HStack { ProgressView(); Text(JL("دا أشيل الخلفية…", "Removing the background…")).foregroundStyle(.secondary) }
+                    }
+                    PhotosPicker(selection: $pick, matching: .images) {
+                        Label(photo == nil ? JL("اختار صورة السيارة", "Choose a car photo") : JL("بدّل الصورة", "Change photo"), systemImage: "photo")
+                    }
+                    .disabled(working)
+                    if photo != nil {
+                        Button(role: .destructive) {
+                            CarPhotoStore.remove(car.deviceID); photo = nil
+                        } label: { Label(JL("شيل الصورة", "Remove photo"), systemImage: "trash") }
+                    }
+                    if let photoError { Text(photoError).font(.footnote).foregroundStyle(.red) }
+                } header: {
+                    Text(JL("صورة السيارة", "Car photo"))
+                } footer: {
+                    Text(JL("صوّر السيارة من الأمام أو الجنب. التطبيق يشيل الخلفية وحده، وتطلع الصورة بالصفحة الرئيسية.",
+                            "Take the photo from the front or side. The app removes the background and shows it on the home screen."))
+                }
+                Section {
                     LabeledContent(JL("معرّف الجهاز", "Device ID"), value: car.deviceID)
                 } footer: {
-                    Text(JL("صورة الدودج جورني تطلع بس للسيارة اللي نوعها Dodge Journey. باقي السيارات تطلع بشكل سيارة عام لحد ما نضيف صورها.",
-                            "The Dodge Journey photo is shown only for a Dodge Journey; other cars show a plain car shape until their photos are added."))
+                    Text(JL("إذا ما اخترت صورة: الدودج جورني تطلع بصورتها، وباقي السيارات بشكل سيارة عام.",
+                            "Without a photo, a Dodge Journey shows its own picture and other cars a plain car shape."))
                 }
             }
             .navigationTitle(car.name)
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { photo = CarPhotoStore.image(car.deviceID) }
+            .onChange(of: pick) { _, item in
+                guard let item else { return }
+                working = true; photoError = nil
+                Task {
+                    defer { working = false; pick = nil }
+                    guard let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) else {
+                        photoError = JL("ما انفتحت الصورة.", "Could not open the photo."); return
+                    }
+                    if let cut = await CarPhotoStore.removeBackground(img) {
+                        CarPhotoStore.save(cut, for: car.deviceID); photo = cut
+                    } else {
+                        photoError = JL("ما لكيت السيارة بالصورة. جرّب صورة أوضح والسيارة كاملة بيها.", "No car found in the photo. Try a clearer photo with the whole car.")
+                    }
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

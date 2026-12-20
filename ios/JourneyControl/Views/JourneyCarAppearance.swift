@@ -16,9 +16,13 @@ private enum JourneyCarAppearance: String, CaseIterable, Identifiable {
 struct JourneySelectedCarView: View {
     let state: VehicleState
     @AppStorage("journey.settings.carAppearance") private var selection = "front"
+    @AppStorage(CarPhotoStore.revisionKey) private var photoRev = 0
 
     var body: some View {
-        if let car = CarProfiles.selected, !car.hasJourneyPhoto {
+        let _ = photoRev
+        if let car = CarProfiles.selected, let photo = CarPhotoStore.image(car.deviceID) {
+            CustomCarPhotoView(state: state, profile: car, image: photo)
+        } else if let car = CarProfiles.selected, !car.hasJourneyPhoto {
             GenericCarView(state: state, profile: car)
         } else if JourneyCarAppearance(rawValue: selection) == .angled {
             JourneyAngledCarView(state: state)
