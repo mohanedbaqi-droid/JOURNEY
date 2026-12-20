@@ -5,6 +5,7 @@ struct ManageDevicesView: View {
     @EnvironmentObject private var devices: DeviceStore
     @EnvironmentObject private var proximity: ProximityMonitor
     @State private var showingAdd = false
+    @State private var editing: DeviceProfile?
     @State private var discoveryError: String?
 
     var body: some View {
@@ -59,19 +60,23 @@ struct ManageDevicesView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(device.name).foregroundStyle(.primary)
-                                    Text(device.deviceID).font(.caption).foregroundStyle(.secondary)
+                                    Text([device.plate, [device.make, device.model].filter { !$0.isEmpty }.joined(separator: " "), device.deviceID]
+                                            .filter { !$0.isEmpty }.joined(separator: " • "))
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if device.id == devices.selectedID {
                                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
                                 }
+                                Button { editing = device } label: { Image(systemName: "pencil.circle") }
+                                    .buttonStyle(.borderless)
                             }
                         }
                     }
                     .onDelete(perform: devices.delete)
                 }
             }
-            .navigationTitle(JL("الأجهزة", "Devices"))
+            .navigationTitle(JL("السيارات", "Cars"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(JL("تم", "Done")) { dismiss() }
@@ -83,6 +88,9 @@ struct ManageDevicesView: View {
             .sheet(isPresented: $showingAdd) {
                 AddDeviceView()
                     .environmentObject(devices)
+            }
+            .sheet(item: $editing) { car in
+                EditCarView(car: car).environmentObject(devices)
             }
             .onAppear { proximity.start() }
             .onDisappear { proximity.stop() }
@@ -109,6 +117,9 @@ private struct AddDeviceView: View {
     @EnvironmentObject private var devices: DeviceStore
     @State private var name = ""
     @State private var deviceID = ""
+    @State private var plate = ""
+    @State private var make = ""
+    @State private var model = ""
     @State private var errorText: String?
 
     var body: some View {
@@ -119,6 +130,12 @@ private struct AddDeviceView: View {
                     TextField(JL("مثال: journey-02", "Example: journey-02"), text: $deviceID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                }
+                Section(JL("السيارة", "Car")) {
+                    TextField(JL("رقم اللوحة، مثال: 27 A 77884", "Plate, e.g. 27 A 77884"), text: $plate)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    TextField(JL("الشركة، مثال: Toyota", "Make, e.g. Toyota"), text: $make).autocorrectionDisabled()
+                    TextField(JL("الموديل، مثال: Camry", "Model, e.g. Camry"), text: $model).autocorrectionDisabled()
                 }
                 Section {
                     Text(JL("معرّف الجهاز لازم يطابق DEVICE_ID المكتوب داخل config.h لذلك البورد.", "The device ID must match DEVICE_ID in that board's config.h."))
@@ -134,12 +151,56 @@ private struct AddDeviceView: View {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(JL("إضافة", "Add")) {
-                        if let error = devices.add(name: name, deviceID: deviceID) {
+                        if let error = devices.add(name: name, deviceID: deviceID, plate: plate, make: make, model: model) {
                             errorText = error
                         } else {
                             dismiss()
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// 2.4.151: change a car's name, plate and model.
+private struct EditCarView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var devices: DeviceStore
+    @State var car: DeviceProfile
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    IraqPlateView(text: car.plate).frame(height: 50).padding(.vertical, 6)
+                }
+                Section(JL("السيارة", "Car")) {
+                    TextField(JL("الاسم", "Name"), text: $car.name)
+                    TextField(JL("رقم اللوحة", "Plate"), text: $car.plate)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    TextField(JL("الشركة", "Make"), text: $car.make).autocorrectionDisabled()
+                    TextField(JL("الموديل", "Model"), text: $car.model).autocorrectionDisabled()
+                }
+                Section {
+                    LabeledContent(JL("معرّف الجهاز", "Device ID"), value: car.deviceID)
+                } footer: {
+                    Text(JL("صورة الدودج جورني تطلع بس للسيارة اللي نوعها Dodge Journey. باقي السيارات تطلع بشكل سيارة عام لحد ما نضيف صورها.",
+                            "The Dodge Journey photo is shown only for a Dodge Journey; other cars show a plain car shape until their photos are added."))
+                }
+            }
+            .navigationTitle(car.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(JL("حفظ", "Save")) {
+                        car.name = car.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        car.plate = car.plate.trimmingCharacters(in: .whitespacesAndNewlines)
+                        devices.update(car)
+                        dismiss()
+                    }
+                    .disabled(car.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }

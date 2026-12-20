@@ -18,7 +18,9 @@ struct JourneySelectedCarView: View {
     @AppStorage("journey.settings.carAppearance") private var selection = "front"
 
     var body: some View {
-        if JourneyCarAppearance(rawValue: selection) == .angled {
+        if let car = CarProfiles.selected, !car.hasJourneyPhoto {
+            GenericCarView(state: state, profile: car)
+        } else if JourneyCarAppearance(rawValue: selection) == .angled {
             JourneyAngledCarView(state: state)
         } else {
             CarVisualView(state: state)

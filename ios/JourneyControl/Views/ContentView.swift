@@ -567,17 +567,35 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(JL("يفتح القائمة", "Opens the menu"))
                 Spacer()
+                // 2.4.151: tap the car name to switch cars.
+                Menu {
+                    ForEach(devices.devices) { car in
+                        Button {
+                            devices.selectedID = car.id
+                            mqtt.refreshVehicleSubscription()
+                        } label: {
+                            if car.id == devices.selectedID { Label(car.name, systemImage: "checkmark") } else { Text(car.name) }
+                        }
+                    }
+                    Divider()
+                    Button { showingDevices = true } label: { Label(JL("إدارة السيارات", "Manage cars"), systemImage: "car.2.fill") }
+                } label: {
                 VStack(spacing: 3) {
                     Text("JOURNEY")
                         .font(.system(size: 23, weight: .black, design: .rounded))
                         .tracking(5)
-                    Text(device.name).font(.headline)
+                    HStack(spacing: 4) {
+                        Text(device.name).font(.headline)
+                        if devices.devices.count > 1 { Image(systemName: "chevron.down").font(.caption.bold()) }
+                    }
                     Label(
                         vehicle.online ? (vehicle.cloudConnected && !mqtt.isBluetoothConnected(device.deviceID) ? "ONLINE • 4G" : device.deviceID) : JL("غير متصل", "Disconnected"),
                         systemImage: vehicle.cloudConnected ? "cloud.fill" : "location.fill"
                     )
                         .font(.caption)
                         .foregroundStyle(vehicle.cloudConnected ? .green.opacity(0.82) : JourneyTheme.ink.opacity(0.52))
+                }
+                .foregroundStyle(JourneyTheme.ink)
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 Spacer()

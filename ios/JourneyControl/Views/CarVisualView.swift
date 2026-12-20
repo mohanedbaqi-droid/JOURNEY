@@ -21,6 +21,12 @@ struct CarVisualView: View {
                 layer("DriverRearDoor", visible: state.driverRearOpen || demoDriverRearOpen)
                 layer("PassengerRearDoor", visible: state.passengerRearOpen)
                 layer("Body")
+                // 2.4.151: this car's own plate over the one in the photo.
+                if let car = CarProfiles.selected {
+                    IraqPlateView(text: car.plate)
+                        .frame(width: carWidth * 0.185, height: carHeight * 0.083)
+                        .position(x: carWidth * 0.501, y: carHeight * 0.815)
+                }
                 layer("DriverMirror", visible: !state.driverFrontOpen)
                 layer("PassengerMirror", visible: !state.passengerFrontOpen)
                 layer("DriverDoor", visible: state.driverFrontOpen)

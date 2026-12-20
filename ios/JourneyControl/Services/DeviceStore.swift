@@ -29,6 +29,12 @@ final class DeviceStore: ObservableObject {
             devices[index].deviceID = Self.productionDeviceID
         }
 
+        // 2.4.151: the owner's car gets its plate and model once.
+        for i in devices.indices where devices[i].deviceID == Self.productionDeviceID && devices[i].plate.isEmpty {
+            devices[i].plate = "27 A 77884"
+            if devices[i].make.isEmpty { devices[i].make = "Dodge"; devices[i].model = "Journey" }
+        }
+
         if let value = UserDefaults.standard.string(forKey: selectionKey) {
             selectedID = UUID(uuidString: value)
         } else {
@@ -42,7 +48,12 @@ final class DeviceStore: ObservableObject {
         devices.first { $0.id == selectedID }
     }
 
-    func add(name: String, deviceID: String) -> String? {
+    func update(_ profile: DeviceProfile) {
+        guard let i = devices.firstIndex(where: { $0.id == profile.id }) else { return }
+        devices[i] = profile
+    }
+
+    func add(name: String, deviceID: String, plate: String = "", make: String = "", model: String = "") -> String? {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanID = deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty, !cleanID.isEmpty else { return JL("أدخل الاسم ومعرّف الجهاز", "Enter a name and device ID") }
@@ -53,7 +64,7 @@ final class DeviceStore: ObservableObject {
             return JL("هذا المعرّف مضاف مسبقاً", "This device ID is already added")
         }
 
-        let profile = DeviceProfile(name: cleanName, deviceID: cleanID)
+        let profile = DeviceProfile(name: cleanName, deviceID: cleanID, plate: plate, make: make, model: model)
         devices.append(profile)
         selectedID = profile.id
         return nil
