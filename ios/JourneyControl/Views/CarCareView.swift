@@ -166,7 +166,7 @@ struct FuelLogView: View {
         return pct + CarCareFormat.liters(liters)
     }
     private func rangeLine(_ liters: Double) -> String {
-        let km: Double = liters / care.consumptionOrDefault(deviceID) * 100
+        let km: Double = care.rangeKm(deviceID, liters: liters)
         return String(format: JL("%.0f كم", "%.0f km"), km)
     }
     private func monthLine(_ month: [FuelEntry]) -> String {

@@ -299,6 +299,13 @@ final class CarCareStore: ObservableObject {
 
     /// The figure used for every estimate: the user's own if set, otherwise
     /// the one measured from the refuel log, otherwise a typical 11.5.
+    /// 2.4.148: km left before the dashboard reaches 0. The car keeps about
+    /// 5 L in reserve that its distance-to-empty does not count.
+    static let reserveLiters = 5.0
+    func rangeKm(_ id: String, liters: Double) -> Double {
+        max(liters - Self.reserveLiters, 0) / max(consumptionOrDefault(id), 1) * 100
+    }
+
     func consumptionOrDefault(_ id: String) -> Double {
         _ = revision
         if manualConsumption > 0 { return manualConsumption }

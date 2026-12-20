@@ -363,7 +363,7 @@ final class CarAlerts {
         lowFuelSent = true
         let care = CarCareStore.shared
         let liters = Double(f.percent) / 100 * care.tankLiters
-        let km = Int((liters / max(care.consumptionOrDefault(id), 1) * 100).rounded())
+        let km = Int(care.rangeKm(id, liters: liters).rounded())
         journeyNotify("journey.alert.fuel.\(id)", JL("⛽️ البانزين قليل", "⛽️ Low fuel"),
                       JL("باقي \(f.percent)% (حوالي \(Int(liters.rounded())) لتر)، تكفي تقريباً \(km) كم.",
                          "\(f.percent)% left (about \(Int(liters.rounded())) L), roughly \(km) km."))

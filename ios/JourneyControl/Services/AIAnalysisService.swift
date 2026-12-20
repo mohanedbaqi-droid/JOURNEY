@@ -178,7 +178,7 @@ enum AIAnalysisService {
         let care = CarCareStore.shared
         if s.fuelLevelValid && s.fuelLevelPercent > 0 {
             let liters = Double(s.fuelLevelPercent) / 100 * care.tankLiters
-            let range = liters / care.consumptionOrDefault(id) * 100
+            let range = care.rangeKm(id, liters: liters)
             if s.fuelLevelPercent <= 12 {
                 out.append(.init(
                     id: "fuel-low", severity: s.fuelLevelPercent <= 6 ? .critical : .attention,
