@@ -177,7 +177,7 @@ enum AIAnalysisService {
     private static func fuel(_ id: String, _ s: VehicleState, _ out: inout [AIInsight]) {
         let care = CarCareStore.shared
         if s.fuelLevelValid && s.fuelLevelPercent > 0 {
-            let liters = Double(s.fuelLevelPercent) / 100 * care.tankLiters
+            let liters = Double(s.fuelLevelPercent) / 100 * care.tank(id)
             let range = care.rangeKm(id, liters: liters)
             if s.fuelLevelPercent <= 12 {
                 out.append(.init(

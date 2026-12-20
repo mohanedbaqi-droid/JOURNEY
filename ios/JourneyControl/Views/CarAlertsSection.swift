@@ -6,18 +6,34 @@ struct CarAlertsSection: View {
     let deviceID: String
     let vehicle: VehicleState
 
-    @AppStorage("journey.alert.lowFuel") private var lowFuel = true
-    @AppStorage("journey.alert.speedLimit") private var speedLimit = 0
-    @AppStorage("journey.alert.cabinHot") private var cabinHot = 45
-    @AppStorage("journey.alert.zoneRadius") private var zoneRadius = 300.0
-    @State private var zoneSaved = UserDefaults.standard.object(forKey: "journey.alert.zoneLat") != nil
+    // 2.4.152: every setting belongs to this car.
+    @AppStorage private var lowFuel: Bool
+    @AppStorage private var speedLimit: Int
+    @AppStorage private var cabinHot: Int
+    @AppStorage private var zoneRadius: Double
+    @State private var zoneSaved: Bool
     @State private var zoneMessage: String?
 
-    @AppStorage("journey.sched.enabled") private var schedOn = false
-    @AppStorage("journey.sched.hour") private var schedHour = 7
-    @AppStorage("journey.sched.minute") private var schedMinute = 0
+    @AppStorage private var schedOn: Bool
+    @AppStorage private var schedHour: Int
+    @AppStorage private var schedMinute: Int
     // bit0 = Sunday ... bit6 = Saturday. Default Sunday to Thursday.
-    @AppStorage("journey.sched.days") private var schedDays = 0x1F
+    @AppStorage private var schedDays: Int
+
+    init(deviceID: String, vehicle: VehicleState) {
+        self.deviceID = deviceID
+        self.vehicle = vehicle
+        func k(_ b: String) -> String { CarKey.k(b, deviceID) }
+        _lowFuel = AppStorage(wrappedValue: true, k("journey.alert.lowFuel"))
+        _speedLimit = AppStorage(wrappedValue: 0, k("journey.alert.speedLimit"))
+        _cabinHot = AppStorage(wrappedValue: 45, k("journey.alert.cabinHot"))
+        _zoneRadius = AppStorage(wrappedValue: 300.0, k("journey.alert.zoneRadius"))
+        _zoneSaved = State(initialValue: UserDefaults.standard.object(forKey: k("journey.alert.zoneLat")) != nil)
+        _schedOn = AppStorage(wrappedValue: false, k("journey.sched.enabled"))
+        _schedHour = AppStorage(wrappedValue: 7, k("journey.sched.hour"))
+        _schedMinute = AppStorage(wrappedValue: 0, k("journey.sched.minute"))
+        _schedDays = AppStorage(wrappedValue: 0x1F, k("journey.sched.days"))
+    }
 
     var body: some View {
         Section {
@@ -68,8 +84,8 @@ struct CarAlertsSection: View {
                         .buttonStyle(.bordered)
                     if zoneSaved {
                         Button(JL("امسح", "Clear"), role: .destructive) {
-                            UserDefaults.standard.removeObject(forKey: "journey.alert.zoneLat")
-                            UserDefaults.standard.removeObject(forKey: "journey.alert.zoneLon")
+                            UserDefaults.standard.removeObject(forKey: CarKey.k("journey.alert.zoneLat", deviceID))
+                            UserDefaults.standard.removeObject(forKey: CarKey.k("journey.alert.zoneLon", deviceID))
                             zoneSaved = false
                         }
                         .buttonStyle(.bordered)
@@ -109,8 +125,8 @@ struct CarAlertsSection: View {
             zoneMessage = JL("موقع السيارة مو معروف هسه.", "The car's location is not known right now.")
             return
         }
-        UserDefaults.standard.set(s.latitude, forKey: "journey.alert.zoneLat")
-        UserDefaults.standard.set(s.longitude, forKey: "journey.alert.zoneLon")
+        UserDefaults.standard.set(s.latitude, forKey: CarKey.k("journey.alert.zoneLat", deviceID))
+        UserDefaults.standard.set(s.longitude, forKey: CarKey.k("journey.alert.zoneLon", deviceID))
         zoneSaved = true
         zoneMessage = JL("انحفظ. يوصلك إشعار لما السيارة تطلع منه أو ترجعله.", "Saved. You will be notified when the car leaves or returns.")
     }

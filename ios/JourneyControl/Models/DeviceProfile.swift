@@ -40,6 +40,15 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
 /// Reads the selected car straight from what DeviceStore saved, for views
 /// (car picture, CarPlay) that are not given the DeviceStore object.
 enum CarProfiles {
+    /// The car's own name for notification titles.
+    static func name(_ deviceID: String) -> String {
+        let d = UserDefaults.standard
+        guard let data = d.data(forKey: "journey.devices.v1"),
+              let list = try? JSONDecoder().decode([DeviceProfile].self, from: data),
+              let car = list.first(where: { $0.deviceID == deviceID }), !car.name.isEmpty else { return "JOURNEY" }
+        return car.name
+    }
+
     static var selected: DeviceProfile? {
         let d = UserDefaults.standard
         guard let data = d.data(forKey: "journey.devices.v1"),
@@ -47,5 +56,31 @@ enum CarProfiles {
         if let s = d.string(forKey: "journey.selected-device.v1"), let id = UUID(uuidString: s),
            let p = list.first(where: { $0.id == id }) { return p }
         return list.first
+    }
+}
+
+/// 2.4.152: settings and readings kept separately for each car.
+enum CarKey {
+    static func k(_ base: String, _ id: String) -> String { id.isEmpty ? base : "\(base).\(id)" }
+    static var selectedID: String { CarProfiles.selected?.deviceID ?? "" }
+    static func sel(_ base: String) -> String { k(base, selectedID) }
+
+    /// Before 2.4.152 these were saved once for the whole app.
+    static let perCarKeys = [
+        "care.lastFuelPct", "care.lastFuelAt", "care.tankLiters", "care.manualConsumption",
+        "last.outsideTemp", "last.cabinTemp", "journey.care.startlog",
+        "journey.alert.lowFuel", "journey.alert.speedLimit", "journey.alert.cabinHot",
+        "journey.alert.zoneRadius", "journey.alert.zoneLat", "journey.alert.zoneLon",
+        "journey.sched.enabled", "journey.sched.hour", "journey.sched.minute", "journey.sched.days",
+    ]
+
+    /// Copies the old app-wide values to the owner's car, once.
+    static func migrate(to id: String) {
+        let d = UserDefaults.standard
+        guard !id.isEmpty, !d.bool(forKey: "journey.percar.migrated.v1") else { return }
+        for base in perCarKeys where d.object(forKey: k(base, id)) == nil {
+            if let v = d.object(forKey: base) { d.set(v, forKey: k(base, id)) }
+        }
+        d.set(true, forKey: "journey.percar.migrated.v1")
     }
 }

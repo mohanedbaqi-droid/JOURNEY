@@ -18,9 +18,10 @@ final class DeviceStore: ObservableObject {
     init() {
         if let data = UserDefaults.standard.data(forKey: devicesKey),
            let decoded = try? JSONDecoder().decode([DeviceProfile].self, from: data) {
-            devices = decoded.isEmpty ? [DeviceProfile(name: JL("سيارة جورني", "Journey vehicle"), deviceID: Self.productionDeviceID)] : decoded
+            devices = decoded
         } else {
-            devices = [DeviceProfile(name: JL("سيارة جورني", "Journey vehicle"), deviceID: Self.productionDeviceID)]
+            // 2.4.152: a new install starts with no car; the add-car screen opens.
+            devices = []
         }
 
         // Migrate only the old placeholder used by earlier build packages.
@@ -34,6 +35,8 @@ final class DeviceStore: ObservableObject {
             devices[i].plate = "27 A 77884"
             if devices[i].make.isEmpty { devices[i].make = "Dodge"; devices[i].model = "Journey" }
         }
+
+        CarKey.migrate(to: (devices.first { $0.deviceID == Self.productionDeviceID } ?? devices.first)?.deviceID ?? "")
 
         if let value = UserDefaults.standard.string(forKey: selectionKey) {
             selectedID = UUID(uuidString: value)

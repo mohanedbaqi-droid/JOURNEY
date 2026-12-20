@@ -56,11 +56,12 @@ final class CarCareStore: ObservableObject {
     /// Dodge Journey tank: 78 L (20.5 US gal).
     /// 2.4.142: the fuel level to show. Live when the car reports it now,
     /// otherwise the last saved reading with its age. nil only before the first one.
-    func fuelShown(_ s: VehicleState) -> (percent: Int, age: TimeInterval?)? {
+    func fuelShown(_ s: VehicleState, id: String? = nil) -> (percent: Int, age: TimeInterval?)? {
+        let car = id ?? CarKey.selectedID
         if s.fuelLevelValid && s.fuelLevelPercent > 0 { return (s.fuelLevelPercent, nil) }
-        let at = defaults.double(forKey: "care.lastFuelAt")
+        let at = defaults.double(forKey: CarKey.k("care.lastFuelAt", car))
         guard at > 0 else { return nil }
-        return (defaults.integer(forKey: "care.lastFuelPct"), max(0, Date().timeIntervalSince1970 - at))
+        return (defaults.integer(forKey: CarKey.k("care.lastFuelPct", car)), max(0, Date().timeIntervalSince1970 - at))
     }
     func fuelText(_ s: VehicleState) -> String? {
         guard let f = fuelShown(s) else { return nil }
@@ -74,8 +75,11 @@ final class CarCareStore: ObservableObject {
     }
 
     var tankLiters: Double {
-        get { let v = defaults.double(forKey: "care.tankLiters"); return v > 0 ? v : 78 }
-        set { defaults.set(newValue, forKey: "care.tankLiters"); revision &+= 1 }
+        get { tank(CarKey.selectedID) }
+        set { defaults.set(newValue, forKey: CarKey.sel("care.tankLiters")); revision &+= 1 }
+    }
+    func tank(_ id: String) -> Double {
+        let v = defaults.double(forKey: CarKey.k("care.tankLiters", id)); return v > 0 ? v : 78
     }
 
     // MARK: storage
@@ -164,9 +168,9 @@ final class CarCareStore: ObservableObject {
         }
         guard state.fuelLevelValid, state.fuelLevelPercent > 0 else { return }
         // 2.4.142: keep the last reading, so the app shows it instead of a dash.
-        if defaults.integer(forKey: "care.lastFuelPct") != state.fuelLevelPercent { revision &+= 1 }
-        defaults.set(state.fuelLevelPercent, forKey: "care.lastFuelPct")
-        defaults.set(now, forKey: "care.lastFuelAt")
+        if defaults.integer(forKey: CarKey.k("care.lastFuelPct", id)) != state.fuelLevelPercent { revision &+= 1 }
+        defaults.set(state.fuelLevelPercent, forKey: CarKey.k("care.lastFuelPct", id))
+        defaults.set(now, forKey: CarKey.k("care.lastFuelAt", id))
         if now - (lastFuelAt[id] ?? 0) < 2 { return }
         lastFuelAt[id] = now
         ingestFuel(id, level: Double(state.fuelLevelPercent), now: now, parked: state.speedKph == 0)
@@ -293,8 +297,8 @@ final class CarCareStore: ObservableObject {
 
     /// 2.4.134: the user's own figure (L/100 km). 0 = automatic.
     var manualConsumption: Double {
-        get { defaults.double(forKey: "care.manualConsumption") }
-        set { defaults.set(newValue, forKey: "care.manualConsumption"); revision &+= 1 }
+        get { defaults.double(forKey: CarKey.sel("care.manualConsumption")) }
+        set { defaults.set(newValue, forKey: CarKey.sel("care.manualConsumption")); revision &+= 1 }
     }
 
     /// The figure used for every estimate: the user's own if set, otherwise
@@ -308,7 +312,8 @@ final class CarCareStore: ObservableObject {
 
     func consumptionOrDefault(_ id: String) -> Double {
         _ = revision
-        if manualConsumption > 0 { return manualConsumption }
+        let manual = defaults.double(forKey: CarKey.k("care.manualConsumption", id))
+        if manual > 0 { return manual }
         return measuredConsumption(id) ?? 11.5
     }
 
@@ -318,7 +323,7 @@ final class CarCareStore: ObservableObject {
 
     // MARK: start log (2.4.140)
 
-    private let startLogKey = "journey.care.startlog"
+    private var startLogKey: String { CarKey.sel("journey.care.startlog") }
     func startLog() -> [StartLogEntry] {
         _ = revision
         guard let d = defaults.data(forKey: startLogKey),

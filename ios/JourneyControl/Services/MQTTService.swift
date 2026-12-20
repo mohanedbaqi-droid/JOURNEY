@@ -883,7 +883,8 @@ final class MQTTService: ObservableObject {
                            "Select a valid vehicle to subscribe to MQTT telemetry")
             return
         }
-        if let previousID = subscribedCloudDeviceID, previousID != deviceID {
+        if let previousID = subscribedCloudDeviceID, previousID != deviceID,
+           !DeviceStore().devices.contains(where: { $0.deviceID == previousID }) {
             mqtt.unsubscribe("journey/\(previousID)/telemetry/state")
             mqtt.unsubscribe("journey/\(previousID)/diagnostics/chunk")
             mqtt.unsubscribe("journey/\(previousID)/ota/ack")
@@ -892,11 +893,18 @@ final class MQTTService: ObservableObject {
             lastCloudStateAt.removeValue(forKey: previousID)
         }
         subscribedCloudDeviceID = deviceID
-        mqtt.subscribe("journey/\(deviceID)/telemetry/state", qos: .qos1)
-        mqtt.subscribe("journey/\(deviceID)/diagnostics/chunk", qos: .qos1)
-        mqtt.subscribe("journey/\(deviceID)/ota/ack", qos: .qos1)
-        mqtt.subscribe("journey/\(deviceID)/track/chunk", qos: .qos1)
-        mqtt.subscribe("journey/\(deviceID)/telemetry/events", qos: .qos1)
+        // 2.4.152: every saved car, so alerts arrive for all of them.
+        var ids = DeviceStore().devices.map(\.deviceID).filter {
+            !$0.isEmpty && !$0.contains("/") && !$0.contains("+") && !$0.contains("#")
+        }
+        if !ids.contains(deviceID) { ids.insert(deviceID, at: 0) }
+        for id in ids {
+            mqtt.subscribe("journey/\(id)/telemetry/state", qos: .qos1)
+            mqtt.subscribe("journey/\(id)/diagnostics/chunk", qos: .qos1)
+            mqtt.subscribe("journey/\(id)/ota/ack", qos: .qos1)
+            mqtt.subscribe("journey/\(id)/track/chunk", qos: .qos1)
+            mqtt.subscribe("journey/\(id)/telemetry/events", qos: .qos1)
+        }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3))
             self?.requestTrackSync(deviceID)
@@ -992,7 +1000,7 @@ final class MQTTService: ObservableObject {
             id: "cloud.\(deviceID).\(type).\(uptime)",
             type: type,
             text: obj["text"] as? String ?? "",
-            vehicleName: "JOURNEY"
+            vehicleName: CarProfiles.name(deviceID)
         )
     }
 
@@ -1404,7 +1412,7 @@ final class MQTTService: ObservableObject {
                 id: state.vehicleEventId,
                 type: state.vehicleEventType,
                 text: state.vehicleEventText,
-                vehicleName: "JOURNEY"
+                vehicleName: CarProfiles.name(deviceID)
             )
             if accepted, !state.vehicleEventId.isEmpty {
                 _ = sendESPCommand(
@@ -1586,10 +1594,10 @@ final class MQTTService: ObservableObject {
                 if let t = state.cabinTempC { merged.cabinTempC = t }
                 // 2.4.146: keep the last temperatures across launches; never blank them.
                 let keep = UserDefaults.standard
-                if let t = merged.outsideTempC { keep.set(t, forKey: "last.outsideTemp") }
-                else if keep.object(forKey: "last.outsideTemp") != nil { merged.outsideTempC = keep.integer(forKey: "last.outsideTemp") }
-                if let t = merged.cabinTempC { keep.set(t, forKey: "last.cabinTemp") }
-                else if keep.object(forKey: "last.cabinTemp") != nil { merged.cabinTempC = keep.double(forKey: "last.cabinTemp") }
+                if let t = merged.outsideTempC { keep.set(t, forKey: CarKey.k("last.outsideTemp", deviceID)) }
+                else if keep.object(forKey: CarKey.k("last.outsideTemp", deviceID)) != nil { merged.outsideTempC = keep.integer(forKey: CarKey.k("last.outsideTemp", deviceID)) }
+                if let t = merged.cabinTempC { keep.set(t, forKey: CarKey.k("last.cabinTemp", deviceID)) }
+                else if keep.object(forKey: CarKey.k("last.cabinTemp", deviceID)) != nil { merged.cabinTempC = keep.double(forKey: CarKey.k("last.cabinTemp", deviceID)) }
                 if let r = state.rangeKm { merged.rangeKm = r }
                 if state.batteryVoltage > 0 { merged.batteryVoltage = state.batteryVoltage }
                 merged.canAwake = state.canAwake
@@ -1633,7 +1641,7 @@ final class MQTTService: ObservableObject {
                 VehicleNotificationService.shared.notifyChanges(
                     from: previous,
                     to: merged,
-                    vehicleName: "JOURNEY"
+                    vehicleName: CarProfiles.name(deviceID)
                 )
             }
             return
@@ -1680,7 +1688,7 @@ final class MQTTService: ObservableObject {
         VehicleNotificationService.shared.notifyChanges(
             from: previous,
             to: merged,
-            vehicleName: "JOURNEY"
+            vehicleName: CarProfiles.name(deviceID)
         )
     }
 

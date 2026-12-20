@@ -85,12 +85,12 @@ struct TemperatureStrip: View {
 enum LastTemps {
     static func outside(_ s: VehicleState) -> Int? {
         let d = UserDefaults.standard
-        if let t = s.outsideTempC { if d.integer(forKey: "last.outsideTemp") != t || d.object(forKey: "last.outsideTemp") == nil { d.set(t, forKey: "last.outsideTemp") }; return t }
-        return d.object(forKey: "last.outsideTemp") != nil ? d.integer(forKey: "last.outsideTemp") : nil
+        if let t = s.outsideTempC { if d.integer(forKey: CarKey.sel("last.outsideTemp")) != t || d.object(forKey: CarKey.sel("last.outsideTemp")) == nil { d.set(t, forKey: CarKey.sel("last.outsideTemp")) }; return t }
+        return d.object(forKey: CarKey.sel("last.outsideTemp")) != nil ? d.integer(forKey: CarKey.sel("last.outsideTemp")) : nil
     }
     static func cabin(_ s: VehicleState) -> Double? {
         let d = UserDefaults.standard
-        if let t = s.cabinTempC { d.set(t, forKey: "last.cabinTemp"); return t }
-        return d.object(forKey: "last.cabinTemp") != nil ? d.double(forKey: "last.cabinTemp") : nil
+        if let t = s.cabinTempC { d.set(t, forKey: CarKey.sel("last.cabinTemp")); return t }
+        return d.object(forKey: CarKey.sel("last.cabinTemp")) != nil ? d.double(forKey: CarKey.sel("last.cabinTemp")) : nil
     }
 }

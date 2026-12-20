@@ -45,7 +45,7 @@ struct CarCareView: View {
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
             case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
-            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle) }
+            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
             }
         }

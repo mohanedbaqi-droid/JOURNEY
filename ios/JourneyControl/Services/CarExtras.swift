@@ -9,6 +9,9 @@ private func journeyNotify(_ id: String, _ title: String, _ body: String, catego
     let content = UNMutableNotificationContent()
     content.title = title
     content.body = body
+    // 2.4.152: with more than one car, say which car.
+    let cars = DeviceStore().devices
+    if cars.count > 1, let car = cars.first(where: { id.hasSuffix($0.deviceID) }) { content.subtitle = car.name }
     content.sound = .default
     content.threadIdentifier = "journey.care"
     if let category { content.categoryIdentifier = category }
@@ -246,8 +249,8 @@ final class CarWatch {
         guard cal.component(.hour, from: now) == 23, age < 900 else { return }
         let day = cal.ordinality(of: .day, in: .era, for: now) ?? 0
         let d = UserDefaults.standard
-        guard d.integer(forKey: nightKey) != day else { return }
-        d.set(day, forKey: nightKey)
+        guard d.integer(forKey: CarKey.k(nightKey, id)) != day else { return }
+        d.set(day, forKey: CarKey.k(nightKey, id))
         guard settingOn("journey.settings.notifyLeave") else { return }
         let st = MQTTService.shared.state(for: id)
         let locked = st.canLockValid ? st.canLocked : st.simulatedLocked
@@ -315,7 +318,7 @@ final class LeaveReminder {
 final class CarAlerts {
     static let shared = CarAlerts()
     private let d = UserDefaults.standard
-    private var lowFuelSent = false
+    private var lowFuelSent: Set<String> = []
     private var speedSentAt: [String: Date] = [:]
     private var inZone: [String: Bool] = [:]
     private var cabinSentAt: [String: Date] = [:]
@@ -329,18 +332,18 @@ final class CarAlerts {
     }
 
     /// Scheduled start, run by the app (settings saved in the My car page).
-    private var schedLastKey = ""
+    private var schedDone: Set<String> = []
     private func schedule(id: String, _ s: VehicleState, now: Date) {
-        guard d.bool(forKey: "journey.sched.enabled") else { return }
+        guard d.bool(forKey: CarKey.k("journey.sched.enabled", id)) else { return }
         let cal = Calendar.current
-        let days = d.object(forKey: "journey.sched.days") == nil ? 0x1F : d.integer(forKey: "journey.sched.days")
-        let hour = d.object(forKey: "journey.sched.hour") == nil ? 7 : d.integer(forKey: "journey.sched.hour")
-        let minute = d.integer(forKey: "journey.sched.minute")
+        let days = d.object(forKey: CarKey.k("journey.sched.days", id)) == nil ? 0x1F : d.integer(forKey: CarKey.k("journey.sched.days", id))
+        let hour = d.object(forKey: CarKey.k("journey.sched.hour", id)) == nil ? 7 : d.integer(forKey: CarKey.k("journey.sched.hour", id))
+        let minute = d.integer(forKey: CarKey.k("journey.sched.minute", id))
         let wd = cal.component(.weekday, from: now) - 1   // 0 = Sunday
         guard days & (1 << wd) != 0, cal.component(.hour, from: now) == hour, cal.component(.minute, from: now) == minute else { return }
         let key = "\(id).\(cal.ordinality(of: .day, in: .era, for: now) ?? 0)"
-        guard key != schedLastKey else { return }
-        schedLastKey = key
+        guard !schedDone.contains(key) else { return }
+        schedDone.insert(key)
         let running = s.simulatedEngineRunning || (s.rpmValid && s.rpm > 300)
         let moving = (s.speedValid && s.speedKph > 0) || s.gpsSpeed > 3
         let locked = s.canLockValid ? s.canLocked : s.simulatedLocked
@@ -359,12 +362,12 @@ final class CarAlerts {
     }
 
     private func lowFuel(id: String, _ s: VehicleState) {
-        guard settingOn("journey.alert.lowFuel"), let f = CarCareStore.shared.fuelShown(s) else { return }
-        if f.percent > 20 { lowFuelSent = false; return }
-        guard f.percent <= 15, !lowFuelSent else { return }
-        lowFuelSent = true
+        guard settingOn(CarKey.k("journey.alert.lowFuel", id)), let f = CarCareStore.shared.fuelShown(s, id: id) else { return }
+        if f.percent > 20 { lowFuelSent.remove(id); return }
+        guard f.percent <= 15, !lowFuelSent.contains(id) else { return }
+        lowFuelSent.insert(id)
         let care = CarCareStore.shared
-        let liters = Double(f.percent) / 100 * care.tankLiters
+        let liters = Double(f.percent) / 100 * care.tank(id)
         let km = Int(care.rangeKm(id, liters: liters).rounded())
         journeyNotify("journey.alert.fuel.\(id)", JL("⛽️ البانزين قليل", "⛽️ Low fuel"),
                       JL("باقي \(f.percent)% (حوالي \(Int(liters.rounded())) لتر)، تكفي تقريباً \(km) كم.",
@@ -372,7 +375,7 @@ final class CarAlerts {
     }
 
     private func speed(id: String, _ s: VehicleState, now: Date) {
-        let limit = d.integer(forKey: "journey.alert.speedLimit")
+        let limit = d.integer(forKey: CarKey.k("journey.alert.speedLimit", id))
         guard limit > 0 else { return }
         let v = s.speedValid ? s.speedKph : Int(s.gpsSpeed.rounded())
         guard v >= limit else { return }
@@ -384,9 +387,9 @@ final class CarAlerts {
     }
 
     private func zone(id: String, _ s: VehicleState) {
-        guard d.object(forKey: "journey.alert.zoneLat") != nil, s.gpsValid, s.latitude != 0 else { return }
-        let center = CLLocation(latitude: d.double(forKey: "journey.alert.zoneLat"), longitude: d.double(forKey: "journey.alert.zoneLon"))
-        let r = max(d.double(forKey: "journey.alert.zoneRadius"), 100)
+        guard d.object(forKey: CarKey.k("journey.alert.zoneLat", id)) != nil, s.gpsValid, s.latitude != 0 else { return }
+        let center = CLLocation(latitude: d.double(forKey: CarKey.k("journey.alert.zoneLat", id)), longitude: d.double(forKey: CarKey.k("journey.alert.zoneLon", id)))
+        let r = max(d.double(forKey: CarKey.k("journey.alert.zoneRadius", id)), 100)
         let dist = CLLocation(latitude: s.latitude, longitude: s.longitude).distance(from: center)
         // 20 % hysteresis so GPS drift at the edge does not flip it.
         let now: Bool
@@ -399,7 +402,7 @@ final class CarAlerts {
     }
 
     private func cabin(id: String, _ s: VehicleState, now: Date) {
-        let hot = d.object(forKey: "journey.alert.cabinHot") == nil ? 45 : d.integer(forKey: "journey.alert.cabinHot")
+        let hot = d.object(forKey: CarKey.k("journey.alert.cabinHot", id)) == nil ? 45 : d.integer(forKey: CarKey.k("journey.alert.cabinHot", id))
         guard hot > 0, let t = s.cabinTempC, !s.simulatedEngineRunning else { return }
         guard t >= Double(hot) else { return }
         if let last = cabinSentAt[id], now.timeIntervalSince(last) < 3600 { return }

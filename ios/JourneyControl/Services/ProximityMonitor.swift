@@ -785,7 +785,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
                 sendPresence(nearby: false, rssi: rssi, deviceID: deviceID, peripheral: peripheral, characteristic: characteristic, force: true)
                 Task { @MainActor in
                     VehicleNotificationService.shared.notifyKeylessDeparture(
-                        vehicleName: "JOURNEY",
+                        vehicleName: CarProfiles.name(deviceID),
                         lockDelaySeconds: config.lockDelaySeconds
                     )
                 }
