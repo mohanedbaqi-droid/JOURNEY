@@ -86,7 +86,6 @@ struct CustomCarPhotoView: View {
                 .scaledToFit()
                 .frame(maxHeight: 190)
                 .shadow(color: .black.opacity(0.45), radius: 12, y: 8)
-            if !profile.plate.isEmpty { IraqPlateView(text: profile.plate).frame(width: 170, height: 40) }
             HStack(spacing: 14) {
                 if let t = LastTemps.outside(state) { Label("\(t)°", systemImage: "thermometer.sun.fill").foregroundStyle(.yellow) }
                 if let c = LastTemps.cabin(state) { Label("\(Int(c.rounded()))°", systemImage: "car.fill").foregroundStyle(.orange) }

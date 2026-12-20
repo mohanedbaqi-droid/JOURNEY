@@ -46,7 +46,6 @@ struct GenericCarView: View {
                 .frame(height: 130)
                 .foregroundStyle(LinearGradient(colors: [.white.opacity(0.95), .gray.opacity(0.6)], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
-            IraqPlateView(text: profile.plate).frame(width: 170, height: 40)
             let title = [profile.make, profile.model].filter { !$0.isEmpty }.joined(separator: " ")
             if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
             HStack(spacing: 14) {

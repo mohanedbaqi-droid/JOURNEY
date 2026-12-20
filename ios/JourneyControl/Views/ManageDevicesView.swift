@@ -61,7 +61,7 @@ struct ManageDevicesView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(device.name).foregroundStyle(.primary)
-                                    Text([device.plate, [device.make, device.model].filter { !$0.isEmpty }.joined(separator: " "), device.deviceID]
+                                    Text([[device.make, device.model].filter { !$0.isEmpty }.joined(separator: " "), device.deviceID]
                                             .filter { !$0.isEmpty }.joined(separator: " • "))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
@@ -133,8 +133,6 @@ private struct AddDeviceView: View {
                         .autocorrectionDisabled()
                 }
                 Section(JL("السيارة", "Car")) {
-                    TextField(JL("رقم اللوحة، مثال: 27 A 77884", "Plate, e.g. 27 A 77884"), text: $plate)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     TextField(JL("الشركة، مثال: Toyota", "Make, e.g. Toyota"), text: $make).autocorrectionDisabled()
                     TextField(JL("الموديل، مثال: Camry", "Model, e.g. Camry"), text: $model).autocorrectionDisabled()
                 }
@@ -177,13 +175,8 @@ private struct EditCarView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    IraqPlateView(text: car.plate).frame(height: 50).padding(.vertical, 6)
-                }
                 Section(JL("السيارة", "Car")) {
                     TextField(JL("الاسم", "Name"), text: $car.name)
-                    TextField(JL("رقم اللوحة", "Plate"), text: $car.plate)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     TextField(JL("الشركة", "Make"), text: $car.make).autocorrectionDisabled()
                     TextField(JL("الموديل", "Model"), text: $car.model).autocorrectionDisabled()
                 }
