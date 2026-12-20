@@ -772,6 +772,7 @@ final class MQTTService: ObservableObject {
                     let s = MQTTService.shared
                     s.ensureCloudConnected(staleAfter: 20)
                     BackgroundLog.shared.noteAlive(connected: s.connection == .connected)
+                    CarWatch.shared.tick()
                     if s.connection == .connected, let c = s.client, let id = s.subscribedCloudDeviceID {
                         BackgroundLog.shared.upload(using: c, deviceID: id)
                     }

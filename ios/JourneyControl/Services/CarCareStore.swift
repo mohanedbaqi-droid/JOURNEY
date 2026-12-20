@@ -19,6 +19,14 @@ struct BatterySample: Codable, Hashable {
     let running: Bool
 }
 
+/// 2.4.140: one engine start, sent by the ESP: battery before the start and
+/// its lowest point while cranking (0 = not caught).
+struct StartLogEntry: Codable, Hashable {
+    let t: TimeInterval
+    let rest: Double
+    let low: Double
+}
+
 struct LevelPoint: Codable, Hashable {
     let t: TimeInterval
     let v: Double
@@ -277,6 +285,26 @@ final class CarCareStore: ObservableObject {
     // MARK: battery
 
     func battery(_ id: String) -> [BatterySample] { _ = revision; return book(id).battery }
+
+    // MARK: start log (2.4.140)
+
+    private let startLogKey = "journey.care.startlog"
+    func startLog() -> [StartLogEntry] {
+        _ = revision
+        guard let d = defaults.data(forKey: startLogKey),
+              let list = try? JSONDecoder().decode([StartLogEntry].self, from: d) else { return [] }
+        return list
+    }
+    func addStart(rest: Double, low: Double) {
+        var list = startLog()
+        let now = Date().timeIntervalSince1970
+        // BLE and the server can both deliver the same start.
+        if let last = list.last, now - last.t < 120 { return }
+        list.append(StartLogEntry(t: now, rest: rest, low: low))
+        if list.count > 90 { list.removeFirst(list.count - 90) }
+        if let d = try? JSONEncoder().encode(list) { defaults.set(d, forKey: startLogKey) }
+        revision += 1
+    }
 
     // MARK: maintenance
 

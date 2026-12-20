@@ -200,6 +200,61 @@ enum CarLocationShare {
     }
 }
 
+// MARK: - 2.4.140: "the car stopped reporting" and the night lock reminder
+
+@MainActor
+final class CarWatch {
+    static let shared = CarWatch()
+    private var serverUpSince: Date?
+    private var staleSent: Set<String> = []
+    private let nightKey = "journey.carwatch.nightDay"
+
+    /// Called by the 15 s server watchdog, in the foreground and background.
+    func tick() {
+        let s = MQTTService.shared
+        let now = Date()
+        if s.connection == .connected {
+            if serverUpSince == nil { serverUpSince = now }
+        } else {
+            serverUpSince = nil
+        }
+        for (id, at) in s.lastStateAt {
+            let age = now.timeIntervalSince(at)
+            // Only when the phone itself has been online for 5 minutes, so a
+            // phone without Internet never blames the car.
+            if let up = serverUpSince, now.timeIntervalSince(up) >= 300, age >= 900 {
+                if settingOn("journey.settings.notifyOffline"), !staleSent.contains(id) {
+                    staleSent.insert(id)
+                    journeyNotify("journey.offline.\(id)", JL("📡 السيارة ما ترد", "📡 Car not responding"),
+                                  JL("القطعة ما ترسل من \(Int(age / 60)) دقيقة. ممكن انقطعت الكهرباء عنها أو الشبكة.", "The car unit has not reported for \(Int(age / 60)) minutes. It may have lost power or signal."))
+                }
+            } else if age < 120, staleSent.contains(id) {
+                staleSent.remove(id)
+                journeyNotify("journey.offline.\(id)", JL("✅ السيارة رجعت ترد", "✅ Car is back online"),
+                              JL("القطعة رجعت ترسل طبيعي.", "The car unit is reporting again."))
+            }
+            nightCheck(id: id, age: age, now: now)
+        }
+    }
+
+    /// Once a night, from 11 pm: the car is off and not locked.
+    private func nightCheck(id: String, age: TimeInterval, now: Date) {
+        let cal = Calendar.current
+        guard cal.component(.hour, from: now) == 23, age < 900 else { return }
+        let day = cal.ordinality(of: .day, in: .era, for: now) ?? 0
+        let d = UserDefaults.standard
+        guard d.integer(forKey: nightKey) != day else { return }
+        d.set(day, forKey: nightKey)
+        guard settingOn("journey.settings.notifyLeave") else { return }
+        let st = MQTTService.shared.state(for: id)
+        let locked = st.canLockValid ? st.canLocked : st.simulatedLocked
+        if !locked && !st.simulatedEngineRunning {
+            journeyNotify("journey.night.unlocked.\(id)", JL("🔓 السيارة مو مقفولة", "🔓 Car not locked"),
+                          JL("صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", "It is 11 pm and the car is still unlocked."))
+        }
+    }
+}
+
 // MARK: - "You left something on" reminder
 
 @MainActor

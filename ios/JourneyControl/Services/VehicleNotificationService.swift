@@ -41,6 +41,17 @@ final class VehicleNotificationService {
         let key = "journey.vehicle.event.delivered.\(id)"
         if defaults.bool(forKey: key) { return true }
 
+        // 2.4.140: the start log is recorded silently; only a weak start alerts.
+        if type == "battery_start" {
+            let nums = text.split(whereSeparator: { !"0123456789.".contains($0) }).compactMap { Double($0) }.filter { $0 > 5 && $0 < 20 }
+            let rest = nums.first ?? 0
+            let low = nums.count > 1 ? nums[1] : 0
+            if rest > 0 { CarCareStore.shared.addStart(rest: rest, low: low) }
+            if !(low > 0 && low < 9.6) {
+                defaults.set(true, forKey: key)
+                return true
+            }
+        }
         if type == "keyless_presence_near" {
             if defaults.bool(forKey: proximityNearKey) {
                 defaults.set(true, forKey: key)
@@ -99,6 +110,7 @@ final class VehicleNotificationService {
         case "esp_temperature_high": return JL("تنبيه: حرارة شريحة ESP مرتفعة — افحص التهوية", "Warning: high ESP chip temperature — check ventilation")
         case "esp_temperature_critical": return JL("تحذير: حرارة شريحة ESP مرتفعة جداً — افحص التهوية والتغذية", "Warning: very high ESP chip temperature — check ventilation and power")
         case "coolant_high": return JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature")
+        case "battery_start": return JL("التشغيل كان ضعيف، افحص البطارية", "Weak engine start, check the battery")
         case "battery_low": return JL("تحذير: فولت بطارية السيارة منخفض", "Warning: low vehicle battery voltage")
         case "theft_door_open": return JL("تنبيه: انفتح باب والسيارة مقفولة", "Alert: a door opened while the car is locked")
         case "theft_engine_start": return JL("تنبيه: السيارة اشتغلت وتلفونك مو قريب", "Alert: the engine started without your phone nearby")

@@ -98,6 +98,11 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
      }
     } else {
      keepCloudWatch()
+     val nowW=SystemClock.elapsedRealtime()
+     if(nowW-lastCarWatchAt>=15000){
+      lastCarWatchAt=nowW
+      runCatching{CarWatch.tick(getApplication(),mqtt.isConnected(),if(lastAnyStateAt==0L)-1L else nowW-lastAnyStateAt,_realState.value)}
+     }
      val expired=_realState.value.expire(SystemClock.elapsedRealtime())
      if(expired!=_realState.value){
       _realState.value=expired
@@ -283,8 +288,11 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   return dispatch("remote_start",JSONObject(),true)
  }
 
+ private var lastAnyStateAt=0L
+ private var lastCarWatchAt=0L
  private fun mergeState(packet:String,source:String="BLE"){
   if(demoEnabled.value)return
+  lastAnyStateAt=SystemClock.elapsedRealtime()
   runCatching {
    val old=_realState.value
    val next=JourneyStateDecoder.merge(old,JSONObject(packet),SystemClock.elapsedRealtime())

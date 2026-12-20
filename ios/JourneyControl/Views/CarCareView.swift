@@ -512,6 +512,30 @@ struct BatteryHistoryView: View {
             } header: {
                 Text(JL("فولتية البطارية", "Battery voltage"))
             }
+            Section {
+                let starts = Array(care.startLog().suffix(15).reversed())
+                if starts.isEmpty {
+                    Text(JL("لسه ماكو تشغيلات مسجلة. كل مرة تشغل السيارة تنسجل هنا الفولتية قبل التشغيل وأوطى نقطة وصلتها.", "No starts recorded yet. Each engine start records the voltage before it and its lowest point."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    ForEach(starts, id: \.t) { e in
+                        HStack {
+                            Text(Date(timeIntervalSince1970: e.t), format: .dateTime.day().month().hour().minute())
+                                .font(.caption)
+                            Spacer()
+                            Text(String(format: "%.1f", e.rest)).monospacedDigit()
+                            Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                            Text(e.low > 0 ? String(format: "%.1f V", e.low) : "—")
+                                .monospacedDigit().bold()
+                                .foregroundStyle(e.low <= 0 ? Color.secondary : e.low < 9.6 ? Color.red : e.low < 10.2 ? Color.orange : Color.green)
+                        }
+                    }
+                }
+            } header: {
+                Text(JL("سجل التشغيل", "Start log"))
+            } footer: {
+                Text(JL("قبل التشغيل ← أوطى نقطة وقت التشغيل. البطارية الزينة ما تنزل تحت 10 فولت تقريباً. إذا نزلت تحت 9.6 يوصلك تنبيه.", "Before start → lowest while cranking. A healthy battery stays above about 10 V. Below 9.6 V you get an alert."))
+            }
         }
     }
 

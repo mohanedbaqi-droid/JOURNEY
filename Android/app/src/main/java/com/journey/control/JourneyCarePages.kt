@@ -508,6 +508,20 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
             Note(L("المنطقة الحمرة تحت 12 فولت. الطبيعي واقفة 12.4–12.8، والمحرك شغال 13.5–14.7.", "Red area is below 12 V. Normal is 12.4–12.8 at rest and 13.5–14.7 running."))
         }
     }
+    // 2.4.140: start log
+    val ctx = LocalContext.current
+    val starts = remember(s.engineRunning) { StartLog.all(ctx).takeLast(15).reversed() }
+    GlassCard {
+        SectionTitle(L("سجل التشغيل", "Start log"), Icons.Default.BatteryChargingFull)
+        if (starts.isEmpty()) Note(L("لسه ماكو تشغيلات مسجلة. كل مرة تشغل السيارة تنسجل هنا الفولتية قبل التشغيل وأوطى نقطة وصلتها.", "No starts recorded yet. Each engine start records the voltage before it and its lowest point."))
+        else {
+            val fmt = SimpleDateFormat("d/M HH:mm", Locale.US)
+            starts.forEach { e ->
+                Row2(fmt.format(Date(e.t)), f1(e.rest) + " → " + (if (e.low > 0) f1(e.low) + " V" else "—"))
+            }
+            Note(L("قبل التشغيل ← أوطى نقطة وقت التشغيل. البطارية الزينة ما تنزل تحت 10 فولت تقريباً. إذا نزلت تحت 9.6 يوصلك تنبيه.", "Before start → lowest while cranking. A healthy battery stays above about 10 V. Below 9.6 V you get an alert."))
+        }
+    }
 }
 
 // ---------------- settings card: alerts and backup ----------------

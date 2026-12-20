@@ -428,6 +428,16 @@ object VehicleEvents {
         val key = id.ifBlank { "$type.${System.currentTimeMillis() / 30000}" }
         if (!seen.add(key)) return true
         if (seen.size > 200) seen.remove(seen.first())
+        // 2.4.140: the start log is recorded silently; only a weak start alerts.
+        if (type == "battery_start") {
+            val nums = Regex("[0-9]+\\.[0-9]+").findAll(text).mapNotNull { it.value.toDoubleOrNull() }.filter { it in 5.0..20.0 }.toList()
+            val rest = nums.getOrNull(0) ?: 0.0
+            val low = nums.getOrNull(1) ?: 0.0
+            if (rest > 0) StartLog.add(c, rest, low)
+            if (!(low > 0 && low < 9.6)) return true
+            CareNotify.show(c, 7790, "JOURNEY", if (CareText.en(c)) "Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested." else text + ". التشغيل ضعيف، افحص البطارية.")
+            return true
+        }
         val now = System.currentTimeMillis()
         if (cloud && now - (lastByType[type] ?: 0) < 30_000) return true
         lastByType[type] = now
@@ -437,6 +447,62 @@ object VehicleEvents {
         val body = label(en, type) ?: text.ifBlank { return true }
         CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 JOURNEY" else "JOURNEY", body, urgent = theft)
         return true
+    }
+}
+
+/** 2.4.140: one entry per engine start: battery before it and its lowest point while cranking. */
+object StartLog {
+    data class Entry(val t: Long, val rest: Double, val low: Double)
+    private fun p(c: Context) = c.getSharedPreferences("journey.care", Context.MODE_PRIVATE)
+    fun all(c: Context): List<Entry> = runCatching {
+        val a = org.json.JSONArray(p(c).getString("startlog", "[]"))
+        (0 until a.length()).map { a.getJSONObject(it).run { Entry(getLong("t"), getDouble("r"), getDouble("l")) } }
+    }.getOrDefault(emptyList())
+    fun add(c: Context, rest: Double, low: Double) {
+        val list = all(c).toMutableList()
+        val now = System.currentTimeMillis()
+        if (list.isNotEmpty() && now - list.last().t < 120_000) return   // BLE and server both deliver it
+        list += Entry(now, rest, low)
+        val keep = list.takeLast(90)
+        val a = org.json.JSONArray()
+        keep.forEach { a.put(org.json.JSONObject().put("t", it.t).put("r", it.rest).put("l", it.low)) }
+        p(c).edit().putString("startlog", a.toString()).apply()
+    }
+}
+
+/** 2.4.140: "the car stopped reporting" and the 11 pm lock reminder. */
+object CarWatch {
+    private var serverUpSince = 0L
+    private var staleSent = false
+    /** [stateAge]: ms since the last state from the car (BLE or server), -1 = none yet. */
+    fun tick(c: Context, serverUp: Boolean, stateAge: Long, s: VehicleState) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        serverUpSince = if (serverUp) (if (serverUpSince == 0L) now else serverUpSince) else 0L
+        val en = CareText.en(c)
+        if (stateAge < 0) return
+        if (serverUpSince != 0L && now - serverUpSince >= 300_000 && stateAge >= 900_000) {
+            if (!staleSent && CareText.flag(c, "notifyOffline", true)) {
+                staleSent = true
+                val m = stateAge / 60_000
+                CareNotify.show(c, 7770, if (en) "📡 Car not responding" else "📡 السيارة ما ترد",
+                    if (en) "The car unit has not reported for $m minutes. It may have lost power or signal." else "القطعة ما ترسل من $m دقيقة. ممكن انقطعت الكهرباء عنها أو الشبكة.", urgent = true)
+            }
+        } else if (stateAge < 120_000 && staleSent) {
+            staleSent = false
+            CareNotify.show(c, 7770, if (en) "✅ Car is back online" else "✅ السيارة رجعت ترد", if (en) "The car unit is reporting again." else "القطعة رجعت ترسل طبيعي.")
+        }
+        // Once a night at 11 pm: engine off and not locked.
+        val cal = java.util.Calendar.getInstance()
+        if (cal.get(java.util.Calendar.HOUR_OF_DAY) != 23 || stateAge >= 900_000) return
+        val day = cal.get(java.util.Calendar.YEAR) * 1000 + cal.get(java.util.Calendar.DAY_OF_YEAR)
+        val p = c.getSharedPreferences("journey.care", Context.MODE_PRIVATE)
+        if (p.getInt("nightDay", 0) == day) return
+        p.edit().putInt("nightDay", day).apply()
+        if (!CareText.flag(c, "notifyLeave", true)) return
+        val locked = if (s.canLockValid) s.canLocked else s.locked
+        if (!locked && !s.engineRunning)
+            CareNotify.show(c, 7771, if (en) "🔓 Car not locked" else "🔓 السيارة مو مقفولة",
+                if (en) "It is 11 pm and the car is still unlocked." else "صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.")
     }
 }
 
