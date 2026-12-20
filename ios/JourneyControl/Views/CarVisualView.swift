@@ -53,11 +53,11 @@ struct CarVisualView: View {
                 tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.88, y: carHeight * 0.32) // rear left
                 tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.88, y: carHeight * 0.80) // front left
                 // 2.4.145: weather at the car above it, the car's own outside sensor
-                // in the front bumper (where the sensor is), the cabin on the windshield.
+                // in the empty space under the front bumper, the cabin on the windshield.
                 tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: .cyan)
                     .position(x: carWidth * 0.5, y: carHeight * 0.05)
                 tempBadge(state.outsideTempC.map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow, small: true)
-                    .position(x: carWidth * 0.5, y: carHeight * 0.885)
+                    .position(x: carWidth * 0.5, y: carHeight * 1.0)
                 tempBadge(state.cabinTempC.map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange, small: true)
                     .position(x: carWidth * 0.5, y: carHeight * 0.25)
             }
