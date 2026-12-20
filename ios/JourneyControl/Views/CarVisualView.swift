@@ -51,7 +51,6 @@ struct CarVisualView: View {
                 tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.12, y: carHeight * 0.80) // front right
                 tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.88, y: carHeight * 0.32) // rear left
                 tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.88, y: carHeight * 0.80) // front left
-                tempBadge.position(x: carWidth * 0.5, y: carHeight * 0.05)
             }
             .frame(width: carWidth, height: carHeight)
             .position(x: proxy.size.width / 2, y: carHeight / 2 - 46 * scale)

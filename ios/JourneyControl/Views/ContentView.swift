@@ -276,6 +276,7 @@ struct ContentView: View {
     private func overviewPage(device: DeviceProfile, vehicle: VehicleState) -> some View {
         ScrollView {
             VStack(spacing: 18) {
+                AnyView(TemperatureStrip(vehicle: vehicle))
                 AnyView(quickNavigation)
                 AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
                 AnyView(statusStrip(vehicle))

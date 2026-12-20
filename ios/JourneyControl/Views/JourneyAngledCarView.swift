@@ -195,7 +195,6 @@ struct JourneyAngledCarView: View {
             tireBadge(psi(1)).position(x: size.width * 0.11, y: size.height * 0.72) // front right
             tireBadge(psi(2)).position(x: size.width * 0.88, y: size.height * 0.30) // rear left
             tireBadge(psi(0)).position(x: size.width * 0.89, y: size.height * 0.72) // front left
-            tempBadge.position(x: size.width * 0.5, y: size.height * 0.10)
         }
         .frame(width: size.width, height: size.height)
     }

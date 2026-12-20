@@ -151,6 +151,8 @@ struct VehicleState: Codable {
     // 2.4.136: filled once the car's CAN messages for these are found.
     var tirePsi: [Double] = []          // FL, FR, RL, RR
     var outsideTempC: Int? = nil
+    /// 2.4.145: cabin temperature from the DS18B20 on the BLE board.
+    var cabinTempC: Double? = nil
     var rangeKm: Int? = nil
     var obdDtcBusy = false
     var obdDtcResult = ""
@@ -222,6 +224,7 @@ struct VehicleState: Codable {
         case fuelCandidateValid = "fcv"
         case tirePsi = "tp"
         case outsideTemp = "oat"
+        case cabinTemp = "cab"
         case range = "rg"
     }
 
@@ -390,6 +393,7 @@ struct VehicleState: Codable {
         obdDtcAgeSec = try box.decodeIfPresent(Int.self, forKey: .obdDtcAgeSec) ?? -1
         tirePsi = (try? compact.decodeIfPresent([Double].self, forKey: .tirePsi)) ?? []
         outsideTempC = try? compact.decodeIfPresent(Int.self, forKey: .outsideTemp)
+        cabinTempC = try? compact.decodeIfPresent(Double.self, forKey: .cabinTemp)
         rangeKm = try? compact.decodeIfPresent(Int.self, forKey: .range)
         lastEvent = try box.decodeIfPresent(String.self, forKey: .lastEvent) ?? (try compact.decodeIfPresent(String.self, forKey: .event) ?? "waiting")
         uptimeSeconds = try box.decodeIfPresent(UInt64.self, forKey: .uptimeSeconds) ?? (try compact.decodeIfPresent(UInt64.self, forKey: .uptime) ?? 0)

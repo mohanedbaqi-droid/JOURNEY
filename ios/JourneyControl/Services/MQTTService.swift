@@ -1583,6 +1583,7 @@ final class MQTTService: ObservableObject {
                 if let raw = state.fuelCandidateRaw { merged.fuelCandidateRaw = raw }
                 if state.tirePsi.count == 4 { merged.tirePsi = state.tirePsi }
                 if let t = state.outsideTempC { merged.outsideTempC = t }
+                if let t = state.cabinTempC { merged.cabinTempC = t }
                 if let r = state.rangeKm { merged.rangeKm = r }
                 if state.batteryVoltage > 0 { merged.batteryVoltage = state.batteryVoltage }
                 merged.canAwake = state.canAwake
