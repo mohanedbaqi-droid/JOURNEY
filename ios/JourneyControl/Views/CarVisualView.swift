@@ -47,10 +47,10 @@ struct CarVisualView: View {
                 // 2.4.143: outside temperature and tyre pressure, as on the angled
                 // model. The car faces the viewer: driver side on the screen's right.
                 let p = state.tirePsi.count == 4 ? state.tirePsi : []
-                tireBadge(p.isEmpty ? nil : p[3]).position(x: carWidth * 0.07, y: carHeight * 0.32) // rear right
-                tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.07, y: carHeight * 0.80) // front right
-                tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.93, y: carHeight * 0.32) // rear left
-                tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.93, y: carHeight * 0.80) // front left
+                tireBadge(p.isEmpty ? nil : p[3]).position(x: carWidth * 0.12, y: carHeight * 0.32) // rear right
+                tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.12, y: carHeight * 0.80) // front right
+                tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.88, y: carHeight * 0.32) // rear left
+                tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.88, y: carHeight * 0.80) // front left
                 tempBadge.position(x: carWidth * 0.5, y: carHeight * 0.05)
             }
             .frame(width: carWidth, height: carHeight)
