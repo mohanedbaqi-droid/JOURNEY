@@ -44,6 +44,8 @@ struct CarVisualView: View {
                         .position(x: carWidth * 0.54, y: carHeight * 0.16)
                         .accessibilityLabel(JL("البنيد مفتوح في الديمو", "Demo hood open"))
                 }
+                // 2.4.143: outside temperature, as on the angled model.
+                tempBadge.position(x: carWidth * 0.5, y: carHeight * 0.05)
             }
             .frame(width: carWidth, height: carHeight)
             .position(x: proxy.size.width / 2, y: carHeight / 2 - 46 * scale)
@@ -52,6 +54,23 @@ struct CarVisualView: View {
         .aspectRatio(1794.0 / 1165.0, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(JL("جورني، طبقات الأبواب والأضواء", "Journey, door and light layers"))
+    }
+
+    private var tempBadge: some View {
+        let text = state.outsideTempC.map { "\($0)°" } ?? "--°"
+        return HStack(spacing: 4) {
+            Image(systemName: "thermometer.medium")
+                .font(.system(size: 12, weight: .semibold))
+            Text(text)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .monospacedDigit()
+        }
+        .foregroundStyle(state.outsideTempC == nil ? Color.secondary : Color.yellow)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(.black.opacity(0.45), in: Capsule())
+        .overlay(Capsule().stroke(Color.yellow.opacity(0.45), lineWidth: 1))
+        .opacity(state.outsideTempC == nil ? 0.55 : 1)
     }
 
     private func layer(_ suffix: String, visible: Bool = true) -> some View {
