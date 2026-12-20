@@ -68,8 +68,8 @@ struct FuelLogView: View {
         let consumption = care.consumption(deviceID)
         List {
             Section {
-                if vehicle.fuelLevelValid {
-                    let liters = Double(vehicle.fuelLevelPercent) / 100 * care.tankLiters
+                if let f = care.fuelShown(vehicle) {
+                    let liters = Double(f.percent) / 100 * care.tankLiters
                     row(JL("بالخزان هسه", "In the tank now"), tankLine(liters))
                     row(JL("يكفي تقريباً", "Range about"), rangeLine(liters))
                 } else {
@@ -160,7 +160,7 @@ struct FuelLogView: View {
     }
 
     private func tankLine(_ liters: Double) -> String {
-        let pct: String = "\(vehicle.fuelLevelPercent)% • "
+        let pct: String = (care.fuelText(vehicle) ?? "\(vehicle.fuelLevelPercent)%") + " • "
         return pct + CarCareFormat.liters(liters)
     }
     private func rangeLine(_ liters: Double) -> String {

@@ -54,6 +54,25 @@ final class CarCareStore: ObservableObject {
         set { defaults.set(newValue, forKey: "care.fuelPrice"); revision &+= 1 }
     }
     /// Dodge Journey tank: 78 L (20.5 US gal).
+    /// 2.4.142: the fuel level to show. Live when the car reports it now,
+    /// otherwise the last saved reading with its age. nil only before the first one.
+    func fuelShown(_ s: VehicleState) -> (percent: Int, age: TimeInterval?)? {
+        if s.fuelLevelValid && s.fuelLevelPercent > 0 { return (s.fuelLevelPercent, nil) }
+        let at = defaults.double(forKey: "care.lastFuelAt")
+        guard at > 0 else { return nil }
+        return (defaults.integer(forKey: "care.lastFuelPct"), max(0, Date().timeIntervalSince1970 - at))
+    }
+    func fuelText(_ s: VehicleState) -> String? {
+        guard let f = fuelShown(s) else { return nil }
+        guard let age = f.age, age >= 60 else { return "\(f.percent)%" }
+        let a = Int(age)
+        let when: String
+        if a < 3600 { when = JL("قبل \(a / 60) دقيقة", "\(a / 60) min ago") }
+        else if a < 86400 { when = JL("قبل \(a / 3600) ساعة", "\(a / 3600) h ago") }
+        else { when = JL("قبل \(a / 86400) يوم", "\(a / 86400) d ago") }
+        return "\(f.percent)% • " + when
+    }
+
     var tankLiters: Double {
         get { let v = defaults.double(forKey: "care.tankLiters"); return v > 0 ? v : 78 }
         set { defaults.set(newValue, forKey: "care.tankLiters"); revision &+= 1 }
@@ -144,6 +163,10 @@ final class CarCareStore: ObservableObject {
             checkMaintenanceDue(id)
         }
         guard state.fuelLevelValid, state.fuelLevelPercent > 0 else { return }
+        // 2.4.142: keep the last reading, so the app shows it instead of a dash.
+        if defaults.integer(forKey: "care.lastFuelPct") != state.fuelLevelPercent { revision &+= 1 }
+        defaults.set(state.fuelLevelPercent, forKey: "care.lastFuelPct")
+        defaults.set(now, forKey: "care.lastFuelAt")
         if now - (lastFuelAt[id] ?? 0) < 2 { return }
         lastFuelAt[id] = now
         ingestFuel(id, level: Double(state.fuelLevelPercent), now: now, parked: state.speedKph == 0)

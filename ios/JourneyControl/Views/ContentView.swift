@@ -979,7 +979,7 @@ struct ContentView: View {
             }
             HStack {
                 metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—")
-                metric(JL("بنزين", "Fuel"), value: state.obdConnected && state.fuelLevelValid ? "\(state.fuelLevelPercent)%" : "—")
+                metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—")
                 metric(JL("OBD رد/ث", "OBD responses/s"), value: state.obdConnected ? "\(state.obdResponseRate)" : "—")
             }
             HStack {
@@ -1865,7 +1865,7 @@ private struct OBDStatusView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("البانزين", "Fuel")).font(.headline)
                         obdRow(JL("القراءة الخام", "Raw reading"), vehicle.fuelCandidateRaw.map { "\($0)" } ?? "—")
-                        obdRow(JL("النسبة", "Level"), vehicle.fuelLevelValid ? "\(vehicle.fuelLevelPercent)%" : JL("تحتاج معايرة النص أو الممتلئ", "Needs the half or full point"))
+                        obdRow(JL("النسبة", "Level"), CarCareStore.shared.fuelText(vehicle) ?? JL("ينقرا أول ما يشتغل المحرك", "Read once the engine runs"))
                         Text(JL("الفارغ مسجّل (63). عبّي للنص واضغط «نص الخزان الآن»، وبعدين عبّي فول واضغط «الخزان ممتلئ الآن». السيارة لازم تكون شغالة والقراءة الخام ظاهرة.", "Empty is recorded (63). Fill to half and tap “Half tank now”, then fill up and tap “Tank is full now”. The car must be on with the raw reading showing."))
                             .font(.caption).foregroundStyle(.secondary)
                         HStack {
@@ -3442,9 +3442,9 @@ struct TroubleCodesView: View {
             // same short pause as the automatic fault-code check.
             HStack(spacing: 8) {
                 Image(systemName: "fuelpump.fill").foregroundStyle(.orange)
-                if vehicle.fuelLevelValid {
-                    let liters = Double(vehicle.fuelLevelPercent) / 100 * care.tankLiters
-                    Text(JL("البانزين: \(vehicle.fuelLevelPercent)% (حوالي \(Int(liters.rounded())) لتر)", "Fuel: \(vehicle.fuelLevelPercent)% (about \(Int(liters.rounded())) L)"))
+                if let f = care.fuelShown(vehicle), let text = care.fuelText(vehicle) {
+                    let liters = Double(f.percent) / 100 * care.tankLiters
+                    Text(JL("البانزين: \(text) (حوالي \(Int(liters.rounded())) لتر)", "Fuel: \(text) (about \(Int(liters.rounded())) L)"))
                         .font(.subheadline.weight(.semibold))
                 } else {
                     Text(JL("البانزين: ينقرا أول ما يشتغل المحرك", "Fuel: read once the engine runs"))
