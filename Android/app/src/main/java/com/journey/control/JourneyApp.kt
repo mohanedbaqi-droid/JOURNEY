@@ -614,16 +614,17 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   }
   OutlinedButton({cal("empty")},enabled=canCal){Text(L("الخزان فارغ الآن","Tank is empty now"),fontSize=12.sp)}
   HorizontalDivider(color=ink.copy(alpha=.1f))
-  Text(L("البحث عن رسالة البانزين: اضغط «بحث بكل رسائل CAN» قبل التعبئة، وبعد 40 ثانية اسحب التشخيص. عيدها بعد التعبئة.","Finding the fuel message: tap “Sweep all CAN messages” before filling up, pull diagnostics after 40 s, and repeat after filling."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("نسبة البانزين تجي من كمبيوتر السيارة كل 5 دقايق والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The fuel level comes from the car computer every 5 minutes while the engine runs. The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("can_sniff"))"ok_sweep" else "fail"},enabled=on&&s.obdConnected){Icon(Icons.Default.Search,null);Spacer(Modifier.width(6.dp));Text(L("بحث بكل رسائل CAN","Sweep all CAN messages"))}
  }
  GlassCard{
   SectionTitle(L("الأخطاء والتحليل","Faults and analysis"),Icons.Default.MedicalServices)
   val codes=runCatching{val a=JSONArray(s.dtc);(0 until a.length()).map{a.getString(it)}}.getOrElse{if(s.dtc.isBlank())emptyList() else listOf(s.dtc)}
   val allCodes=(codes+s.pendingCodes.codes()+s.permanentCodes.codes()).distinct()
+  Row2(L("البانزين","Fuel"),if(s.fuelValid)"${s.fuel}% (~${(s.fuel/100.0*CarCare.tankLiters).toInt()} L)" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
   if(allCodes.isEmpty())Row2(L("الأكواد","Codes"),L("لا توجد أكواد","No codes"))
   allCodes.forEach{c->val e=TroubleCodes.describe(English.current,c);Column{Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp,color=when(e.severity){2->Color(0xFFEF4444);1->Color(0xFFF97316);else->Cyan});Text(e.advice,fontSize=12.sp,color=ink.copy(alpha=.65f))}}
-  Text(L("فحص الأكواد يدوي فقط؛ لا يوجد فحص دوري بالخلفية.","Code scanning is manual only. There is no periodic background scan."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("البانزين والأخطاء ينقرن وحدهن كل 5 دقايق والمحرك شغال، وتكدر تفحص يدوياً هم.","Fuel and fault codes are read automatically every 5 minutes while the engine runs. You can also scan manually."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
   Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){

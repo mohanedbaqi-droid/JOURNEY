@@ -1880,7 +1880,7 @@ private struct OBDStatusView: View {
                             .font(.caption)
                             .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
                         Divider()
-                        Text(JL("البحث عن رسالة البانزين: اضغط «بحث بكل رسائل CAN» قبل التعبئة، وبعد 40 ثانية اسحب التشخيص. عيدها بعد التعبئة.", "Finding the fuel message: tap “Sweep all CAN messages” before filling up, pull diagnostics after 40 s, and repeat after filling."))
+                        Text(JL("نسبة البانزين تجي من كمبيوتر السيارة كل 5 دقايق والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.", "The fuel level comes from the car computer every 5 minutes while the engine runs. The full CAN sweep takes about 7 minutes."))
                             .font(.caption).foregroundStyle(.secondary)
                         Button(JL("بحث بكل رسائل CAN", "Sweep all CAN messages"), systemImage: "magnifyingglass.circle.fill") { sweepCan() }
                             .buttonStyle(.bordered)
@@ -1938,7 +1938,7 @@ private struct OBDStatusView: View {
     private func sweepCan() {
         guard let deviceID else { return }
         let command = VehicleCommand(action: .canSniff)
-        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("بدأ البحث (40 ثانية). بعدها اسحب التشخيص.", "Sweep started (40 s). Then pull diagnostics.") : JL("تعذر إرسال طلب البحث", "Could not send sweep request")
+        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("بدأ البحث (حوالي 7 دقايق). بعدها اسحب التشخيص.", "Sweep started (about 7 minutes). Then pull diagnostics.") : JL("تعذر إرسال طلب البحث", "Could not send sweep request")
     }
 
     private func scanTroubleCodes() {
@@ -3434,9 +3434,25 @@ final class PhoneLocationProvider: NSObject, ObservableObject, CLLocationManager
 /// 2.4.130: fault codes with their meaning (stored, pending, permanent).
 struct TroubleCodesView: View {
     let vehicle: VehicleState
+    @ObservedObject private var care = CarCareStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // 2.4.141: fuel level from the car computer (PID 2F), read in the
+            // same short pause as the automatic fault-code check.
+            HStack(spacing: 8) {
+                Image(systemName: "fuelpump.fill").foregroundStyle(.orange)
+                if vehicle.fuelLevelValid {
+                    let liters = Double(vehicle.fuelLevelPercent) / 100 * care.tankLiters
+                    Text(JL("البانزين: \(vehicle.fuelLevelPercent)% (حوالي \(Int(liters.rounded())) لتر)", "Fuel: \(vehicle.fuelLevelPercent)% (about \(Int(liters.rounded())) L)"))
+                        .font(.subheadline.weight(.semibold))
+                } else {
+                    Text(JL("البانزين: ينقرا أول ما يشتغل المحرك", "Fuel: read once the engine runs"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Text(JL("البانزين والأخطاء ينقرن وحدهن كل 5 دقايق والمحرك شغال.", "Fuel and fault codes are read automatically every 5 minutes while the engine runs."))
+                .font(.caption).foregroundStyle(.secondary)
             if vehicle.obdDtcBusy {
                 HStack(spacing: 8) {
                     ProgressView()
