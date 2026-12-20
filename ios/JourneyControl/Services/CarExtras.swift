@@ -1,4 +1,5 @@
 import Foundation
+import CoreLocation
 import UserNotifications
 
 // 2.4.133: backup/restore, monthly report, share the car's location and the
@@ -234,6 +235,7 @@ final class CarWatch {
                               JL("القطعة رجعت ترسل طبيعي.", "The car unit is reporting again."))
             }
             nightCheck(id: id, age: age, now: now)
+            if age < 120 { CarAlerts.shared.check(id: id, state: s.state(for: id), now: now) }
         }
     }
 
@@ -297,5 +299,81 @@ final class LeaveReminder {
         }
         // Stop watching after an hour parked.
         parks[id] = off > 3600 ? nil : p
+    }
+}
+
+// MARK: - 2.4.147: low fuel, speed, home zone and hot cabin alerts
+
+/// Phone-side alerts, checked every 15 s with the server watchdog.
+/// Settings (UserDefaults):
+///  journey.alert.lowFuel      Bool, default on (15 %)
+///  journey.alert.speedLimit   Int km/h, 0 = off
+///  journey.alert.zoneLat/Lon  the saved place; zoneRadius in metres
+///  journey.alert.cabinHot     Int °C, 0 = off (default 45)
+@MainActor
+final class CarAlerts {
+    static let shared = CarAlerts()
+    private let d = UserDefaults.standard
+    private var lowFuelSent = false
+    private var speedSentAt: [String: Date] = [:]
+    private var inZone: [String: Bool] = [:]
+    private var cabinSentAt: [String: Date] = [:]
+
+    func check(id: String, state s: VehicleState, now: Date) {
+        lowFuel(id: id, s)
+        speed(id: id, s, now: now)
+        zone(id: id, s)
+        cabin(id: id, s, now: now)
+    }
+
+    private func lowFuel(id: String, _ s: VehicleState) {
+        guard settingOn("journey.alert.lowFuel"), let f = CarCareStore.shared.fuelShown(s) else { return }
+        if f.percent > 20 { lowFuelSent = false; return }
+        guard f.percent <= 15, !lowFuelSent else { return }
+        lowFuelSent = true
+        let care = CarCareStore.shared
+        let liters = Double(f.percent) / 100 * care.tankLiters
+        let km = Int((liters / max(care.consumptionOrDefault(id), 1) * 100).rounded())
+        journeyNotify("journey.alert.fuel.\(id)", JL("⛽️ البانزين قليل", "⛽️ Low fuel"),
+                      JL("باقي \(f.percent)% (حوالي \(Int(liters.rounded())) لتر)، تكفي تقريباً \(km) كم.",
+                         "\(f.percent)% left (about \(Int(liters.rounded())) L), roughly \(km) km."))
+    }
+
+    private func speed(id: String, _ s: VehicleState, now: Date) {
+        let limit = d.integer(forKey: "journey.alert.speedLimit")
+        guard limit > 0 else { return }
+        let v = s.speedValid ? s.speedKph : Int(s.gpsSpeed.rounded())
+        guard v >= limit else { return }
+        if let last = speedSentAt[id], now.timeIntervalSince(last) < 600 { return }
+        speedSentAt[id] = now
+        journeyNotify("journey.alert.speed.\(id)", JL("🏎️ سرعة عالية", "🏎️ Speeding"),
+                      JL("السيارة ماشية \(v) كم/س، أكثر من الحد اللي حطيته (\(limit)).",
+                         "The car is doing \(v) km/h, above your limit of \(limit)."))
+    }
+
+    private func zone(id: String, _ s: VehicleState) {
+        guard d.object(forKey: "journey.alert.zoneLat") != nil, s.gpsValid, s.latitude != 0 else { return }
+        let center = CLLocation(latitude: d.double(forKey: "journey.alert.zoneLat"), longitude: d.double(forKey: "journey.alert.zoneLon"))
+        let r = max(d.double(forKey: "journey.alert.zoneRadius"), 100)
+        let dist = CLLocation(latitude: s.latitude, longitude: s.longitude).distance(from: center)
+        // 20 % hysteresis so GPS drift at the edge does not flip it.
+        let now: Bool
+        if dist < r * 0.8 { now = true } else if dist > r * 1.2 { now = false } else { return }
+        defer { inZone[id] = now }
+        guard let was = inZone[id], was != now else { return }
+        journeyNotify("journey.alert.zone.\(id)", now ? JL("🏠 السيارة وصلت", "🏠 Car arrived") : JL("🚗 السيارة طلعت", "🚗 Car left"),
+                      now ? JL("السيارة وصلت للمكان المحفوظ.", "The car reached the saved place.")
+                          : JL("السيارة طلعت من المكان المحفوظ.", "The car left the saved place."))
+    }
+
+    private func cabin(id: String, _ s: VehicleState, now: Date) {
+        let hot = d.object(forKey: "journey.alert.cabinHot") == nil ? 45 : d.integer(forKey: "journey.alert.cabinHot")
+        guard hot > 0, let t = s.cabinTempC, !s.simulatedEngineRunning else { return }
+        guard t >= Double(hot) else { return }
+        if let last = cabinSentAt[id], now.timeIntervalSince(last) < 3600 { return }
+        cabinSentAt[id] = now
+        journeyNotify("journey.alert.cabin.\(id)", JL("🔥 السيارة حارة من جوه", "🔥 Hot cabin"),
+                      JL("حرارة داخل السيارة \(Int(t.rounded()))°. تكدر تشغلها عن بعد حتى تبرد قبل ما تطلع.",
+                         "Inside the car it is \(Int(t.rounded()))°. You can start it remotely to cool it down first."))
     }
 }

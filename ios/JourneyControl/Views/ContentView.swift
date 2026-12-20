@@ -1864,27 +1864,15 @@ private struct OBDStatusView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("البانزين", "Fuel")).font(.headline)
-                        obdRow(JL("القراءة الخام", "Raw reading"), vehicle.fuelCandidateRaw.map { "\($0)" } ?? "—")
+                        // 2.4.147: the level comes from the car computer (PID 2F);
+                        // the old 180:B6 calibration and the CAN sweep are gone.
                         obdRow(JL("النسبة", "Level"), CarCareStore.shared.fuelText(vehicle) ?? JL("ينقرا أول ما يشتغل المحرك", "Read once the engine runs"))
-                        Text(JL("الفارغ مسجّل (63). عبّي للنص واضغط «نص الخزان الآن»، وبعدين عبّي فول واضغط «الخزان ممتلئ الآن». السيارة لازم تكون شغالة والقراءة الخام ظاهرة.", "Empty is recorded (63). Fill to half and tap “Half tank now”, then fill up and tap “Tank is full now”. The car must be on with the raw reading showing."))
-                            .font(.caption).foregroundStyle(.secondary)
-                        HStack {
-                            Button(JL("نص الخزان الآن", "Half tank now"), systemImage: "fuelpump") { calibrateFuel("half") }
-                                .buttonStyle(.borderedProminent)
-                            Button(JL("الخزان ممتلئ الآن", "Tank is full now"), systemImage: "fuelpump.fill") { calibrateFuel("full") }
-                                .buttonStyle(.borderedProminent)
+                        if let f = CarCareStore.shared.fuelShown(vehicle) {
+                            let liters = Double(f.percent) / 100 * CarCareStore.shared.tankLiters
+                            obdRow(JL("بالخزان", "In the tank"), String(format: JL("حوالي %.0f لتر", "about %.0f L"), liters))
                         }
-                        .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
-                        Button(JL("الخزان فارغ الآن", "Tank is empty now"), systemImage: "fuelpump.slash") { calibrateFuel("empty") }
-                            .buttonStyle(.bordered)
-                            .font(.caption)
-                            .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
-                        Divider()
-                        Text(JL("نسبة البانزين تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.", "The fuel level comes from the car computer every 15 minutes while the engine runs. The full CAN sweep takes about 7 minutes."))
+                        Text(JL("تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال، وآخر قراءة تبقى معروضة.", "Read from the car computer every 15 minutes while the engine runs; the last reading stays on screen."))
                             .font(.caption).foregroundStyle(.secondary)
-                        Button(JL("بحث بكل رسائل CAN", "Sweep all CAN messages"), systemImage: "magnifyingglass.circle.fill") { sweepCan() }
-                            .buttonStyle(.bordered)
-                            .disabled(deviceID == nil || !vehicle.obdConnected)
                     }
                     .padding(14)
                     .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
@@ -1892,7 +1880,7 @@ private struct OBDStatusView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("الأخطاء والتحليل", "Faults and analysis")).font(.headline)
                         TroubleCodesView(vehicle: vehicle)
-                        Text(JL("الفحص يصير بس لما تدوس الزر. يوكف قراءة الـ CAN حدود 3 ثواني وبعدها ترجع.", "Scans run only when you tap the button. CAN reading pauses about 3 s, then resumes."))
+                        Text(JL("الأخطاء تنقرا وحدها كل 15 دقيقة والمحرك شغال، وتكدر تفحص هسه بالزر.", "Codes are read automatically every 15 minutes while the engine runs; tap to scan now."))
                             .font(.caption).foregroundStyle(.secondary)
                         Button(vehicle.obdDtcBusy ? JL("جاري الفحص…", "Scanning…") : JL("فحص الأخطاء الآن", "Scan trouble codes now"), systemImage: "stethoscope") { scanTroubleCodes() }
                             .buttonStyle(.borderedProminent)
@@ -2790,6 +2778,8 @@ private struct MQTTSettingsView: View {
                 } header: {
                     Label(tr(JL("الإشعارات", "Notifications"), "Notifications"), systemImage: "bell.badge.fill")
                 }
+
+                CarAlertsSection()
 
                 Section {
                     Button {

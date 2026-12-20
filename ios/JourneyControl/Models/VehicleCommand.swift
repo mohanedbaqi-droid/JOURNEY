@@ -48,6 +48,7 @@ enum BenchAction: String, Codable, Hashable {
     case connectionPriority = "connection_priority"
     case fuelCalibrate = "fuel_calibrate"
     case canSniff = "can_sniff"
+    case startSchedule = "start_schedule"
 }
 
 struct KeylessEntryConfig: Codable, Equatable {
@@ -88,6 +89,7 @@ struct VehicleCommand: Codable {
     let connectionPriority: ESPConnectionPriority?
     let fuelPoint: String?
     let cloudSettings: ESPCloudSettings?
+    let startSchedule: StartSchedule?
 
     /// BLE commands must stay compact.  Encoding Swift optionals with the
     /// compiler-generated encoder writes every unused field as `null`, which
@@ -96,11 +98,11 @@ struct VehicleCommand: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
-        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings
+        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings, startSchedule
     }
     private enum ExtraKeys: String, CodingKey { case diagChunk }
 
-    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil) {
+    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil, startSchedule: StartSchedule? = nil) {
         self.id = UUID().uuidString
         self.phoneID = AppConfig.phoneID
         self.action = action
@@ -120,6 +122,7 @@ struct VehicleCommand: Codable {
         self.connectionPriority = connectionPriority
         self.fuelPoint = fuelPoint
         self.cloudSettings = cloudSettings
+        self.startSchedule = startSchedule
     }
 
     func encode(to encoder: Encoder) throws {
@@ -149,7 +152,17 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(connectionPriority, forKey: .connectionPriority)
         try container.encodeIfPresent(fuelPoint, forKey: .fuelPoint)
         try container.encodeIfPresent(cloudSettings, forKey: .cloudSettings)
+        try container.encodeIfPresent(startSchedule, forKey: .startSchedule)
     }
+}
+
+/// 2.4.147: scheduled remote start, kept on the car (Baghdad time).
+/// days: bit0 = Sunday ... bit6 = Saturday.
+struct StartSchedule: Codable, Equatable {
+    var enabled: Bool
+    var hour: Int
+    var minute: Int
+    var days: Int
 }
 
 struct ESPConnectionPriority: Codable, Equatable {
