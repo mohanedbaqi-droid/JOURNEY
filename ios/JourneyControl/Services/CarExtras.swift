@@ -10,7 +10,7 @@ private func journeyNotify(_ id: String, _ title: String, _ body: String, catego
     content.title = title
     content.body = body
     // 2.4.152: with more than one car, say which car.
-    let cars = DeviceStore().devices
+    let cars = CarProfiles.all
     if cars.count > 1, let car = cars.first(where: { id.hasSuffix($0.deviceID) }) { content.subtitle = car.name }
     content.sound = .default
     content.threadIdentifier = "journey.care"

@@ -40,6 +40,13 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
 /// Reads the selected car straight from what DeviceStore saved, for views
 /// (car picture, CarPlay) that are not given the DeviceStore object.
 enum CarProfiles {
+    /// Every saved car, read straight from storage (safe off the main actor).
+    static var all: [DeviceProfile] {
+        guard let data = UserDefaults.standard.data(forKey: "journey.devices.v1"),
+              let list = try? JSONDecoder().decode([DeviceProfile].self, from: data) else { return [] }
+        return list
+    }
+
     /// The car's own name for notification titles.
     static func name(_ deviceID: String) -> String {
         let d = UserDefaults.standard
