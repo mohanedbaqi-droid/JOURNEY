@@ -390,11 +390,14 @@ final class CarCareStore: ObservableObject {
             b.maintenance[i].lastDate = Date()
         }
     }
-    func setInterval(_ id: String, itemID: String, km: Double, months: Int) {
+    func setInterval(_ id: String, itemID: String, km: Double, months: Int, lastKm: Double? = nil, lastDate: Date? = nil) {
         update(id) { b in
             guard let i = b.maintenance.firstIndex(where: { $0.id == itemID }) else { return }
             b.maintenance[i].everyKm = km
             b.maintenance[i].everyMonths = months
+            // 2.4.150: when the last service was done (odometer and date).
+            if let lastKm, lastKm > 0 { b.maintenance[i].lastKm = lastKm }
+            if let lastDate { b.maintenance[i].lastDate = lastDate }
         }
     }
 

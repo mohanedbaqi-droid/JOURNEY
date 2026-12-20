@@ -5,12 +5,13 @@ import UserNotifications
 // 2.4.133: backup/restore, monthly report, share the car's location and the
 // "you left something on" reminder. All on the phone; nothing new from the car.
 
-private func journeyNotify(_ id: String, _ title: String, _ body: String) {
+private func journeyNotify(_ id: String, _ title: String, _ body: String, category: String? = nil) {
     let content = UNMutableNotificationContent()
     content.title = title
     content.body = body
     content.sound = .default
     content.threadIdentifier = "journey.care"
+    if let category { content.categoryIdentifier = category }
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
 }
 
@@ -252,7 +253,7 @@ final class CarWatch {
         let locked = st.canLockValid ? st.canLocked : st.simulatedLocked
         if !locked && !st.simulatedEngineRunning {
             journeyNotify("journey.night.unlocked.\(id)", JL("🔓 السيارة مو مقفولة", "🔓 Car not locked"),
-                          JL("صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", "It is 11 pm and the car is still unlocked."))
+                          JL("صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", "It is 11 pm and the car is still unlocked."), category: "JOURNEY_LOCK")
         }
     }
 }
@@ -295,7 +296,7 @@ final class LeaveReminder {
         if !p.sentUnlocked, off >= 600, !s.simulatedLocked, !s.simulatedDoorsOpen {
             p.sentUnlocked = true
             journeyNotify("journey.leave.unlocked.\(id)", JL("🔓 السيارة مو مقفولة", "🔓 Car not locked"),
-                          JL("صار 10 دقايق السيارة طافية ومو مقفولة.", "The car has been off and unlocked for 10 minutes."))
+                          JL("صار 10 دقايق السيارة طافية ومو مقفولة.", "The car has been off and unlocked for 10 minutes."), category: "JOURNEY_LOCK")
         }
         // Stop watching after an hour parked.
         parks[id] = off > 3600 ? nil : p
@@ -347,7 +348,8 @@ final class CarAlerts {
             : moving ? JL("السيارة ماشية", "the car is moving")
             : !locked ? JL("السيارة مو مقفولة", "the car is not locked") : nil
         if let reason {
-            journeyNotify("journey.sched.\(id)", JL("⏰ التشغيل المجدول ما صار", "⏰ Scheduled start skipped"), reason)
+            journeyNotify("journey.sched.\(id)", JL("⏰ التشغيل المجدول ما صار", "⏰ Scheduled start skipped"), reason,
+                          category: !locked && !running && !moving ? "JOURNEY_LOCK" : nil)
             return
         }
         let ok = MQTTService.shared.sendESPCommand(VehicleCommand(action: .start), to: id)
@@ -404,6 +406,6 @@ final class CarAlerts {
         cabinSentAt[id] = now
         journeyNotify("journey.alert.cabin.\(id)", JL("🔥 السيارة حارة من جوه", "🔥 Hot cabin"),
                       JL("حرارة داخل السيارة \(Int(t.rounded()))°. تكدر تشغلها عن بعد حتى تبرد قبل ما تطلع.",
-                         "Inside the car it is \(Int(t.rounded()))°. You can start it remotely to cool it down first."))
+                         "Inside the car it is \(Int(t.rounded()))°. You can start it remotely to cool it down first."), category: "JOURNEY_START")
     }
 }

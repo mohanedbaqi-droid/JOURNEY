@@ -388,7 +388,7 @@ struct MaintenanceView: View {
                         HStack {
                             Button(JL("سويتها هسه", "Done now"), systemImage: "checkmark.circle") { care.markServiced(deviceID, itemID: item.id) }
                                 .buttonStyle(.bordered).font(.caption)
-                            Button(JL("تعديل المدة", "Change interval"), systemImage: "slider.horizontal.3") { editingItem = item }
+                            Button(JL("تعديل", "Edit"), systemImage: "slider.horizontal.3") { editingItem = item }
                                 .buttonStyle(.borderless).font(.caption)
                         }
                     }
@@ -397,8 +397,8 @@ struct MaintenanceView: View {
             }
         }
         .sheet(item: $editingItem) { item in
-            MaintenanceIntervalSheet(item: item) { km, months in
-                care.setInterval(deviceID, itemID: item.id, km: km, months: months)
+            MaintenanceIntervalSheet(item: item) { km, months, lastKm, lastDate in
+                care.setInterval(deviceID, itemID: item.id, km: km, months: months, lastKm: lastKm, lastDate: lastDate)
             }
         }
     }
@@ -431,7 +431,9 @@ struct MaintenanceIntervalSheet: View {
     let item: MaintenanceItem
     @State private var km: Double = 0
     @State private var months: Int = 0
-    let onSave: (Double, Int) -> Void
+    @State private var lastKm: Double = 0
+    @State private var lastDate = Date()
+    let onSave: (Double, Int, Double, Date) -> Void
 
     var body: some View {
         NavigationStack {
@@ -444,16 +446,28 @@ struct MaintenanceIntervalSheet: View {
                 }
                 Stepper(JL("كل \(months) شهر", "Every \(months) months"), value: $months, in: 0...60)
                 Text(JL("صفر يعني ما يحسب على هذا الأساس.", "Zero means it is not tracked that way.")).font(.caption).foregroundStyle(.secondary)
+                Section(JL("آخر مرة انسوت", "Last done")) {
+                    HStack {
+                        Text(JL("على العداد", "At odometer"))
+                        Spacer()
+                        TextField("", value: $lastKm, format: .number.precision(.fractionLength(0)))
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                        Text(JL("كم", "km")).foregroundStyle(.secondary)
+                    }
+                    DatePicker(JL("التاريخ", "Date"), selection: $lastDate, in: ...Date(), displayedComponents: .date)
+                    Text(JL("مثلاً إذا بدلت الدهن على 204000، اكتبه هنا والتطبيق يحسب الباقي من العداد.", "E.g. if the oil was changed at 204000, enter it here and the app counts what is left from the odometer."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             .navigationTitle(CarCareStore.maintenanceTitle(item.id))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(JL("حفظ", "Save")) { onSave(km, months); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(JL("حفظ", "Save")) { onSave(km, months, lastKm, lastDate); dismiss() } }
             }
-            .onAppear { km = item.everyKm; months = item.everyMonths }
+            .onAppear { km = item.everyKm; months = item.everyMonths; lastKm = item.lastKm; lastDate = item.lastDate }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
     }
 }
 

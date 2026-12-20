@@ -100,6 +100,14 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         }
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = self
+        // 2.4.150: buttons on car alerts. They need the phone unlocked.
+        let start = UNNotificationAction(identifier: "journey.action.start", title: JL("شغّل السيارة", "Start the car"), options: [.authenticationRequired])
+        let lock = UNNotificationAction(identifier: "journey.action.lock", title: JL("اقفل", "Lock"), options: [.authenticationRequired])
+        let unlock = UNNotificationAction(identifier: "journey.action.unlock", title: JL("افتح", "Unlock"), options: [.authenticationRequired, .destructive])
+        notificationCenter.setNotificationCategories([
+            UNNotificationCategory(identifier: "JOURNEY_START", actions: [start], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "JOURNEY_LOCK", actions: [lock, unlock], intentIdentifiers: []),
+        ])
         notificationCenter.requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
         if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
             DispatchQueue.main.async {
@@ -138,6 +146,14 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        let actionMap: [String: BenchAction] = ["journey.action.start": .start, "journey.action.lock": .lock, "journey.action.unlock": .unlock]
+        if let action = actionMap[response.actionIdentifier] {
+            Task { @MainActor in
+                await Self.runNotificationAction(action)
+                completionHandler()
+            }
+            return
+        }
         let watchStart = response.notification.request.content.userInfo[
             "journey.watch.startRequest"
         ] as? Bool == true
@@ -151,6 +167,31 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         } else {
             completionHandler()
         }
+    }
+
+    /// Sends the command from a notification button; if the link is down it
+    /// reconnects once and tries again, then tells the user the result.
+    @MainActor
+    static func runNotificationAction(_ action: BenchAction) async {
+        guard let id = DeviceStore().selectedDevice?.deviceID else { return }
+        let mqtt = MQTTService.shared
+        var ok = mqtt.send(action, to: id)
+        if !ok {
+            mqtt.ensureCloudConnected(staleAfter: 0)
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            ok = mqtt.send(action, to: id)
+        }
+        let name: String
+        switch action {
+        case .start: name = JL("التشغيل", "Start")
+        case .lock: name = JL("القفل", "Lock")
+        default: name = JL("الفتح", "Unlock")
+        }
+        let content = UNMutableNotificationContent()
+        content.title = "JOURNEY"
+        content.body = ok ? JL("انرسل أمر \(name).", "\(name) command sent.") : JL("ما انرسل أمر \(name)، السيارة مو متصلة.", "\(name) command not sent: the car is not connected.")
+        content.threadIdentifier = "journey.care"
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.action.result", content: content, trigger: nil))
     }
 
     func application(
