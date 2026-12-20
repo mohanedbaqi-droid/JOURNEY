@@ -44,7 +44,13 @@ struct CarVisualView: View {
                         .position(x: carWidth * 0.54, y: carHeight * 0.16)
                         .accessibilityLabel(JL("البنيد مفتوح في الديمو", "Demo hood open"))
                 }
-                // 2.4.143: outside temperature, as on the angled model.
+                // 2.4.143: outside temperature and tyre pressure, as on the angled
+                // model. The car faces the viewer: driver side on the screen's right.
+                let p = state.tirePsi.count == 4 ? state.tirePsi : []
+                tireBadge(p.isEmpty ? nil : p[3]).position(x: carWidth * 0.07, y: carHeight * 0.32) // rear right
+                tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.07, y: carHeight * 0.80) // front right
+                tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.93, y: carHeight * 0.32) // rear left
+                tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.93, y: carHeight * 0.80) // front left
                 tempBadge.position(x: carWidth * 0.5, y: carHeight * 0.05)
             }
             .frame(width: carWidth, height: carHeight)
@@ -54,6 +60,30 @@ struct CarVisualView: View {
         .aspectRatio(1794.0 / 1165.0, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(JL("جورني، طبقات الأبواب والأضواء", "Journey, door and light layers"))
+    }
+
+    private func tireColor(_ v: Double?) -> Color {
+        guard let v else { return .secondary }
+        if v < 22 { return .red }
+        if v < 28 { return .orange }
+        return .green
+    }
+
+    private func tireBadge(_ v: Double?) -> some View {
+        let text = v.map { String(Int($0.rounded())) } ?? "--"
+        return VStack(spacing: 0) {
+            Text(text)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tireColor(v))
+            Text("PSI")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .frame(width: 50, height: 42)
+        .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(tireColor(v).opacity(0.55), lineWidth: 1))
+        .opacity(v == nil ? 0.55 : 1)
     }
 
     private var tempBadge: some View {
