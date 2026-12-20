@@ -3,8 +3,8 @@ import SwiftUI
 /// 2.4.147: car alerts (low fuel, speed, saved place, hot cabin) and the
 /// scheduled remote start. Shown as two sections in the settings screen.
 struct CarAlertsSection: View {
-    @EnvironmentObject private var mqtt: MQTTService
-    @EnvironmentObject private var devices: DeviceStore
+    let deviceID: String
+    let vehicle: VehicleState
 
     @AppStorage("journey.alert.lowFuel") private var lowFuel = true
     @AppStorage("journey.alert.speedLimit") private var speedLimit = 0
@@ -18,11 +18,30 @@ struct CarAlertsSection: View {
     @AppStorage("journey.sched.minute") private var schedMinute = 0
     // bit0 = Sunday ... bit6 = Saturday. Default Sunday to Thursday.
     @AppStorage("journey.sched.days") private var schedDays = 0x1F
-    @State private var schedMessage: String?
-
-    private var deviceID: String? { devices.selectedDevice?.deviceID }
 
     var body: some View {
+        Section {
+            Toggle(JL("تشغيل مجدول", "Scheduled start"), isOn: $schedOn)
+            DatePicker(JL("الوقت", "Time"), selection: timeBinding, displayedComponents: .hourAndMinute)
+            HStack(spacing: 6) {
+                ForEach(0..<7, id: \.self) { i in
+                    let on = schedDays & (1 << i) != 0
+                    Button(dayName(i)) { schedDays ^= (1 << i) }
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(on ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .buttonStyle(.plain)
+                }
+            }
+            Text(JL("التطبيق يرسل أمر التشغيل بالوقت اللي تختاره، وينحفظ وحده بدون زر. يشتغل والتطبيق بالخلفية، بس إذا سحبته وسديته ما يشتغل. يشغلها بس إذا السيارة مقفولة وطافية وواكفة، وإلا يوصلك إشعار بالسبب.",
+                    "The app sends the start command at the chosen time; it saves by itself. It works with the app in the background, not if you swipe it away. It starts only if the car is locked, off and parked; otherwise you get a notification why."))
+                .font(.footnote).foregroundStyle(.secondary)
+        } header: {
+            Label(JL("التشغيل المجدول", "Scheduled start"), systemImage: "alarm.fill")
+        }
+    }
+
         Section {
             Toggle(JL("البانزين قليل (15%)", "Low fuel (15%)"), isOn: $lowFuel)
             Stepper(value: $speedLimit, in: 0...200, step: 10) {
@@ -71,32 +90,6 @@ struct CarAlertsSection: View {
             Label(JL("تنبيهات السيارة", "Car alerts"), systemImage: "exclamationmark.bubble.fill")
         }
 
-        Section {
-            Toggle(JL("تشغيل مجدول", "Scheduled start"), isOn: $schedOn)
-            DatePicker(JL("الوقت", "Time"), selection: timeBinding, displayedComponents: .hourAndMinute)
-            HStack(spacing: 6) {
-                ForEach(0..<7, id: \.self) { i in
-                    let on = schedDays & (1 << i) != 0
-                    Button(dayName(i)) { schedDays ^= (1 << i) }
-                        .font(.caption.bold())
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                        .background(on ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
-                        .foregroundStyle(on ? Color.white : Color.primary)
-                        .buttonStyle(.plain)
-                }
-            }
-            Button(JL("أرسل الجدول للسيارة", "Send the schedule to the car"), systemImage: "paperplane.fill") { sendSchedule() }
-                .buttonStyle(.borderedProminent)
-                .disabled(deviceID == nil)
-            if let schedMessage { Text(schedMessage).font(.caption).foregroundStyle(.secondary) }
-            Text(JL("القطعة نفسها تشغل السيارة بالوقت اللي تختاره (توقيت بغداد)، حتى لو التطبيق مسدود. تشتغل بس إذا السيارة مقفولة وطافية وواكفة، وإلا يوصلك إشعار بالسبب.",
-                    "The car unit itself starts the car at the chosen time (Baghdad time), even with the app closed. It runs only if the car is locked, off and parked; otherwise you get a notification why."))
-                .font(.footnote).foregroundStyle(.secondary)
-        } header: {
-            Label(JL("التشغيل المجدول", "Scheduled start"), systemImage: "alarm.fill")
-        }
-    }
-
     private var timeBinding: Binding<Date> {
         Binding {
             Calendar.current.date(bySettingHour: schedHour, minute: schedMinute, second: 0, of: Date()) ?? Date()
@@ -111,8 +104,7 @@ struct CarAlertsSection: View {
     }
 
     private func saveZone() {
-        guard let id = deviceID else { return }
-        let s = mqtt.state(for: id)
+        let s = vehicle
         guard s.gpsValid, s.latitude != 0 else {
             zoneMessage = JL("موقع السيارة مو معروف هسه.", "The car's location is not known right now.")
             return
@@ -123,10 +115,4 @@ struct CarAlertsSection: View {
         zoneMessage = JL("انحفظ. يوصلك إشعار لما السيارة تطلع منه أو ترجعله.", "Saved. You will be notified when the car leaves or returns.")
     }
 
-    private func sendSchedule() {
-        guard let id = deviceID else { return }
-        let sch = StartSchedule(enabled: schedOn, hour: schedHour, minute: schedMinute, days: schedDays)
-        let ok = mqtt.sendESPCommand(VehicleCommand(action: .startSchedule, startSchedule: sch), to: id)
-        schedMessage = ok ? JL("انرسل للسيارة.", "Sent to the car.") : JL("ما انرسل، القطعة مو متصلة.", "Not sent: the car unit is not connected.")
-    }
 }

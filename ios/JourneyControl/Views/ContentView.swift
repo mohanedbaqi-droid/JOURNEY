@@ -2779,8 +2779,6 @@ private struct MQTTSettingsView: View {
                     Label(tr(JL("الإشعارات", "Notifications"), "Notifications"), systemImage: "bell.badge.fill")
                 }
 
-                CarAlertsSection()
-
                 Section {
                     Button {
                         exportURL = JourneyBackup.makeBackup(into: FileManager.default.temporaryDirectory)

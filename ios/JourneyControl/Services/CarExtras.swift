@@ -324,6 +324,36 @@ final class CarAlerts {
         speed(id: id, s, now: now)
         zone(id: id, s)
         cabin(id: id, s, now: now)
+        schedule(id: id, s, now: now)
+    }
+
+    /// Scheduled start, run by the app (settings saved in the My car page).
+    private var schedLastKey = ""
+    private func schedule(id: String, _ s: VehicleState, now: Date) {
+        guard d.bool(forKey: "journey.sched.enabled") else { return }
+        let cal = Calendar.current
+        let days = d.object(forKey: "journey.sched.days") == nil ? 0x1F : d.integer(forKey: "journey.sched.days")
+        let hour = d.object(forKey: "journey.sched.hour") == nil ? 7 : d.integer(forKey: "journey.sched.hour")
+        let minute = d.integer(forKey: "journey.sched.minute")
+        let wd = cal.component(.weekday, from: now) - 1   // 0 = Sunday
+        guard days & (1 << wd) != 0, cal.component(.hour, from: now) == hour, cal.component(.minute, from: now) == minute else { return }
+        let key = "\(id).\(cal.ordinality(of: .day, in: .era, for: now) ?? 0)"
+        guard key != schedLastKey else { return }
+        schedLastKey = key
+        let running = s.simulatedEngineRunning || (s.rpmValid && s.rpm > 300)
+        let moving = (s.speedValid && s.speedKph > 0) || s.gpsSpeed > 3
+        let locked = s.canLockValid ? s.canLocked : s.simulatedLocked
+        let reason: String? = running ? JL("السيارة شغالة أصلاً", "the car is already running")
+            : moving ? JL("السيارة ماشية", "the car is moving")
+            : !locked ? JL("السيارة مو مقفولة", "the car is not locked") : nil
+        if let reason {
+            journeyNotify("journey.sched.\(id)", JL("⏰ التشغيل المجدول ما صار", "⏰ Scheduled start skipped"), reason)
+            return
+        }
+        let ok = MQTTService.shared.sendESPCommand(VehicleCommand(action: .start), to: id)
+        journeyNotify("journey.sched.\(id)", JL("⏰ التشغيل المجدول", "⏰ Scheduled start"),
+                      ok ? JL("انرسل أمر تشغيل السيارة.", "The start command was sent.")
+                         : JL("ما كدرت أرسل أمر التشغيل، القطعة مو متصلة.", "Could not send the start command: the car unit is not connected."))
     }
 
     private func lowFuel(id: String, _ s: VehicleState) {

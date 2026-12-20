@@ -36,6 +36,7 @@ struct CarCareView: View {
                 Text(JL("الإحصائيات", "Stats")).tag(1)
                 Text(JL("الصيانة", "Service")).tag(2)
                 Text(JL("البطارية", "Battery")).tag(3)
+                Text(JL("التنبيهات", "Alerts")).tag(5)
             }
             .pickerStyle(.segmented)
             .padding()
@@ -44,6 +45,7 @@ struct CarCareView: View {
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
             case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
+            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle) }
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
             }
         }
@@ -73,7 +75,7 @@ struct FuelLogView: View {
                     row(JL("بالخزان هسه", "In the tank now"), tankLine(liters))
                     row(JL("يكفي تقريباً", "Range about"), rangeLine(liters))
                 } else {
-                    Text(JL("مستوى البانزين ما متوفر هسه (يحتاج السيارة شغالة ومعايرة الخزان).", "Fuel level not available now (needs the car on and the tank calibrated)."))
+                    Text(JL("مستوى البانزين ينقرا أول ما يشتغل المحرك.", "The fuel level is read once the engine runs."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 row(JL("الصرفية المستخدمة", "Consumption used"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), care.consumptionOrDefault(deviceID)) + consumptionSource(consumption))
