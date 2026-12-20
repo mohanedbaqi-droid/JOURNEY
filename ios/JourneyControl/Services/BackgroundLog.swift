@@ -72,7 +72,7 @@ final class BackgroundLog {
         locationCount = 0
     }
 
-    /// Called by the 15 s server watchdog. A line every 15 minutes while in the
+    /// Called by the 15 s server watchdog. A line every 5 minutes while in the
     /// background: a gap between these lines means iOS suspended the app.
     func noteAlive(connected: Bool) {
         guard UIApplication.shared.applicationState != .active,
