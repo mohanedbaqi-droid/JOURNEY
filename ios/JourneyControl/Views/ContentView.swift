@@ -1880,7 +1880,7 @@ private struct OBDStatusView: View {
                             .font(.caption)
                             .disabled(deviceID == nil || vehicle.fuelCandidateRaw == nil)
                         Divider()
-                        Text(JL("نسبة البانزين تجي من كمبيوتر السيارة كل 5 دقايق والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.", "The fuel level comes from the car computer every 5 minutes while the engine runs. The full CAN sweep takes about 7 minutes."))
+                        Text(JL("نسبة البانزين تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.", "The fuel level comes from the car computer every 15 minutes while the engine runs. The full CAN sweep takes about 7 minutes."))
                             .font(.caption).foregroundStyle(.secondary)
                         Button(JL("بحث بكل رسائل CAN", "Sweep all CAN messages"), systemImage: "magnifyingglass.circle.fill") { sweepCan() }
                             .buttonStyle(.bordered)
@@ -3451,7 +3451,7 @@ struct TroubleCodesView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Text(JL("البانزين والأخطاء ينقرن وحدهن كل 5 دقايق والمحرك شغال.", "Fuel and fault codes are read automatically every 5 minutes while the engine runs."))
+            Text(JL("البانزين والأخطاء ينقرن وحدهن كل 15 دقيقة والمحرك شغال.", "Fuel and fault codes are read automatically every 15 minutes while the engine runs."))
                 .font(.caption).foregroundStyle(.secondary)
             if vehicle.obdDtcBusy {
                 HStack(spacing: 8) {

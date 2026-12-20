@@ -496,7 +496,7 @@ struct BatteryHistoryView: View {
                 }
                 .pickerStyle(.segmented)
                 if samples.count < 2 {
-                    Text(JL("لسه ما تجمعت قراءات كافية. التطبيق يسجل قراءة كل 5 دقايق وهو متصل.", "Not enough readings yet. The app records one every 5 minutes while connected."))
+                    Text(JL("لسه ما تجمعت قراءات كافية. التطبيق يسجل قراءة كل 5 دقايق وهو متصل.", "Not enough readings yet. The app records one every 15 minutes while connected."))
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     Chart {
