@@ -285,7 +285,7 @@ struct JourneyMapDashboardView: View {
                             Spacer()
                             Button {
                                 let item = MKMapItem(placemark: MKPlacemark(coordinate: stop.coordinate))
-                                item.name = JL("وقفة JOURNEY", "JOURNEY stop")
+                                item.name = JL("وقفة Sayarti IQ", "Sayarti IQ stop")
                                 item.openInMaps()
                             } label: { Image(systemName: "map").foregroundStyle(.cyan) }
                         }

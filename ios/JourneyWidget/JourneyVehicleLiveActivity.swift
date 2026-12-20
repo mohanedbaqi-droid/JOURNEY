@@ -16,7 +16,7 @@ struct JourneyVehicleLiveActivity: Widget {
                     Image(systemName: "car.side.fill")
                         .font(.system(size: compact ? 14 : 16, weight: .bold))
                         .foregroundStyle(.cyan)
-                    Text("JOURNEY")
+                    Text("SAYARTI IQ")
                         .font(.system(size: compact ? 16 : 18, weight: .heavy, design: .rounded))
                     if context.state.demoMode {
                         Text("DEMO")
@@ -104,7 +104,7 @@ struct JourneyVehicleLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("JOURNEY", systemImage: "car.fill").foregroundStyle(.cyan)
+                    Label("SAYARTI IQ", systemImage: "car.fill").foregroundStyle(.cyan)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(context.state.demoMode ? "DEMO" : (context.state.online ? "LIVE" : "OFFLINE"))

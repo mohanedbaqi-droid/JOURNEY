@@ -683,7 +683,7 @@ struct SmartAssistantView: View {
             lat = last.lat; lon = last.lon; at = Date(timeIntervalSince1970: last.t)
         }
         guard abs(lat) > 0.0001 || abs(lon) > 0.0001 else { return nil }
-        return CarLocationShare.text(name: "JOURNEY", latitude: lat, longitude: lon, at: at)
+        return CarLocationShare.text(name: "Sayarti IQ", latitude: lat, longitude: lon, at: at)
     }
 
     private func tire(_ name: String, _ psi: Double) -> some View {

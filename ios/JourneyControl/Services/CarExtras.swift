@@ -195,7 +195,7 @@ enum CarLocationShare {
     static func text(name: String, latitude: Double, longitude: Double, at: Date?) -> String {
         let lat = String(format: "%.6f", latitude), lon = String(format: "%.6f", longitude)
         var t = JL("موقع \(name):", "\(name) location:")
-        t += "\nhttps://maps.apple.com/?ll=\(lat),\(lon)&q=\(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "JOURNEY")"
+        t += "\nhttps://maps.apple.com/?ll=\(lat),\(lon)&q=\(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Sayarti IQ")"
         t += "\nhttps://www.google.com/maps/search/?api=1&query=\(lat),\(lon)"
         if let at {
             let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .short

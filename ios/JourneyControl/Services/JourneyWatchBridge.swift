@@ -104,7 +104,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
         // and live modes without granting the watch permission to start.
         if action == "start" {
             let content = UNMutableNotificationContent()
-            content.title = "JOURNEY — Apple Watch"
+            content.title = "Sayarti IQ — Apple Watch"
             content.body = "طلب تشغيل من الساعة. افتح التطبيق وأكد باستخدام Face ID."
             content.sound = .default
             content.userInfo = ["journey.watch.startRequest": true]

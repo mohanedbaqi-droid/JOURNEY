@@ -17,7 +17,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var interfaceController: CPInterfaceController?
     private var cancellables = Set<AnyCancellable>()
     private var lastSignature = ""
-    private let rootTemplate = CPListTemplate(title: "JOURNEY", sections: [])
+    private let rootTemplate = CPListTemplate(title: "Sayarti IQ", sections: [])
 
     // MARK: - Scene
 

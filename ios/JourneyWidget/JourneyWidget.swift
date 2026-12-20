@@ -102,7 +102,7 @@ private struct JourneyWidgetView: View {
             Image(systemName: "car.side.fill")
                 .font(.system(size: family == .systemSmall ? 20 : 27))
                 .foregroundStyle(.cyan)
-            Text("JOURNEY").font(.system(size: 15, weight: .bold))
+            Text("SAYARTI IQ").font(.system(size: 15, weight: .bold))
             Text(t("بانتظار تحديث بيانات السيارة", "Waiting for widget data")).font(.system(size: 11, weight: .semibold))
             if family != .systemSmall {
                 Text(t("افتح JOURNEY وحدّث الويدجت. إذا ظهرت علامة مشاركة Keychain الخضراء بالتطبيق وبقي هذا العرض، احذف الويدجت من الشاشة وأضفه من جديد.", "Refresh from JOURNEY. If the Keychain sharing check is green but this view stays, remove and re-add the widget from your Home Screen."))
@@ -140,7 +140,7 @@ private struct JourneyWidgetView: View {
     }
     private var header: some View {
         HStack(spacing: 5) {
-            VStack(alignment: .leading, spacing: 1) { Text("JOURNEY").font(.system(size: 14, weight: .bold)); Text(s.name).font(.system(size: 10)).lineLimit(1) }
+            VStack(alignment: .leading, spacing: 1) { Text("SAYARTI IQ").font(.system(size: 14, weight: .bold)); Text(s.name).font(.system(size: 10)).lineLimit(1) }
             Spacer(minLength: 2)
             Text(s.demoMode ? "DEMO" : (s.online ? t("متصل", "Live") : t("غير متصل", "Offline"))).font(.system(size: 9, weight: .bold)).foregroundStyle(s.demoMode ? .orange : (s.online ? .cyan : .gray))
             Link(destination: URL(string: "journeycontrol://widget/open")!) {
@@ -342,14 +342,14 @@ private struct JourneyWidgetCar: View {
                 .padding(3)
                 .background(.black.opacity(0.75), in: Capsule())
             }
-            .accessibilityLabel(s.demoMode ? "JOURNEY DEMO" : "JOURNEY")
+            .accessibilityLabel(s.demoMode ? "SAYARTI IQ DEMO" : "Sayarti IQ")
     }
 }
 struct JourneyHomeWidget: Widget {
     let kind = "JourneyHomeWidgetV2"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: JourneyWidgetProvider()) { JourneyWidgetView(entry: $0) }
-            .configurationDisplayName("JOURNEY — Updated")
+            .configurationDisplayName("Sayarti IQ — Updated")
             .description("بيانات السيارة وأزرار الفتح والقفل والتشغيل مع Face ID.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }

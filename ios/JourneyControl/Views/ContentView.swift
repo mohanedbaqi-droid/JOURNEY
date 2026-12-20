@@ -175,7 +175,7 @@ struct ContentView: View {
                 NavigationStack {
                     JourneyMapDashboardView(
                         vehicle: devices.selectedDevice.map { mqtt.state(for: $0.deviceID) } ?? VehicleState(),
-                        vehicleName: devices.selectedDevice?.name ?? "JOURNEY",
+                        vehicleName: devices.selectedDevice?.name ?? "Sayarti IQ",
                         deviceID: devices.selectedDevice?.deviceID
                     )
                     .environmentObject(mqtt)
@@ -292,7 +292,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
                 }
-                Text("JOURNEY CONNECTED CONTROL")
+                Text("SAYARTI IQ CONNECTED CONTROL")
                     .font(.caption2.weight(.bold))
                     .tracking(2)
                     .foregroundStyle(JourneyTheme.ink.opacity(0.34))
@@ -581,9 +581,9 @@ struct ContentView: View {
                     Button { showingDevices = true } label: { Label(JL("إدارة السيارات", "Manage cars"), systemImage: "car.2.fill") }
                 } label: {
                 VStack(spacing: 3) {
-                    Text("JOURNEY")
+                    Text("SAYARTI IQ")
                         .font(.system(size: 23, weight: .black, design: .rounded))
-                        .tracking(5)
+                        .tracking(2)
                     HStack(spacing: 4) {
                         Text(device.name).font(.headline)
                         if devices.devices.count > 1 { Image(systemName: "chevron.down").font(.caption.bold()) }
@@ -1053,7 +1053,7 @@ private struct JourneyAppInfoView: View {
                         .background(.cyan.opacity(0.10), in: Circle())
 
                     VStack(spacing: 7) {
-                        Text("JOURNEY")
+                        Text("SAYARTI IQ")
                             .font(.system(size: 30, weight: .black, design: .rounded))
                             .tracking(5)
                         Text(JL("نظام التحكم والتشخيص الذكي للسيارة", "Smart vehicle control and diagnostics"))
@@ -3135,7 +3135,7 @@ private struct SettingsAboutView: View {
     let vehicle: VehicleState
     var body: some View {
         List {
-            Section("JOURNEY") {
+            Section("Sayarti IQ") {
                 JourneyVersionRows(vehicle: vehicle, mainOverride: nil)
             }
             Section(JL("التحديث", "Updates")) {
@@ -3218,7 +3218,7 @@ private struct JourneyIsolatedDemoView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("JOURNEY")
+                    Text("SAYARTI IQ")
                         .font(.system(size: 23, weight: .black, design: .rounded))
                         .tracking(3)
                     Text(JL("المحاكاة على الشاشة الرئيسية", "Home screen simulator"))
@@ -3237,7 +3237,7 @@ private struct JourneyIsolatedDemoView: View {
                         .font(.title3)
                         .frame(width: 40, height: 40)
                 }
-                .accessibilityLabel(JL("إعدادات JOURNEY", "JOURNEY settings"))
+                .accessibilityLabel(JL("إعدادات Sayarti IQ", "Sayarti IQ settings"))
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 10)

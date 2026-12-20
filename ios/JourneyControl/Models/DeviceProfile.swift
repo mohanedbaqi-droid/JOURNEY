@@ -52,7 +52,7 @@ enum CarProfiles {
         let d = UserDefaults.standard
         guard let data = d.data(forKey: "journey.devices.v1"),
               let list = try? JSONDecoder().decode([DeviceProfile].self, from: data),
-              let car = list.first(where: { $0.deviceID == deviceID }), !car.name.isEmpty else { return "JOURNEY" }
+              let car = list.first(where: { $0.deviceID == deviceID }), !car.name.isEmpty else { return "Sayarti IQ" }
         return car.name
     }
 

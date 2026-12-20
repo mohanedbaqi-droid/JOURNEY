@@ -12,17 +12,18 @@ struct IraqPlateView: View {
             HStack(spacing: 0) {
                 VStack(spacing: h * 0.02) {
                     ForEach(["I", "R", "Q"], id: \.self) { l in
-                        Text(l).font(.system(size: h * 0.2, weight: .bold, design: .rounded))
+                        Text(l).font(.system(size: h * 0.19, weight: .heavy, design: .default))
                     }
                 }
-                .frame(width: h * 0.32)
+                .frame(width: h * 0.26)
                 Rectangle().frame(width: max(h * 0.025, 1))
+                // 2.4.153: big, bold and narrow, like the real plate's number.
                 Text(text.isEmpty ? "—" : text)
-                    .font(.system(size: h * 0.62, weight: .heavy, design: .default))
+                    .font(.system(size: h * 0.82, weight: .black, design: .default).width(.condensed))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.3)
+                    .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, h * 0.06)
+                    .padding(.horizontal, h * 0.03)
             }
             .foregroundStyle(.black)
             .background(Color.white, in: RoundedRectangle(cornerRadius: h * 0.08))

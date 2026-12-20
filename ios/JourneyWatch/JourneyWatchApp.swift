@@ -160,7 +160,7 @@ private struct JourneyWatchHome: View {
                     Image(systemName: "car.side.fill")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(cyan)
-                    Text("JOURNEY")
+                    Text("SAYARTI IQ")
                         .font(.system(size: 17, weight: .heavy, design: .rounded))
                     Spacer(minLength: 1)
                     if vehicle.demoMode {

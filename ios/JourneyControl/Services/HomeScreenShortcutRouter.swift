@@ -188,7 +188,7 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         default: name = JL("الفتح", "Unlock")
         }
         let content = UNMutableNotificationContent()
-        content.title = "JOURNEY"
+        content.title = "Sayarti IQ"
         content.body = ok ? JL("انرسل أمر \(name).", "\(name) command sent.") : JL("ما انرسل أمر \(name)، السيارة مو متصلة.", "\(name) command not sent: the car is not connected.")
         content.threadIdentifier = "journey.care"
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.action.result", content: content, trigger: nil))

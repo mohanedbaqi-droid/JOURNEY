@@ -604,7 +604,7 @@ final class MQTTService: ObservableObject {
             let d = defaults
             var snapshot = JourneyWidgetSnapshot()
             snapshot.demoMode = true
-            snapshot.name = "JOURNEY DEMO"
+            snapshot.name = "SAYARTI IQ DEMO"
             snapshot.deviceID = "journey-demo"
             snapshot.english = d.string(forKey: "journey.settings.language") == "en"
             snapshot.speedUnit = d.string(forKey: "journey.settings.speedUnit") ?? "kmh"
