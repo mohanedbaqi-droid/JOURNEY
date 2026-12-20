@@ -191,6 +191,7 @@ struct JourneyAngledCarView: View {
         let p = state.tirePsi.count == 4 ? state.tirePsi : []
         func psi(_ i: Int) -> Double? { p.isEmpty ? nil : p[i] }
         return ZStack {
+            tempBadge.position(x: size.width * 0.5, y: size.height * 0.10)
             tireBadge(psi(3)).position(x: size.width * 0.12, y: size.height * 0.30) // rear right
             tireBadge(psi(1)).position(x: size.width * 0.11, y: size.height * 0.72) // front right
             tireBadge(psi(2)).position(x: size.width * 0.88, y: size.height * 0.30) // rear left

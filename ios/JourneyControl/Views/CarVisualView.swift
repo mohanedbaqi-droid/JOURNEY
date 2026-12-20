@@ -4,6 +4,7 @@ import SwiftUI
 /// Fit the full envelope once; a door or light can never recenter the vehicle.
 struct CarVisualView: View {
     let state: VehicleState
+    @ObservedObject private var weather = WeatherService.shared
     // Visual-only demo overrides; real sensor readings remain untouched.
     var demoDriverRearOpen = false
     var demoHoodOpen = false
@@ -51,14 +52,28 @@ struct CarVisualView: View {
                 tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.12, y: carHeight * 0.80) // front right
                 tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.88, y: carHeight * 0.32) // rear left
                 tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.88, y: carHeight * 0.80) // front left
+                // 2.4.145: weather at the car above it, the car's own outside sensor
+                // in the front bumper (where the sensor is), the cabin on the windshield.
+                tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: .cyan)
+                    .position(x: carWidth * 0.5, y: carHeight * 0.05)
+                tempBadge(state.outsideTempC.map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow, small: true)
+                    .position(x: carWidth * 0.5, y: carHeight * 0.885)
+                tempBadge(state.cabinTempC.map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange, small: true)
+                    .position(x: carWidth * 0.5, y: carHeight * 0.25)
             }
             .frame(width: carWidth, height: carHeight)
             .position(x: proxy.size.width / 2, y: carHeight / 2 - 46 * scale)
         }
         .frame(maxWidth: .infinity)
         .aspectRatio(1794.0 / 1165.0, contentMode: .fit)
+        .onAppear { refreshWeather() }
+        .onChange(of: state.latitude) { _, _ in refreshWeather() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(JL("جورني، طبقات الأبواب والأضواء", "Journey, door and light layers"))
+    }
+
+    private func refreshWeather() {
+        if state.latitude != 0 || state.longitude != 0 { weather.refresh(latitude: state.latitude, longitude: state.longitude) }
     }
 
     private func tireColor(_ v: Double?) -> Color {
@@ -85,21 +100,20 @@ struct CarVisualView: View {
         .opacity(v == nil ? 0.55 : 1)
     }
 
-    private var tempBadge: some View {
-        let text = state.outsideTempC.map { "\($0)°" } ?? "--°"
-        return HStack(spacing: 4) {
-            Image(systemName: "thermometer.medium")
-                .font(.system(size: 12, weight: .semibold))
-            Text(text)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+    private func tempBadge(_ value: String?, icon: String, color: Color, small: Bool = false) -> some View {
+        HStack(spacing: small ? 3 : 4) {
+            Image(systemName: icon)
+                .font(.system(size: small ? 9 : 12, weight: .semibold))
+            Text(value ?? "--°")
+                .font(.system(size: small ? 11 : 15, weight: .bold, design: .rounded))
                 .monospacedDigit()
         }
-        .foregroundStyle(state.outsideTempC == nil ? Color.secondary : Color.yellow)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.black.opacity(0.45), in: Capsule())
-        .overlay(Capsule().stroke(Color.yellow.opacity(0.45), lineWidth: 1))
-        .opacity(state.outsideTempC == nil ? 0.55 : 1)
+        .foregroundStyle(value == nil ? Color.secondary : color)
+        .padding(.horizontal, small ? 6 : 10)
+        .padding(.vertical, small ? 3 : 5)
+        .background(.black.opacity(small ? 0.6 : 0.45), in: Capsule())
+        .overlay(Capsule().stroke(color.opacity(0.45), lineWidth: 1))
+        .opacity(value == nil ? 0.55 : 1)
     }
 
     private func layer(_ suffix: String, visible: Bool = true) -> some View {
