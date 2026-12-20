@@ -56,9 +56,9 @@ struct CarVisualView: View {
                 // in the empty space under the front bumper, the cabin on the windshield.
                 tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: .cyan)
                     .position(x: carWidth * 0.5, y: carHeight * 0.05)
-                tempBadge(state.outsideTempC.map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow, small: true)
+                tempBadge(LastTemps.outside(state).map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow, small: true)
                     .position(x: carWidth * 0.5, y: carHeight * 1.0)
-                tempBadge(state.cabinTempC.map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange, small: true)
+                tempBadge(LastTemps.cabin(state).map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange, small: true)
                     .position(x: carWidth * 0.5, y: carHeight * 0.25)
             }
             .frame(width: carWidth, height: carHeight)

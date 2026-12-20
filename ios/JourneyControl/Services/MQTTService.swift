@@ -1584,6 +1584,12 @@ final class MQTTService: ObservableObject {
                 if state.tirePsi.count == 4 { merged.tirePsi = state.tirePsi }
                 if let t = state.outsideTempC { merged.outsideTempC = t }
                 if let t = state.cabinTempC { merged.cabinTempC = t }
+                // 2.4.146: keep the last temperatures across launches; never blank them.
+                let keep = UserDefaults.standard
+                if let t = merged.outsideTempC { keep.set(t, forKey: "last.outsideTemp") }
+                else if keep.object(forKey: "last.outsideTemp") != nil { merged.outsideTempC = keep.integer(forKey: "last.outsideTemp") }
+                if let t = merged.cabinTempC { keep.set(t, forKey: "last.cabinTemp") }
+                else if keep.object(forKey: "last.cabinTemp") != nil { merged.cabinTempC = keep.double(forKey: "last.cabinTemp") }
                 if let r = state.rangeKm { merged.rangeKm = r }
                 if state.batteryVoltage > 0 { merged.batteryVoltage = state.batteryVoltage }
                 merged.canAwake = state.canAwake

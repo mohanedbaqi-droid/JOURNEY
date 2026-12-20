@@ -50,9 +50,9 @@ struct TemperatureStrip: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            chip(JL("حساس السيارة", "Car sensor"), "thermometer.sun.fill", vehicle.outsideTempC.map { "\($0)°" }, .yellow)
+            chip(JL("حساس السيارة", "Car sensor"), "thermometer.sun.fill", LastTemps.outside(vehicle).map { "\($0)°" }, .yellow)
             chip(JL("الطقس", "Weather"), "cloud.sun.fill", weather.temperatureC.map { "\(Int($0.rounded()))°" }, .cyan)
-            chip(JL("داخل السيارة", "Cabin"), "car.fill", vehicle.cabinTempC.map { "\(Int($0.rounded()))°" }, .orange)
+            chip(JL("داخل السيارة", "Cabin"), "car.fill", LastTemps.cabin(vehicle).map { "\(Int($0.rounded()))°" }, .orange)
         }
         .onAppear { refresh() }
         .onChange(of: vehicle.latitude) { _, _ in refresh() }
@@ -77,5 +77,20 @@ struct TemperatureStrip: View {
         .journeyLiquidGlass(in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(color.opacity(value == nil ? 0.15 : 0.35), lineWidth: 1))
         .opacity(value == nil ? 0.7 : 1)
+    }
+}
+
+/// 2.4.146: the last car-sensor and cabin temperatures, kept on the phone so
+/// they stay on screen (never a dash) when a reading is late or the app restarts.
+enum LastTemps {
+    static func outside(_ s: VehicleState) -> Int? {
+        let d = UserDefaults.standard
+        if let t = s.outsideTempC { if d.integer(forKey: "last.outsideTemp") != t || d.object(forKey: "last.outsideTemp") == nil { d.set(t, forKey: "last.outsideTemp") }; return t }
+        return d.object(forKey: "last.outsideTemp") != nil ? d.integer(forKey: "last.outsideTemp") : nil
+    }
+    static func cabin(_ s: VehicleState) -> Double? {
+        let d = UserDefaults.standard
+        if let t = s.cabinTempC { d.set(t, forKey: "last.cabinTemp"); return t }
+        return d.object(forKey: "last.cabinTemp") != nil ? d.double(forKey: "last.cabinTemp") : nil
     }
 }

@@ -594,14 +594,14 @@ struct SmartAssistantView: View {
                 HStack {
                     Label(JL("حرارة الجو", "Outside"), systemImage: "thermometer.sun")
                     Spacer()
-                    Text(vehicle.outsideTempC.map { "\($0)°" } ?? "—").monospacedDigit()
+                    Text(LastTemps.outside(vehicle).map { "\($0)°" } ?? "—").monospacedDigit()
                 }
                 HStack {
                     Label(JL("يكفي حسب الطبلون", "Range (cluster)"), systemImage: "fuelpump")
                     Spacer()
                     Text(vehicle.rangeKm.map { String(format: JL("%d كم", "%d km"), $0) } ?? "—").monospacedDigit()
                 }
-                if vehicle.tirePsi.count != 4 || vehicle.outsideTempC == nil || vehicle.rangeKm == nil {
+                if vehicle.tirePsi.count != 4 || LastTemps.outside(vehicle) == nil || vehicle.rangeKm == nil {
                     Text(JL("هوا التايرات وحرارة الجو والمسافة الباقية تطلع بعد ما نلكى رسائلهن من السيارة بمشوار الفحص.",
                             "Tyre pressure, outside temperature and range appear once their messages are found in a test drive."))
                         .font(.caption).foregroundStyle(.secondary)
