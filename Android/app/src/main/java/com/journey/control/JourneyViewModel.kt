@@ -269,12 +269,12 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   return sent
  }
 
- /** All normal app commands are forbidden in demo, and remote start must go
-  * through Android BiometricPrompt (see MainActivity). */
+ /** All normal app commands are forbidden in demo; remote start goes through
+  * the confirm dialog in MainActivity (2.4.139: no biometric prompt). */
  fun send(action:String,extras:JSONObject=JSONObject()):Boolean =
   dispatch(action,extras,false)
 
- /** Called only after Android's BiometricPrompt reports success. */
+ /** Called after the user confirms remote start in MainActivity. */
  fun authorizedStart():Boolean {
   if(demoEnabled.value){
    toggleDemo("engine")

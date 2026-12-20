@@ -8,8 +8,6 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,12 +38,14 @@ class MainActivity:FragmentActivity(){
     AlertDialog(onDismissRequest={pendingAction=null},
      title={Text(if(selected=="start")"تأكيد تشغيل السيارة"else "تأكيد الأمر")},
      text={Text(if(selected=="start")
-      "التشغيل يحتاج بصمة الجهاز أو رقم القفل. لا يُرسل أمر قبل التأكيد."
+      "هل تريد تشغيل محرك السيارة عن بعد؟"
       else "هل تريد تنفيذ ${if(selected=="lock")"قفل" else "فتح"} على السيارة المختارة؟")},
      confirmButton={
       TextButton(onClick={
        pendingAction=null
-       if(selected=="start")authenticateStart()
+       if(selected=="start"){
+        if(!vm.authorizedStart())Toast.makeText(this,"تعذر تنفيذ التشغيل؛ تأكد من اتصال ESP",Toast.LENGTH_LONG).show()
+       }
        else if(vm.demoEnabled.value)vm.setDemoLocked(selected=="lock")
        else {
         val ok=vm.send(selected)
@@ -74,36 +74,6 @@ class MainActivity:FragmentActivity(){
 
  fun requestAction(action:String){
   if(action in listOf("lock","unlock","start"))pendingAction=action
- }
-
- private fun authenticateStart(){
-  val authenticators=if(Build.VERSION.SDK_INT>=30)
-   BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-  else BiometricManager.Authenticators.BIOMETRIC_STRONG
-  if(BiometricManager.from(this).canAuthenticate(authenticators)!=BiometricManager.BIOMETRIC_SUCCESS){
-   Toast.makeText(this,"فعّل بصمة الجهاز أو طريقة القفل الآمنة أولاً",Toast.LENGTH_LONG).show()
-   return
-  }
-  val prompt=BiometricPrompt(this,ContextCompat.getMainExecutor(this),
-   object:BiometricPrompt.AuthenticationCallback(){
-    override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){
-     super.onAuthenticationSucceeded(result)
-     if(!vm.authorizedStart())Toast.makeText(this@MainActivity,
-      "تعذر تنفيذ التشغيل؛ تأكد من اتصال ESP",Toast.LENGTH_LONG).show()
-    }
-    override fun onAuthenticationError(errorCode:Int,errString:CharSequence){
-     super.onAuthenticationError(errorCode,errString)
-     Toast.makeText(this@MainActivity,"أُلغي التشغيل — لم يُرسل أمر",Toast.LENGTH_SHORT).show()
-    }
-   }
-  )
-  val info=BiometricPrompt.PromptInfo.Builder()
-   .setTitle("JOURNEY — تأكيد التشغيل")
-   .setSubtitle("لن يبدأ المحرك بدون المصادقة")
-   .setAllowedAuthenticators(authenticators)
-   .apply {if(Build.VERSION.SDK_INT<30)setNegativeButtonText("إلغاء")}
-   .build()
-  prompt.authenticate(info)
  }
 
  private fun requestBle(){
