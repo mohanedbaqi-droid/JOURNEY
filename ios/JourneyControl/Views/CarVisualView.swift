@@ -59,7 +59,7 @@ struct CarVisualView: View {
                 tempBadge(LastTemps.outside(state).map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow, small: true)
                     .position(x: carWidth * 0.5, y: carHeight * 1.0)
                 tempBadge(LastTemps.cabin(state).map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange, small: true)
-                    .position(x: carWidth * 0.5, y: carHeight * 0.25)
+                    .position(x: carWidth * 0.5, y: carHeight * 0.31)
             }
             .frame(width: carWidth, height: carHeight)
             .position(x: proxy.size.width / 2, y: carHeight / 2 - 46 * scale)
