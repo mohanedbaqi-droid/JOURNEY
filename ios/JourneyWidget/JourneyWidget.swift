@@ -286,10 +286,10 @@ private struct JourneyWidgetView: View {
                 door(t("الصندوق", "Liftgate"), 64)
                 door(t("البنيد", "Hood"), 32)
                 row(t("بطارية ESP", "ESP battery"), s.espBattery.map { decimal($0) + "%" } ?? "—")
-                row(t("الواطي", "Low beam"), flag(s.lowBeam, t("شغال", "On"), t("طافي", "Off")))
-                row(t("السكن", "Parking lights"), flag(s.parking, t("شغال", "On"), t("طافي", "Off")))
-                row(t("إشارة يسار", "Left signal"), flag(s.leftTurn, t("شغالة", "On"), t("طافية", "Off")))
-                row(t("إشارة يمين", "Right signal"), flag(s.rightTurn, t("شغالة", "On"), t("طافية", "Off")))
+                lightRow(t("الواطي", "Low beam"), s.lowBeam, "headlight.low.beam.fill", on: t("شغال", "On"), off: t("طافي", "Off"), color: .green)
+                lightRow(t("السكن", "Parking lights"), s.parking, "parkinglight.fill", on: t("شغال", "On"), off: t("طافي", "Off"), color: .green)
+                lightRow(t("إشارة يسار", "Left signal"), s.leftTurn, "arrow.left.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
+                lightRow(t("إشارة يمين", "Right signal"), s.rightTurn, "arrow.right.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
             }
             HStack { Text(s.latitude.flatMap { lat in s.longitude.map { String(format: "GPS %.4f, %.4f", lat, $0) } } ?? t("GPS غير متاح", "GPS unavailable")); Spacer(); Text(s.firmware.isEmpty ? "ESP —" : "ESP " + s.firmware) }.font(.system(size: 8)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             actions; footer
@@ -297,6 +297,19 @@ private struct JourneyWidgetView: View {
     }
     private func row(_ label: String, _ value: String) -> some View {
         HStack(spacing: 3) { Text(label).foregroundStyle(.white.opacity(0.65)); Spacer(minLength: 1); Text(value).foregroundStyle(.cyan) }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+    /// 2.4.159: symbol + word for lights and turn signals; unknown stays "—".
+    private func lightRow(_ label: String, _ value: Bool?, _ symbol: String, on: String, off: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Text(label).foregroundStyle(.white.opacity(0.65))
+            Spacer(minLength: 1)
+            if let v = value {
+                Image(systemName: symbol).foregroundStyle(v ? color : Color.gray)
+                Text(v ? on : off).foregroundStyle(v ? color : Color.gray)
+            } else {
+                Text("—").foregroundStyle(.cyan)
+            }
+        }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
     /// 2.4.158: engine symbol with "off" / "running"; no RPM reading counts as off.
     private var engineRow: some View {
