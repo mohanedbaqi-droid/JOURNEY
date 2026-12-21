@@ -298,7 +298,23 @@ private struct JourneyWidgetView: View {
     private func row(_ label: String, _ value: String) -> some View {
         HStack(spacing: 3) { Text(label).foregroundStyle(.white.opacity(0.65)); Spacer(minLength: 1); Text(value).foregroundStyle(.cyan) }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
-    private func door(_ label: String, _ bit: Int) -> some View { row(label, flag(s.door(bit), t("مفتوح", "Open"), t("مغلق", "Closed"))) }
+    /// 2.4.157: a closed-door or open-door symbol instead of a plain word.
+    /// Unknown state (no CAN module yet) stays "—" so a door is never reported
+    /// closed when the car cannot actually tell.
+    private func door(_ label: String, _ bit: Int) -> some View {
+        let state = s.door(bit)
+        let base = bit == 64 ? "door.garage" : (bit == 32 ? "door.french" : "door.left.hand")
+        return HStack(spacing: 3) {
+            Text(label).foregroundStyle(.white.opacity(0.65))
+            Spacer(minLength: 1)
+            if let open = state {
+                Image(systemName: base + (open ? ".open" : ".closed")).foregroundStyle(open ? Color.orange : Color.cyan)
+                Text(open ? t("مفتوح", "Open") : t("مغلق", "Closed")).foregroundStyle(open ? Color.orange : Color.cyan)
+            } else {
+                Text("—").foregroundStyle(.cyan)
+            }
+        }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
+    }
 }
 private struct JourneyWidgetCar: View {
     let s: JourneyWidgetSnapshot
