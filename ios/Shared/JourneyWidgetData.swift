@@ -18,6 +18,7 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     var rpm: Int? = nil
     var speed: Int? = nil
     var coolant: Int? = nil
+    var outsideTemp: Int? = nil
     var fuel: Int? = nil
     var battery: Double? = nil
     var locked: Bool? = nil
@@ -83,7 +84,7 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     // Telemetry changes should request a timeline refresh too; importantKey only
     // covers body and connection events. WidgetKit still controls display timing.
     var telemetryKey: String {
-        "\(rpm ?? -1)|\(speed ?? -1)|\(coolant ?? -1)|\(fuel ?? -1)|\(battery ?? -1)|\(espTemperature.map { Int($0.rounded()) } ?? -1)|\(espBattery.map { Int($0.rounded()) } ?? -1)|\(obdConnected)"
+        "\(rpm ?? -1)|\(speed ?? -1)|\(coolant ?? -1)|\(outsideTemp ?? -99)|\(fuel ?? -1)|\(battery ?? -1)|\(espTemperature.map { Int($0.rounded()) } ?? -1)|\(espBattery.map { Int($0.rounded()) } ?? -1)|\(obdConnected)"
     }
 }
 

@@ -544,7 +544,7 @@ final class MQTTService: ObservableObject {
             .sink { [weak self] now in
                 guard let self else { return }
                 defer { self.syncSelectedWidget() }
-                for (deviceID, seenAt) in self.lastHealthAt where now.timeIntervalSince(seenAt) > 10 {
+                for (deviceID, seenAt) in self.lastHealthAt where now.timeIntervalSince(seenAt) > 150 {
                     guard var state = self.vehicles[deviceID] else { continue }
                     state.espTemperatureC = nil; state.bleTemperatureC = nil; state.espBatteryVoltage = nil; state.espBatteryPercent = nil; state.espBatteryPowerState = nil; state.espBatteryRate = nil; state.espSeenRssi = nil
                     state.espThermalLevel = -1
@@ -680,6 +680,10 @@ final class MQTTService: ObservableObject {
         snapshot.rpm = state.rpmValid ? state.rpm : nil
         snapshot.speed = state.speedValid ? state.speedKph : nil
         snapshot.coolant = state.coolantValid ? state.coolantC : nil
+        // 2.4.157: with the engine off the widget shows the outside air temperature
+        // instead of a blank coolant value: live weather first, last car-sensor reading second.
+        if defaults.object(forKey: "weather.temp") != nil { snapshot.outsideTemp = Int(defaults.double(forKey: "weather.temp").rounded()) }
+        else { snapshot.outsideTemp = state.outsideTempC }
         snapshot.fuel = state.fuelLevelValid ? state.fuelLevelPercent : nil
         snapshot.battery = state.obdConnected && state.batteryVoltage > 0 ? state.batteryVoltage : nil
         // 2.4.96: the lock icon (widget, Live Activity, Dynamic Island) keeps the

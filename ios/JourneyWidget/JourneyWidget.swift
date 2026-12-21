@@ -73,8 +73,9 @@ private struct JourneyWidgetView: View {
     private func flag(_ value: Bool?, _ yes: String, _ no: String) -> String { value.map { $0 ? yes : no } ?? "—" }
     private func integer(_ value: Int?) -> String { value.map(String.init) ?? "—" }
     private func decimal(_ value: Double?) -> String { value.flatMap { $0.isFinite ? String(format: "%.1f", $0) : nil } ?? "—" }
-    private var temperature: String { s.coolant.map { s.temperatureUnit == "f" ? String(Int(Double($0) * 1.8 + 32)) + "°F" : "\($0)°C" } ?? "—" }
-    private var speed: String { s.speed.map { s.speedUnit == "mph" ? String(Int(Double($0) * 0.621371)) + " mph" : "\($0) km/h" } ?? "—" }
+    private var temperature: String { (s.coolant ?? s.outsideTemp).map { s.temperatureUnit == "f" ? String(Int(Double($0) * 1.8 + 32)) + "°F" : "\($0)°C" } ?? "—" }
+    private var temperatureLabel: String { s.coolant != nil ? t("حرارة المحرك", "Coolant") : t("حرارة الجو", "Outside") }
+    private var speed: String { let v = s.speed ?? 0; return s.speedUnit == "mph" ? String(Int(Double(v) * 0.621371)) + " mph" : "\(v) km/h" }
     var body: some View {
         Group {
             if !sharingAvailable {
@@ -258,7 +259,7 @@ private struct JourneyWidgetView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     lockBadge
                     HStack { metric(t("بنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—"); metric(t("البطارية", "Battery"), s.battery.map { decimal($0) + "V" } ?? "—") }
-                    HStack { metric("RPM", integer(s.rpm)); metric(t("سرعة", "Speed"), speed) }
+                    HStack { metric("RPM", integer(s.rpm ?? 0)); metric(t("سرعة", "Speed"), speed) }
                 }
                 JourneyWidgetCar(s: s).frame(width: 135)
             }.frame(maxHeight: .infinity)
@@ -277,7 +278,7 @@ private struct JourneyWidgetView: View {
                     row("OBD", s.obdConnected ? t("متصل", "Connected") : "—")
                 }
             }.frame(height: 80)
-            HStack { metric("RPM", integer(s.rpm)); metric(t("السرعة", "Speed"), speed); metric(t("حرارة المحرك", "Coolant"), temperature) }
+            HStack { metric("RPM", integer(s.rpm ?? 0)); metric(t("السرعة", "Speed"), speed); metric(temperatureLabel, temperature) }
             HStack { metric(t("البنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—"); metric(t("بطارية السيارة", "Vehicle battery"), s.battery.map { decimal($0) + " V" } ?? "—"); metric(t("حرارة ESP", "ESP temperature"), s.espTemperature.map { decimal($0) + "°C" } ?? "—") }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 4) {
                 door(t("باب السائق", "Driver door"), 2); door(t("باب الراكب", "Passenger door"), 4)
