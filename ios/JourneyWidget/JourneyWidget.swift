@@ -272,7 +272,7 @@ private struct JourneyWidgetView: View {
             HStack(spacing: 8) {
                 JourneyWidgetCar(s: s).frame(width: 154)
                 VStack(alignment: .leading, spacing: 5) {
-                    row(t("المحرك", "Engine"), s.rpm.map { $0 > 0 ? t("شغال", "Running") : t("متوقف", "Stopped") } ?? "—")
+                    engineRow
                     row(t("القفل", "Locks"), flag(s.locked, t("مقفلة", "Locked"), t("مفتوحة", "Unlocked")))
                     row(t("طاقة الريموت", "Remote power"), flag(s.remotePowered, t("شغال", "On"), t("طافي", "Off")))
                     row("OBD", s.obdConnected ? t("متصل", "Connected") : "—")
@@ -297,6 +297,16 @@ private struct JourneyWidgetView: View {
     }
     private func row(_ label: String, _ value: String) -> some View {
         HStack(spacing: 3) { Text(label).foregroundStyle(.white.opacity(0.65)); Spacer(minLength: 1); Text(value).foregroundStyle(.cyan) }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+    /// 2.4.158: engine symbol with "off" / "running"; no RPM reading counts as off.
+    private var engineRow: some View {
+        let running = (s.rpm ?? 0) > 0
+        return HStack(spacing: 3) {
+            Text(t("المحرك", "Engine")).foregroundStyle(.white.opacity(0.65))
+            Spacer(minLength: 1)
+            Image(systemName: running ? "engine.combustion.fill" : "engine.combustion").foregroundStyle(running ? Color.green : Color.gray)
+            Text(running ? t("شغال", "Running") : t("طافي", "Off")).foregroundStyle(running ? Color.green : Color.gray)
+        }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
     /// 2.4.157: a closed-door or open-door symbol instead of a plain word.
     /// Unknown state (no CAN module yet) stays "—" so a door is never reported
