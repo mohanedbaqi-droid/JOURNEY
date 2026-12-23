@@ -11,6 +11,8 @@ struct FuelEntry: Codable, Identifiable, Hashable {
     var liters: Double
     var pricePerLiter: Double   // IQD
     var cost: Double { liters * pricePerLiter }
+    /// 2.4.161: an entry added by hand has no tank levels (both 0).
+    var isManual: Bool { levelBefore == 0 && levelAfter == 0 }
 }
 
 struct BatterySample: Codable, Hashable {
@@ -92,6 +94,8 @@ final class CarCareStore: ObservableObject {
         var odometerSetAt: Date? = nil      // GPS distance is added after this
         var anchorLevel: Double? = nil      // last settled fuel level
         var anchorAt: TimeInterval = 0
+        /// 2.4.161: when the user last added a refuel by hand. Optional so older books decode.
+        var manualAt: TimeInterval? = nil
         // 2.4.135: settled tank level every ~10 min, for consumption from the
         // gauge going down. Optional so older saved books still decode.
         var levels: [LevelPoint]? = nil
@@ -148,10 +152,30 @@ final class CarCareStore: ObservableObject {
     private var recentLevels: [String: [(t: TimeInterval, v: Double)]] = [:]
     private var lastBatteryAt: [String: TimeInterval] = [:]
     private var lastFuelAt: [String: TimeInterval] = [:]
+    // 2.4.161: a real refuel happens with the engine off. Only a level that shows
+    // up right after the engine came back from 3+ minutes off (or after the app
+    // saw nothing for 3+ minutes), before the car moved, counts as a refuel.
+    private var engineOffSince: [String: TimeInterval] = [:]
+    private var lastSeenAt: [String: TimeInterval] = [:]
+    private var refuelWindowUntil: [String: TimeInterval] = [:]
     private var lastDueCheckAt: [String: TimeInterval] = [:]
 
     func ingest(deviceID id: String, state: VehicleState) {
         let now = Date().timeIntervalSince1970
+        let running = state.simulatedEngineRunning
+        let silentFor = now - (lastSeenAt[id] ?? now)
+        lastSeenAt[id] = now
+        if running {
+            if let off = engineOffSince[id] {
+                if now - off >= 180 { refuelWindowUntil[id] = now + 900 }
+                engineOffSince[id] = nil
+            } else if silentFor >= 180 {
+                refuelWindowUntil[id] = now + 900   // the app saw nothing for a while
+            }
+        } else if engineOffSince[id] == nil {
+            engineOffSince[id] = now
+        }
+        if state.gpsSpeed >= 5 || state.speedKph >= 5 { refuelWindowUntil[id] = nil }
         // Car battery: one sample every 5 minutes, kept 30 days.
         if state.obdConnected, state.batteryVoltage >= 6, state.batteryVoltage <= 18,
            now - (lastBatteryAt[id] ?? 0) >= 300 {
@@ -177,11 +201,14 @@ final class CarCareStore: ObservableObject {
     }
 
     /// The gauge float sloshes while driving (braking, turns, slopes), so
-    /// 2.4.160: only readings taken while the car is standing still count.
-    /// Moving clears the window. A level is the median of at least 7 standing
-    /// readings spread over 20 seconds or more, compared with the last settled
-    /// level. A rise of 7 % or more, with every reading in the window at least
-    /// 4 % above it, is a refuel. Rises within 20 minutes of one refuel extend it.
+    /// 2.4.161: a rise only counts as a refuel when ALL of these hold:
+    ///  - the car is standing still,
+    ///  - the engine was off for 3+ minutes just before (the refuel window opens
+    ///    when it comes back, and closes when the car moves or after 15 minutes),
+    ///  - the last 4 readings (6 s or more) are 7 % or more above the settled level
+    ///    and each at least 4 % above it,
+    ///  - no refuel was added by hand in the last 3 hours.
+    /// A refuel added by hand is never extended by the automatic detection.
     private func ingestFuel(_ id: String, level: Double, now: TimeInterval, parked: Bool) {
         guard parked else { recentLevels[id] = []; return }
         var list = recentLevels[id] ?? []
@@ -190,9 +217,8 @@ final class CarCareStore: ObservableObject {
         list.append((now, level))
         if list.count > 12 { list.removeFirst(list.count - 12) }
         recentLevels[id] = list
-        guard list.count >= 7, let first = list.first, now - first.t >= 20 else { return }
+        guard list.count >= 4, let first = list.first, now - first.t >= 6 else { return }
         let median = list.map(\.v).sorted()[list.count / 2]
-        let lowest = list.map(\.v).min() ?? median
         if let lastPoint = book(id).levels?.last, now - lastPoint.t < 600, abs(lastPoint.v - median) < 2 {
             // nothing new to record
         } else {
@@ -208,27 +234,34 @@ final class CarCareStore: ObservableObject {
             update(id) { $0.anchorLevel = median; $0.anchorAt = now }
             return
         }
-        let rise = median - anchor
-        if rise >= 7 && lowest - anchor >= 4 {
+        let recent = Array(list.suffix(4))
+        let rMedian = recent.map(\.v).sorted()[recent.count / 2]
+        let rLowest = recent.map(\.v).min() ?? rMedian
+        let rise = rMedian - anchor
+        let inWindow = (refuelWindowUntil[id] ?? 0) > now
+        let manualHold = b.manualAt.map { now - $0 < 10800 } ?? false
+        if rise >= 7 && rLowest - anchor >= 4 && inWindow && !manualHold {
             let liters = rise / 100 * tankLiters
             let price = pricePerLiter
             update(id) { b in
-                if let last = b.fuel.last, now - last.date.timeIntervalSince1970 < 1200 {
+                if let last = b.fuel.last, !last.isManual, now - last.date.timeIntervalSince1970 < 1200 {
                     var e = last
-                    e.levelAfter = median
-                    e.liters = (median - e.levelBefore) / 100 * self.tankLiters
+                    e.levelAfter = rMedian
+                    e.liters = (rMedian - e.levelBefore) / 100 * self.tankLiters
                     b.fuel[b.fuel.count - 1] = e
                 } else {
                     b.fuel.append(FuelEntry(date: Date(timeIntervalSince1970: now), levelBefore: anchor,
-                                            levelAfter: median, liters: liters, pricePerLiter: price))
+                                            levelAfter: rMedian, liters: liters, pricePerLiter: price))
                 }
-                b.anchorLevel = median; b.anchorAt = now
+                b.anchorLevel = rMedian; b.anchorAt = now
             }
             if let last = book(id).fuel.last {
                 VehicleNotificationService.shared.notifyRefuel(carID: id, entryDate: last.date.timeIntervalSince1970,
                                                                liters: last.liters, cost: last.cost)
             }
-        } else if median < anchor || now - b.anchorAt > 600 && abs(rise) < 7 {
+        } else if median < anchor || (now - b.anchorAt > 600 && (abs(rise) < 7 || !inWindow || manualHold)) {
+            // The gauge went down, or a rise that is not a refuel (sloshing, or a hand entry
+            // already covers it): follow the gauge, so liters are never inflated later.
             update(id) { $0.anchorLevel = median; $0.anchorAt = now }
         }
     }
@@ -264,6 +297,7 @@ final class CarCareStore: ObservableObject {
     func addFuelManually(_ id: String, liters: Double, price: Double, date: Date) {
         update(id) { b in
             b.fuel.append(FuelEntry(date: date, levelBefore: 0, levelAfter: 0, liters: liters, pricePerLiter: price))
+            b.manualAt = Date().timeIntervalSince1970
         }
     }
 

@@ -134,7 +134,7 @@ struct FuelLogView: View {
                                 Text(dateText(e.date)).font(.subheadline.bold())
                                 Text(entryLine(e))
                                     .font(.caption.monospacedDigit())
-                                if e.levelAfter > 0 {
+                                if e.levelAfter > 0 && e.levelBefore >= 1 {
                                     Text(JL("الخزان من \(Int(e.levelBefore))% إلى \(Int(e.levelAfter))%", "Tank \(Int(e.levelBefore))% → \(Int(e.levelAfter))%"))
                                         .font(.caption2).foregroundStyle(.secondary)
                                 }
