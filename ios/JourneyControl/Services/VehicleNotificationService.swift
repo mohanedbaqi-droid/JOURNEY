@@ -78,20 +78,22 @@ final class VehicleNotificationService {
         content.threadIdentifier = "journey.vehicle.events"
         content.categoryIdentifier = "JOURNEY_VEHICLE"
         let request = UNNotificationRequest(identifier: "journey.event.\(id)", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
+        UNUserNotificationCenter.current().addLogged(request)
         defaults.set(true, forKey: key)
         return true
     }
 
     /// 2.4.130: automatic fuel log.
-    func notifyRefuel(liters: Double, cost: Double) {
+    func notifyRefuel(carID: String, entryDate: TimeInterval, liters: Double, cost: Double) {
         let content = UNMutableNotificationContent()
         content.title = JL("تعبئة بانزين", "Refuel")
-        content.body = JL("انضاف تقريباً \(Int(liters.rounded())) لتر بـ \(CarCareFormat.money(cost)). تكدر تعدلها من سجل البانزين.",
-                          "About \(Int(liters.rounded())) L added for \(CarCareFormat.money(cost)). You can edit it in the fuel log.")
+        content.body = JL("انضاف تقريباً \(Int(liters.rounded())) لتر. شنو نوع البانزين؟ اسحب الإشعار واختار: عادي \(Int(CarCareStore.shared.pricePerLiter))، محسن \(Int(CarCareStore.premiumPrice))، أو ما فولت.",
+                          "About \(Int(liters.rounded())) L added. Which petrol? Pull down this notification: regular \(Int(CarCareStore.shared.pricePerLiter)), premium \(Int(CarCareStore.premiumPrice)), or I did not refuel.")
         content.sound = .default
+        content.categoryIdentifier = "JOURNEY_REFUEL"
+        content.userInfo = ["journey.refuel.car": carID, "journey.refuel.ts": entryDate]
         content.threadIdentifier = "journey.care"
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.refuel.\(Int(Date().timeIntervalSince1970 / 1200))", content: content, trigger: nil))
+        UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: "journey.refuel.\(Int(Date().timeIntervalSince1970 / 1200))", content: content, trigger: nil))
     }
 
     func notifyMaintenance(_ title: String) {
@@ -100,7 +102,7 @@ final class VehicleNotificationService {
         content.body = JL("صار وقت: \(title)", "Due now: \(title)")
         content.sound = .default
         content.threadIdentifier = "journey.care"
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.maint.\(title)", content: content, trigger: nil))
+        UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: "journey.maint.\(title)", content: content, trigger: nil))
     }
 
     private func eventText(for type: String) -> String {
@@ -173,7 +175,7 @@ final class VehicleNotificationService {
             content: content,
             trigger: nil
         )
-        UNUserNotificationCenter.current().add(request)
+        UNUserNotificationCenter.current().addLogged(request)
     }
 
 
@@ -187,7 +189,7 @@ final class VehicleNotificationService {
         content.sound = .default
         content.threadIdentifier = "journey.keyless"
         let request = UNNotificationRequest(identifier: "journey.keyless.departure", content: content, trigger: nil)
-        center.add(request)
+        center.addLogged(request)
     }
 
     func clearKeylessDepartureNotice() {

@@ -104,9 +104,14 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         let start = UNNotificationAction(identifier: "journey.action.start", title: JL("شغّل السيارة", "Start the car"), options: [.authenticationRequired])
         let lock = UNNotificationAction(identifier: "journey.action.lock", title: JL("اقفل", "Lock"), options: [.authenticationRequired])
         let unlock = UNNotificationAction(identifier: "journey.action.unlock", title: JL("افتح", "Unlock"), options: [.authenticationRequired, .destructive])
+        // 2.4.160: which petrol was it? Buttons on the refuel notification.
+        let regular = UNNotificationAction(identifier: "journey.refuel.regular", title: JL("عادي", "Regular"), options: [])
+        let premium = UNNotificationAction(identifier: "journey.refuel.premium", title: JL("محسن", "Premium"), options: [])
+        let notRefuel = UNNotificationAction(identifier: "journey.refuel.none", title: JL("ما فولت", "I did not refuel"), options: [.destructive])
         notificationCenter.setNotificationCategories([
             UNNotificationCategory(identifier: "JOURNEY_START", actions: [start], intentIdentifiers: []),
             UNNotificationCategory(identifier: "JOURNEY_LOCK", actions: [lock, unlock], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "JOURNEY_REFUEL", actions: [regular, premium, notRefuel], intentIdentifiers: []),
         ])
         notificationCenter.requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
         if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
@@ -146,6 +151,25 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        let refuelInfo = response.notification.request.content.userInfo
+        if response.actionIdentifier.hasPrefix("journey.refuel."),
+           let carID = refuelInfo["journey.refuel.car"] as? String,
+           let entryTS = refuelInfo["journey.refuel.ts"] as? Double {
+            let kind = response.actionIdentifier
+            Task { @MainActor in
+                let care = CarCareStore.shared
+                if kind == "journey.refuel.regular" {
+                    care.setFuelPrice(carID, ts: entryTS, price: care.pricePerLiter)
+                } else if kind == "journey.refuel.premium" {
+                    care.setFuelPrice(carID, ts: entryTS, price: CarCareStore.premiumPrice)
+                } else if kind == "journey.refuel.none" {
+                    care.deleteFuel(carID, ts: entryTS)
+                }
+                care.saveNow()
+                completionHandler()
+            }
+            return
+        }
         let actionMap: [String: BenchAction] = ["journey.action.start": .start, "journey.action.lock": .lock, "journey.action.unlock": .unlock]
         if let action = actionMap[response.actionIdentifier] {
             Task { @MainActor in
@@ -191,7 +215,9 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
         content.title = "Sayarti IQ"
         content.body = ok ? JL("انرسل أمر \(name).", "\(name) command sent.") : JL("ما انرسل أمر \(name)، السيارة مو متصلة.", "\(name) command not sent: the car is not connected.")
         content.threadIdentifier = "journey.care"
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "journey.action.result", content: content, trigger: nil))
+        let result = UNNotificationRequest(identifier: "journey.action.result", content: content, trigger: nil)
+        NotificationLog.shared.record(result)
+        try? await UNUserNotificationCenter.current().add(result)
     }
 
     func application(

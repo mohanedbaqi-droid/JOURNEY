@@ -64,6 +64,7 @@ struct FuelLogView: View {
     @State private var consumptionText = ""
     @State private var editing: FuelEntry?
     @State private var addingManual = false
+    @State private var deleting: FuelEntry?
 
     var body: some View {
         let entries = care.fuel(deviceID)
@@ -127,17 +128,26 @@ struct FuelLogView: View {
                     Text(JL("لسه ما انسجلت تعبئة.", "No refuels recorded yet.")).foregroundStyle(.secondary)
                 }
                 ForEach(entries) { e in
-                    Button { editing = e } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(dateText(e.date)).font(.subheadline.bold())
-                            Text(entryLine(e))
-                                .font(.caption.monospacedDigit())
-                            if e.levelAfter > 0 {
-                                Text(JL("الخزان من \(Int(e.levelBefore))% إلى \(Int(e.levelAfter))%", "Tank \(Int(e.levelBefore))% → \(Int(e.levelAfter))%"))
-                                    .font(.caption2).foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Button { editing = e } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(dateText(e.date)).font(.subheadline.bold())
+                                Text(entryLine(e))
+                                    .font(.caption.monospacedDigit())
+                                if e.levelAfter > 0 {
+                                    Text(JL("الخزان من \(Int(e.levelBefore))% إلى \(Int(e.levelAfter))%", "Tank \(Int(e.levelBefore))% → \(Int(e.levelAfter))%"))
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
                             }
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .foregroundStyle(.primary)
+                        .buttonStyle(.borderless)
+                        // 2.4.160: delete one refuel.
+                        Button { deleting = e } label: {
+                            Image(systemName: "trash").foregroundStyle(.red)
+                        }
+                        .buttonStyle(.borderless)
                     }
                 }
                 .onDelete { idx in idx.forEach { care.deleteFuel(deviceID, entry: entries[$0]) } }
@@ -153,6 +163,14 @@ struct FuelLogView: View {
             FuelEditSheet(title: JL("تعديل التعبئة", "Edit refuel"), liters: e.liters, price: e.pricePerLiter) { l, p in
                 care.editFuel(deviceID, entry: e, liters: l, price: p)
             }
+        }
+        .confirmationDialog(JL("حذف هالتعبئة؟", "Delete this refuel?"),
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { e in
+            Button(JL("حذف", "Delete"), role: .destructive) { care.deleteFuel(deviceID, entry: e); deleting = nil }
+            Button(JL("إلغاء", "Cancel"), role: .cancel) { deleting = nil }
+        } message: { e in
+            Text(dateText(e.date) + " • " + CarCareFormat.liters(e.liters))
         }
         .sheet(isPresented: $addingManual) {
             FuelEditSheet(title: JL("تعبئة جديدة", "New refuel"), liters: 30, price: care.pricePerLiter) { l, p in
@@ -178,7 +196,8 @@ struct FuelLogView: View {
         let liters: String = CarCareFormat.liters(e.liters)
         let money: String = CarCareFormat.money(e.cost)
         let price: String = JL(" (\(Int(e.pricePerLiter)) للتر)", " (\(Int(e.pricePerLiter))/L)")
-        return JL("عبّيت ", "Filled ") + liters + " • " + money + price
+        let grade: String = CarCareStore.isPremium(e.pricePerLiter) ? JL("محسن", "Premium") : JL("عادي", "Regular")
+        return JL("عبّيت ", "Filled ") + liters + " • " + money + price + " • " + grade
     }
 
     private func consumptionSource(_ measured: Double?) -> String {

@@ -15,7 +15,7 @@ private func journeyNotify(_ id: String, _ title: String, _ body: String, catego
     content.sound = .default
     content.threadIdentifier = "journey.care"
     if let category { content.categoryIdentifier = category }
-    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: id, content: content, trigger: nil))
 }
 
 private func settingOn(_ key: String) -> Bool {

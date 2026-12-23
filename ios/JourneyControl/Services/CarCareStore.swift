@@ -173,22 +173,26 @@ final class CarCareStore: ObservableObject {
         defaults.set(now, forKey: CarKey.k("care.lastFuelAt", id))
         if now - (lastFuelAt[id] ?? 0) < 2 { return }
         lastFuelAt[id] = now
-        ingestFuel(id, level: Double(state.fuelLevelPercent), now: now, parked: state.speedKph == 0)
+        ingestFuel(id, level: Double(state.fuelLevelPercent), now: now, parked: state.speedKph == 0 && state.gpsSpeed < 3)
     }
 
-    /// The gauge float sloshes while driving, so a level counts only as the
-    /// median of 7 readings. The tank is compared with the last settled level:
-    /// after a gap (the car or the app was off) or while parked, a rise of 7 %
-    /// or more is a refuel. Rises within 20 minutes of one refuel extend it.
+    /// The gauge float sloshes while driving (braking, turns, slopes), so
+    /// 2.4.160: only readings taken while the car is standing still count.
+    /// Moving clears the window. A level is the median of at least 7 standing
+    /// readings spread over 20 seconds or more, compared with the last settled
+    /// level. A rise of 7 % or more, with every reading in the window at least
+    /// 4 % above it, is a refuel. Rises within 20 minutes of one refuel extend it.
     private func ingestFuel(_ id: String, level: Double, now: TimeInterval, parked: Bool) {
+        guard parked else { recentLevels[id] = []; return }
         var list = recentLevels[id] ?? []
         let gap = list.last.map { now - $0.t > 300 } ?? true
         if gap { list.removeAll() }
         list.append((now, level))
-        if list.count > 7 { list.removeFirst(list.count - 7) }
+        if list.count > 12 { list.removeFirst(list.count - 12) }
         recentLevels[id] = list
-        guard list.count == 7 else { return }
-        let median = list.map(\.v).sorted()[3]
+        guard list.count >= 7, let first = list.first, now - first.t >= 20 else { return }
+        let median = list.map(\.v).sorted()[list.count / 2]
+        let lowest = list.map(\.v).min() ?? median
         if let lastPoint = book(id).levels?.last, now - lastPoint.t < 600, abs(lastPoint.v - median) < 2 {
             // nothing new to record
         } else {
@@ -205,7 +209,7 @@ final class CarCareStore: ObservableObject {
             return
         }
         let rise = median - anchor
-        if rise >= 7 && (parked || now - b.anchorAt > 300) {
+        if rise >= 7 && lowest - anchor >= 4 {
             let liters = rise / 100 * tankLiters
             let price = pricePerLiter
             update(id) { b in
@@ -220,8 +224,10 @@ final class CarCareStore: ObservableObject {
                 }
                 b.anchorLevel = median; b.anchorAt = now
             }
-            VehicleNotificationService.shared.notifyRefuel(liters: (book(id).fuel.last?.liters ?? liters),
-                                                           cost: book(id).fuel.last?.cost ?? liters * price)
+            if let last = book(id).fuel.last {
+                VehicleNotificationService.shared.notifyRefuel(carID: id, entryDate: last.date.timeIntervalSince1970,
+                                                               liters: last.liters, cost: last.cost)
+            }
         } else if median < anchor || now - b.anchorAt > 600 && abs(rise) < 7 {
             update(id) { $0.anchorLevel = median; $0.anchorAt = now }
         }
@@ -233,6 +239,20 @@ final class CarCareStore: ObservableObject {
 
     func deleteFuel(_ id: String, entry: FuelEntry) {
         update(id) { $0.fuel.removeAll { $0.date == entry.date } }
+    }
+    /// 2.4.160: premium petrol price, used by the refuel notification's "premium" button.
+    static let premiumPrice: Double = 850
+    static func isPremium(_ price: Double) -> Bool { price >= 700 }
+    /// Sets the price of one refuel (found by its time) from the notification.
+    func setFuelPrice(_ id: String, ts: TimeInterval, price: Double) {
+        update(id) { b in
+            guard let i = b.fuel.firstIndex(where: { abs($0.date.timeIntervalSince1970 - ts) < 1 }) else { return }
+            b.fuel[i].pricePerLiter = price
+        }
+    }
+    /// "I did not refuel": removes the entry the app detected by mistake.
+    func deleteFuel(_ id: String, ts: TimeInterval) {
+        update(id) { $0.fuel.removeAll { abs($0.date.timeIntervalSince1970 - ts) < 1 } }
     }
     func editFuel(_ id: String, entry: FuelEntry, liters: Double, price: Double) {
         update(id) { b in

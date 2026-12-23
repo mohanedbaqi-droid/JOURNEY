@@ -113,7 +113,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
                 content: content,
                 trigger: nil
             )
-            UNUserNotificationCenter.current().add(request)
+            UNUserNotificationCenter.current().addLogged(request)
             return ["ok": true, "message": "تفقد إشعار JOURNEY على الآيفون لتأكيد Face ID"]
         }
 

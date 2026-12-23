@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var confirmStart = false
     @State private var pressedControlToken: String?
     @State private var showingDevices = false
+    @State private var showingNotifications = false
+    @ObservedObject private var notifLog = NotificationLog.shared
     @State private var showingLocalDiagnostics = false
     @State private var showingOBDStatus = false
     @State private var showingNFC = false
@@ -109,6 +111,10 @@ struct ContentView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showingNotifications) {
+                NotificationCenterView()
+                    .preferredColorScheme(preferredScheme)
+            }
             .sheet(isPresented: $showingDevices) {
                 ManageDevicesView()
                     .environmentObject(devices)
@@ -567,6 +573,21 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(JL("يفتح القائمة", "Opens the menu"))
                 Spacer()
+                VStack(spacing: 3) {
+                // 2.4.160: tap "SAYARTI IQ" to read the notifications that came earlier.
+                Button { showingNotifications = true } label: {
+                    HStack(spacing: 6) {
+                        Text("SAYARTI IQ")
+                            .font(.system(size: 23, weight: .black, design: .rounded))
+                            .tracking(2)
+                        if notifLog.unreadCount > 0 {
+                            Circle().fill(.red).frame(width: 9, height: 9)
+                        }
+                    }
+                    .foregroundStyle(JourneyTheme.ink)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(JL("يفتح مركز الإشعارات", "Opens the notification center"))
                 // 2.4.151: tap the car name to switch cars.
                 Menu {
                     ForEach(devices.devices) { car in
@@ -581,9 +602,6 @@ struct ContentView: View {
                     Button { showingDevices = true } label: { Label(JL("إدارة السيارات", "Manage cars"), systemImage: "car.2.fill") }
                 } label: {
                 VStack(spacing: 3) {
-                    Text("SAYARTI IQ")
-                        .font(.system(size: 23, weight: .black, design: .rounded))
-                        .tracking(2)
                     HStack(spacing: 4) {
                         Text(device.name).font(.headline)
                         if devices.devices.count > 1 { Image(systemName: "chevron.down").font(.caption.bold()) }
@@ -598,6 +616,7 @@ struct ContentView: View {
                 .foregroundStyle(JourneyTheme.ink)
                 }
                 .fixedSize(horizontal: true, vertical: false)
+                }
                 Spacer()
                 connectionSettingsBar(vehicle)
             }
