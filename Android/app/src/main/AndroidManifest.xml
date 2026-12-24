@@ -17,6 +17,7 @@
     <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
   </activity>
+  <receiver android:name=".RefuelActionReceiver" android:exported="false"/>
   <receiver android:name=".JourneyHomeWidget" android:exported="true" android:label="Sayarti IQ">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/journey_widget_small"/>

@@ -56,6 +56,12 @@ internal val English=staticCompositionLocalOf{false}
  val phoneRssi=s.bluetoothRssi
  val linkRssi=if(phoneRssi<0&&phoneRssi>-120&&s.espSeenRssi!=null)minOf(phoneRssi,s.espSeenRssi) else phoneRssi
  val netActive=s.cloudConnected||(s.cellularRegistered&&s.cellularDataAttached)
+ var showLog by remember{mutableStateOf(false)}
+ val logContext=LocalContext.current
+ val logRevision=NotificationLog.revision.value
+ val unread=remember(logRevision){NotificationLog.unread(logContext)}
+ if(showLog)NotificationCenterDialog{showLog=false}
+ RefuelDialog()
  Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal=16.dp,vertical=6.dp)){
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
    Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
@@ -63,8 +69,8 @@ internal val English=staticCompositionLocalOf{false}
      ringLevel=JourneyGaugeMath.bluetoothBars(if(s.online)linkRssi else 0)/4f,
      dots=JourneyGaugeMath.cellularBars(s.cellularSignalDbm,s.cellularRegistered&&s.cellularDataAttached),
      label=JourneyGaugeMath.networkLabel(s),labelActive=netActive,description=L("الإعدادات","Settings"),onClick=settings,modifier=Modifier.testTag("settings"))
-    Column(horizontalAlignment=Alignment.CenterHorizontally){
-     Text("SAYARTI IQ",fontWeight=FontWeight.Black,fontSize=21.sp,letterSpacing=2.sp)
+    Column(Modifier.clickable{showLog=true},horizontalAlignment=Alignment.CenterHorizontally){
+     Text(if(unread>0)"SAYARTI IQ •" else "SAYARTI IQ",fontWeight=FontWeight.Black,fontSize=21.sp,letterSpacing=2.sp)
      Text(if(demo)"DEMO" else device.ifEmpty{L("سيارة جورني","Journey vehicle")},fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
      Text(if(s.online)(if(s.cloudConnected&&status=="MQTT_CONNECTED")"ONLINE • 4G" else device.ifEmpty{"BLE"}) else L("غير متصل","Disconnected"),
       color=if(s.cloudConnected)Color(0xFF40D89C).copy(alpha=.82f) else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)

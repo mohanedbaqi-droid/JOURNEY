@@ -67,6 +67,9 @@ class MainActivity:FragmentActivity(){
  }
 
  private fun handleIntent(intent:Intent?){
+  val refuelTs=intent?.getLongExtra(RefuelPrompt.TS,0L)?:0L
+  if(refuelTs!=0L)RefuelPrompt.request.value=RefuelRequest(intent?.getStringExtra(RefuelPrompt.CAR)?:"",refuelTs)
+  intent?.removeExtra(RefuelPrompt.TS)
   val requested=intent?.getStringExtra(JourneyHomeWidget.EXTRA_ACTION)
   if(requested in listOf("lock","unlock","start"))pendingAction=requested
   intent?.removeExtra(JourneyHomeWidget.EXTRA_ACTION)

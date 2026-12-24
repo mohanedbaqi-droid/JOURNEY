@@ -113,6 +113,13 @@ object CarCare {
         set(v) { appCtx?.let { prefs(it).edit().putFloat("manual", v.toFloat()).apply() }; revision++ }
 
     // ---------- live input ----------
+    // A real refuel happens with the engine off: only a rise seen right after the
+    // engine came back from 3+ minutes off (or 3+ minutes of silence), before the
+    // car moved, counts.
+    private var engineOffSince = 0L
+    private var lastSeenAt = 0L
+    private var refuelWindowUntil = 0L
+    private fun manualKey() = "manualAt.$deviceId"
     private var recent = mutableListOf<Pair<Long, Double>>()
     private var lastBatteryAt = 0L
     private var lastFuelAt = 0L
@@ -143,6 +150,15 @@ object CarCare {
         }
         // driving time, top speed, trips (engine starts)
         val running = s.rpmValid && s.engineRunning
+        val silent = if (lastSeenAt == 0L) 0 else now - lastSeenAt
+        lastSeenAt = now
+        if (running) {
+            if (engineOffSince != 0L) {
+                if (now - engineOffSince >= 180_000) refuelWindowUntil = now + 900_000
+                engineOffSince = 0
+            } else if (silent >= 180_000) refuelWindowUntil = now + 900_000
+        } else if (engineOffSince == 0L) engineOffSince = now
+        if (s.speedValid && s.speed >= 5) refuelWindowUntil = 0
         if (running && !wasRunning) { bumpDay(now) { it.copy(trips = it.trips + 1) }; runningSince = now; changed() }
         if (!running) runningSince = 0
         wasRunning = running
@@ -167,13 +183,16 @@ object CarCare {
         if (dirty && now - lastSaveAt > 30_000) save()
     }
 
-    /** Median of 7 readings; a rise of 7 % or more while parked (or after a gap) is a refuel. */
+    /** The gauge float sloshes while driving, so a rise is a refuel only when the car
+     *  stands still, the engine was just off, the last 4 readings are clearly above the
+     *  settled level and nothing was added by hand in the last 3 hours. */
     private fun ingestFuel(c: Context, level: Double, now: Long, parked: Boolean) {
+        if (!parked) { recent.clear(); return }
         if (recent.lastOrNull()?.let { now - it.first > 300_000 } != false) recent.clear()
         recent += now to level
-        if (recent.size > 7) recent.removeAt(0)
-        if (recent.size < 7) return
-        val median = recent.map { it.second }.sorted()[3]
+        while (recent.size > 12) recent.removeAt(0)
+        if (recent.size < 4 || now - recent.first().first < 6000) return
+        val median = recent.map { it.second }.sorted()[recent.size / 2]
         val lp = levels.lastOrNull()
         if (lp == null || now - lp.t >= 600_000 || abs(lp.v - median) >= 2) {
             levels += LevelPoint(now, median, totalKm)
@@ -182,22 +201,30 @@ object CarCare {
         }
         val anchor = anchorLevel
         if (anchor == null) { anchorLevel = median; anchorAt = now; changed(); return }
-        val rise = median - anchor
-        if (rise >= 7 && (parked || now - anchorAt > 300_000)) {
+        val last4 = recent.takeLast(4).map { it.second }.sorted()
+        val rMedian = last4[2]
+        val rise = rMedian - anchor
+        val inWindow = refuelWindowUntil > now
+        val manualHold = now - prefs(c).getLong(manualKey(), 0L) < 10_800_000
+        if (rise >= 7 && last4[0] - anchor >= 4 && inWindow && !manualHold) {
             val last = fuel.lastOrNull()
-            val entry = if (last != null && now - last.t < 1_200_000) {
+            val entry = if (last != null && (last.before > 0 || last.after > 0) && now - last.t < 1_200_000) {
                 fuel.removeAt(fuel.size - 1)
-                last.copy(after = median, liters = (median - last.before) / 100 * tankLiters)
-            } else FuelEntry(now, anchor, median, rise / 100 * tankLiters, price, totalKm)
+                last.copy(after = rMedian, liters = (rMedian - last.before) / 100 * tankLiters)
+            } else FuelEntry(now, anchor, rMedian, rise / 100 * tankLiters, price, totalKm)
             fuel += entry
-            anchorLevel = median; anchorAt = now; changed(); save()
-            CareNotify.show(c, 7710, CareText.t(c, "تعبئة بانزين", "Refuel"),
-                CareText.t(c, "انضاف تقريباً ${entry.liters.toInt()} لتر بـ ${money(c, entry.cost)}. تكدر تعدلها من سجل البانزين.",
-                    "About ${entry.liters.toInt()} L added for ${money(c, entry.cost)}. You can edit it in the fuel log."))
-        } else if (median < anchor || (now - anchorAt > 600_000 && abs(rise) < 7)) {
+            anchorLevel = rMedian; anchorAt = now; changed(); save()
+            CareNotify.refuel(c, deviceId, entry)
+        } else if (median < anchor || (now - anchorAt > 600_000 && (abs(rise) < 7 || !inWindow || manualHold))) {
             anchorLevel = median; anchorAt = now
         }
     }
+
+    fun setFuelPrice(ts: Long, value: Double) {
+        val i = fuel.indexOfFirst { it.t == ts }; if (i < 0) return
+        fuel[i] = fuel[i].copy(price = value); changed(); save()
+    }
+    fun removeFuel(ts: Long) { if (fuel.removeAll { it.t == ts }) { changed(); save() } }
 
     // ---------- fuel ----------
     fun fuelLog(): List<FuelEntry> = fuel.sortedByDescending { it.t }
@@ -206,7 +233,7 @@ object CarCare {
         val i = fuel.indexOfFirst { it.t == e.t }; if (i < 0) return
         fuel[i] = fuel[i].copy(liters = liters, price = price); changed(); save()
     }
-    fun addFuel(liters: Double, price: Double) { fuel += FuelEntry(System.currentTimeMillis(), 0.0, 0.0, liters, price, totalKm); changed(); save() }
+    fun addFuel(liters: Double, price: Double) { fuel += FuelEntry(System.currentTimeMillis(), 0.0, 0.0, liters, price, totalKm); appCtx?.let { prefs(it).edit().putLong(manualKey(), System.currentTimeMillis()).apply() }; changed(); save() }
 
     /** L/100 km between refuels, from the km the phone counted between them. */
     fun consumptionFromRefuels(): Double? {
@@ -389,7 +416,13 @@ object CareText {
 }
 
 object CareNotify {
-    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false) {
+    fun refuel(c: Context, car: String, e: FuelEntry) {
+        val liters = e.liters.toInt()
+        show(c, 7710, CareText.t(c, "تعبئة بانزين", "Refuel"),
+            CareText.t(c, "انضاف تقريباً $liters لتر. شنو نوع البانزين؟", "About $liters L added. Which petrol?"), car = car, ts = e.t)
+    }
+    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false, car: String = "", ts: Long = 0L) {
+        NotificationLog.add(c, title, text, car, ts)
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = if (urgent) "journey_alerts" else "journey_car"
@@ -400,7 +433,18 @@ object CareNotify {
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, ch) else Notification.Builder(c)
         b.setSmallIcon(if (urgent) android.R.drawable.stat_sys_warning else android.R.drawable.ic_dialog_info)
             .setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
-        if (open != null) b.setContentIntent(open)
+        if (ts != 0L) {
+            val flags = android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            val tap = android.content.Intent(c, MainActivity::class.java).putExtra(RefuelPrompt.CAR, car).putExtra(RefuelPrompt.TS, ts)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            b.setContentIntent(android.app.PendingIntent.getActivity(c, 7710, tap, flags))
+            listOf("regular" to CareText.t(c, "عادي", "Regular"), "premium" to CareText.t(c, "محسن", "Premium"), "none" to CareText.t(c, "ما فولت", "Not me"))
+                .forEachIndexed { n, (kind, label) ->
+                    val i = android.content.Intent(c, RefuelActionReceiver::class.java).setAction(kind).putExtra(RefuelPrompt.CAR, car).putExtra(RefuelPrompt.TS, ts)
+                    @Suppress("DEPRECATION")
+                    b.addAction(Notification.Action.Builder(0, label, android.app.PendingIntent.getBroadcast(c, 7711 + n, i, flags)).build())
+                }
+        } else if (open != null) b.setContentIntent(open)
         m.notify(id, b.build())
     }
 }

@@ -11,6 +11,7 @@ object EspHealthNotifications {
   val builder=if(Build.VERSION.SDK_INT>=26)Notification.Builder(c,"esp_heat")else Notification.Builder(c)
   val title=if(en)"ESP temperature warning"else "تنبيه حرارة ESP"
   val text=if(en)"Chip temperature ${s.espTemperature}°C. Check ventilation and power."else "حرارة الشريحة ${s.espTemperature}°C. افحص التهوية والتغذية."
+  NotificationLog.add(c,title.toString(),text.toString())
   manager.notify(7701,builder.setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle(title).setContentText(text).setAutoCancel(true).build())
  }
 }

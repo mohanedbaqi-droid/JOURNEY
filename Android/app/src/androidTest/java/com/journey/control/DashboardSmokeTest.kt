@@ -26,7 +26,7 @@ class DashboardSmokeTest {
    val about=device.findObjects(By.text("معلومات")).last()
    about.click()
    assertTrue(device.wait(Until.hasObject(By.text("إصدار التطبيق")),5000))
-   assertTrue(device.hasObject(By.text("2.4.167 (161)")))
+   assertTrue(device.hasObject(By.text("2.4.168 (162)")))
    assertTrue(device.hasObject(By.text("غير متصل")))
    capture("02-about")
    device.findObjects(By.text("OBD")).last().click()
