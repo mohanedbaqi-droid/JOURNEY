@@ -84,53 +84,26 @@ struct TemperatureStrip: View {
 /// they stay on screen (never a dash) when a reading is late or the app restarts.
 enum LastTemps {
     static func outside(_ s: VehicleState) -> Int? {
-        if CarPresence.broken(.outside) { return nil }
         let d = UserDefaults.standard
         if let t = s.outsideTempC { if d.integer(forKey: CarKey.sel("last.outsideTemp")) != t || d.object(forKey: CarKey.sel("last.outsideTemp")) == nil { d.set(t, forKey: CarKey.sel("last.outsideTemp")) }; return t }
         return d.object(forKey: CarKey.sel("last.outsideTemp")) != nil ? d.integer(forKey: CarKey.sel("last.outsideTemp")) : nil
     }
     static func cabin(_ s: VehicleState) -> Double? {
-        if CarPresence.broken(.cabin) { return nil }
         let d = UserDefaults.standard
         if let t = s.cabinTempC { d.set(t, forKey: CarKey.sel("last.cabinTemp")); return t }
         return d.object(forKey: CarKey.sel("last.cabinTemp")) != nil ? d.double(forKey: CarKey.sel("last.cabinTemp")) : nil
     }
 }
 
-/// 2.4.163: show only what this car really reports. An item appears after its
-/// first reading and keeps its last value while the car is off. It is hidden
-/// when the engine has been running for a while and the item stayed silent
-/// (broken sensor), until a reading comes back.
+/// 2.4.164: show only what this car really has. An item appears after its first
+/// reading and then stays, with its last value, even while OBD or CAN is off.
 enum CarPresence {
-    enum Item: String, CaseIterable {
+    enum Item: String {
         case tires, outside, cabin, fuel, coolant, rpm, speed
-        /// Seconds of silence with the engine running before it counts as broken.
-        /// Fuel and outside temperature are only queried every 15 minutes.
-        var patience: TimeInterval? {
-            switch self {
-            case .tires: return 600
-            case .outside, .fuel: return 2100
-            case .cabin, .coolant: return 180
-            case .rpm, .speed: return nil
-            }
-        }
     }
-
-    private static var runningSince: [String: Date] = [:]
-    private static var lastPacket: [String: Date] = [:]
-    private static var lastSeen: [String: Date] = [:]
 
     static func note(_ s: VehicleState, deviceID: String) {
         let d = UserDefaults.standard
-        let now = Date()
-        // A gap in packets (app closed, out of range) proves nothing about a sensor.
-        if let last = lastPacket[deviceID], now.timeIntervalSince(last) > 30 { runningSince[deviceID] = nil }
-        lastPacket[deviceID] = now
-        if s.rpmValid {
-            if s.rpm > 0 { if runningSince[deviceID] == nil { runningSince[deviceID] = now } }
-            else { runningSince[deviceID] = nil }
-        }
-
         var seen: [Item] = []
         if s.tirePsi.count == 4, s.tirePsi.contains(where: { $0 > 0 }) {
             seen.append(.tires)
@@ -142,36 +115,23 @@ enum CarPresence {
         if s.coolantValid { seen.append(.coolant) }
         if s.rpmValid { seen.append(.rpm) }
         if s.speedValid { seen.append(.speed) }
-
         for item in seen {
-            lastSeen[deviceID + item.rawValue] = now
             let has = CarKey.k("has." + item.rawValue, deviceID)
-            let broken = CarKey.k("broken." + item.rawValue, deviceID)
             if !d.bool(forKey: has) { d.set(true, forKey: has) }
-            if d.bool(forKey: broken) { d.set(false, forKey: broken) }
-        }
-
-        guard let since = runningSince[deviceID] else { return }
-        for item in Item.allCases where !seen.contains(item) {
-            guard let patience = item.patience, d.bool(forKey: CarKey.k("has." + item.rawValue, deviceID)) else { continue }
-            let from = max(since, lastSeen[deviceID + item.rawValue] ?? since)
-            if now.timeIntervalSince(from) > patience { d.set(true, forKey: CarKey.k("broken." + item.rawValue, deviceID)) }
         }
     }
 
-    static func broken(_ item: Item) -> Bool { UserDefaults.standard.bool(forKey: CarKey.sel("broken." + item.rawValue)) }
-
-    /// True when the selected car has this item and it is not broken.
+    /// True when the selected car has ever reported this item.
     static func shows(_ item: Item) -> Bool {
-        UserDefaults.standard.bool(forKey: CarKey.sel("has." + item.rawValue)) && !broken(item)
+        UserDefaults.standard.bool(forKey: CarKey.sel("has." + item.rawValue))
     }
 
-    /// FL, FR, RL, RR; nil for a wheel with nothing to show.
+    /// FL, FR, RL, RR; nil for a wheel that was never read.
     static func tires(_ s: VehicleState) -> [Double?] {
         let live = s.tirePsi.count == 4 && s.tirePsi.contains(where: { $0 > 0 })
         let saved = UserDefaults.standard.array(forKey: CarKey.sel("last.tires")) as? [Double] ?? []
         let p = live ? s.tirePsi : saved
-        guard p.count == 4, !broken(.tires) else { return [nil, nil, nil, nil] }
+        guard p.count == 4 else { return [nil, nil, nil, nil] }
         return p.map { $0 > 0 ? $0 : nil }
     }
 }
