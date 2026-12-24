@@ -1072,10 +1072,10 @@ private struct JourneyAppInfoView: View {
 
             ScrollView {
                 VStack(spacing: 18) {
-                    Image("GenericCar")
+                    Image("AppLogo")
                         .resizable()
                         .scaledToFit()
-                        .frame(maxWidth: .infinity)
+                        .frame(width: 150, height: 150)
 
                     VStack(spacing: 7) {
                         Text(JL("سيارتي العراق", "SAYARTI IQ"))

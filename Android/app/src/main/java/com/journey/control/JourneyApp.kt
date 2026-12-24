@@ -711,7 +711,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  val ctx=LocalContext.current
  val ink=MaterialTheme.colorScheme.onSurface
  Column(Modifier.fillMaxWidth().padding(top=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
-  androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.generic_car),null,Modifier.fillMaxWidth().aspectRatio(1794f/1165f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+  androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.about_logo),null,Modifier.size(150.dp))
   Text(L("سيارتي العراق","SAYARTI IQ"),fontWeight=FontWeight.Black,fontSize=30.sp,letterSpacing=if(English.current)4.sp else 0.sp)
   Text(L("نظام التحكم والتشخيص الذكي للسيارة","Smart vehicle control and diagnostics"),fontSize=14.sp,color=ink.copy(alpha=.62f))
  }
