@@ -36,17 +36,14 @@ struct IraqPlateView: View {
 /// A car that has no photo yet: a clean silhouette with its plate and name.
 struct GenericCarView: View {
     let state: VehicleState
-    let profile: DeviceProfile
+    let profile: DeviceProfile?
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: "car.fill")
+            Image("GenericCar")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 130)
-                .foregroundStyle(LinearGradient(colors: [.white.opacity(0.95), .gray.opacity(0.6)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
-            let title = [profile.make, profile.model].filter { !$0.isEmpty }.joined(separator: " ")
+            let title = [profile?.make ?? "", profile?.model ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
             if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
             HStack(spacing: 14) {
                 if let t = LastTemps.outside(state) { Label("\(t)°", systemImage: "thermometer.sun.fill").foregroundStyle(.yellow) }

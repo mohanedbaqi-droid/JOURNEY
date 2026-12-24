@@ -28,6 +28,8 @@ import java.io.File
 data class SavedCar(val device: String, val name: String, val address: String = "")
 
 object CarList {
+    /** The bundled layered photos are of the owner's car only. */
+    fun hasJourneyPhoto(device: String) = device == "27A77884"
     private fun p(c: Context) = c.getSharedPreferences("journey.cars", Context.MODE_PRIVATE)
     fun load(c: Context): List<SavedCar> = runCatching {
         val a = JSONArray(p(c).getString("cars", "[]"))

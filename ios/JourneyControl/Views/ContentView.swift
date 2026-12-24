@@ -205,7 +205,6 @@ struct ContentView: View {
             .onAppear {
                 mqtt.syncSelectedWidget(force: true)
                 WidgetCenter.shared.reloadAllTimelines()
-                if devices.devices.isEmpty && !demoEnabled { showingDevices = true }
                 mqtt.setDemoMode(demoEnabled)
                 if !demoEnabled {
                     if let device = devices.selectedDevice { mqtt.prepareBluetooth(for: device.deviceID) }

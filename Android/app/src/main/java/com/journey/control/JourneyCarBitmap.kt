@@ -27,6 +27,12 @@ object JourneyCarBitmap {
   val h=(w*SOURCE_H/SOURCE_W).toInt()
   val bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
   val canvas=Canvas(bitmap)
+  val device=context.getSharedPreferences("journey",Context.MODE_PRIVATE).getString("mqtt.deviceID","")?:""
+  if(!CarList.hasJourneyPhoto(device)&&!JourneyDemoStore.enabled(context)){
+   val car=android.graphics.BitmapFactory.decodeResource(context.resources,R.drawable.generic_car)
+   canvas.drawBitmap(car,null,android.graphics.Rect(0,0,w,h),android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+   return bitmap
+  }
   canvas.save()
   canvas.scale(w/SOURCE_W,h/SOURCE_H)
 

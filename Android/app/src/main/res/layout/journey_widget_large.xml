@@ -15,7 +15,7 @@
  </LinearLayout>
  <ImageView android:id="@+id/widget_car" android:layout_width="match_parent"
   android:layout_height="0dp" android:layout_weight="1"
-  android:src="@drawable/journey_layer_body" android:scaleType="fitCenter"
+  android:src="@drawable/generic_car" android:scaleType="fitCenter"
   android:contentDescription="JOURNEY car"/>
  <TextView android:id="@+id/widget_reading" android:layout_width="match_parent"
   android:layout_height="wrap_content" android:gravity="center"

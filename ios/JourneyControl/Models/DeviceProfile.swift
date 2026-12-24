@@ -32,8 +32,7 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
 
     /// The bundled photos are of the owner's white Dodge Journey.
     var hasJourneyPhoto: Bool {
-        (make.isEmpty && model.isEmpty) ||
-        (make.lowercased().contains("dodge") && model.lowercased().contains("journey"))
+        make.lowercased().contains("dodge") && model.lowercased().contains("journey")
     }
 }
 

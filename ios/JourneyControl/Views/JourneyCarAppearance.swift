@@ -17,13 +17,15 @@ struct JourneySelectedCarView: View {
     let state: VehicleState
     @AppStorage("journey.settings.carAppearance") private var selection = "front"
     @AppStorage(CarPhotoStore.revisionKey) private var photoRev = 0
+    @AppStorage("journey.demo.enabled") private var demoEnabled = false
 
     var body: some View {
         let _ = photoRev
         if let car = CarProfiles.selected, let photo = CarPhotoStore.image(car.deviceID) {
             CustomCarPhotoView(state: state, profile: car, image: photo)
-        } else if let car = CarProfiles.selected, !car.hasJourneyPhoto {
-            GenericCarView(state: state, profile: car)
+        } else if !(CarProfiles.selected?.hasJourneyPhoto ?? demoEnabled) {
+            // No car yet, or a car with no photo: the generic picture.
+            GenericCarView(state: state, profile: CarProfiles.selected)
         } else if JourneyCarAppearance(rawValue: selection) == .angled {
             JourneyAngledCarView(state: state)
         } else {

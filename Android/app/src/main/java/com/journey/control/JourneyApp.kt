@@ -164,7 +164,8 @@ internal val English=staticCompositionLocalOf{false}
  val photo=remember(device,photoRevision){CarPhoto.file(ctx,device).takeIf{it.exists()}?.let{android.graphics.BitmapFactory.decodeFile(it.path)}?.asImageBitmap()}
  Box(Modifier.fillMaxWidth()){
   if(photo!=null)androidx.compose.foundation.Image(photo,null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
-  else JourneyCarVisual(s,angled)
+  else if(CarList.hasJourneyPhoto(device)||vm.demoEnabled.collectAsState().value)JourneyCarVisual(s,angled)
+  else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.generic_car),null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
   TireTempOverlay(s,Modifier.matchParentSize())
  }
 }
