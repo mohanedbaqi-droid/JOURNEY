@@ -1196,6 +1196,10 @@ final class MQTTService: ObservableObject {
     @discardableResult
     func send(_ action: BenchAction, to deviceID: String) -> Bool {
         guard !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return false }
+        guard !deviceID.isEmpty else {
+            lastError = JL("أضف سيارتك أولاً", "Add your car first")
+            return false
+        }
         let command = VehicleCommand(action: action)
         if sendByConfiguredPriority(command, to: deviceID) { return true }
         lastError = JL("لا يوجد مسار اتصال متاح حسب الأولوية المحددة", "No connection route is available in the selected order")

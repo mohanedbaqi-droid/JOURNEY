@@ -70,7 +70,9 @@ struct ContentView: View {
 
                 if demoEnabled {
                     JourneyIsolatedDemoView()
-                } else if let device = devices.selectedDevice {
+                } else {
+                    // 2.4.185: with no car yet the app still opens on the main screen.
+                    let device = devices.selectedDevice ?? DeviceProfile(name: JL("سيارتي", "My car"), deviceID: "")
                     let vehicle = mqtt.state(for: device.deviceID)
                     Group {
                         switch selectedTab {
@@ -106,9 +108,7 @@ struct ContentView: View {
                         liquidTabBar
                     }
                     .tint(JourneyTheme.accent)
-                    .onAppear { mqtt.prepareBluetooth(for: device.deviceID) }
-                } else {
-                    emptyState
+                    .onAppear { if !device.deviceID.isEmpty { mqtt.prepareBluetooth(for: device.deviceID) } }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -286,11 +286,17 @@ struct ContentView: View {
                 AnyView(quickNavigation)
                 AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
                 AnyView(statusStrip(vehicle))
-                AnyView(mainControls(device, state: vehicle))
-                AnyView(telemetryCard(vehicle))
-                AnyView(keylessEntryCard)
-                AnyView(systemHealthCard(device: device, state: vehicle))
-                AnyView(ownerManagementCard(device: device, state: vehicle))
+                if device.deviceID.isEmpty {
+                    AnyView(addCarButton)
+                    AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
+                    AnyView(telemetryCard(vehicle))
+                } else {
+                    AnyView(mainControls(device, state: vehicle))
+                    AnyView(telemetryCard(vehicle))
+                    AnyView(keylessEntryCard)
+                    AnyView(systemHealthCard(device: device, state: vehicle))
+                    AnyView(ownerManagementCard(device: device, state: vehicle))
+                }
                 if let error = mqtt.lastError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
@@ -1055,20 +1061,14 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "car.side.lock")
-                .font(.system(size: 58))
-                .foregroundStyle(JourneyTheme.accent)
-            Text(appText(JL("أضف أول جهاز", "Add your first device"), "Add your first device")).font(.title2.bold())
-            Text(JL("ابحث عن البورد القريب بالبلوتوث حتى يظهر هنا.", "Search for the nearby board over Bluetooth to show it here."))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            Button(JL("فتح البحث", "Open search")) { showingDevices = true }
-                .buttonStyle(.borderedProminent)
+    private var addCarButton: some View {
+        Button { showingDevices = true } label: {
+            Label(JL("أضف سيارتك", "Add your car"), systemImage: "plus.circle.fill")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
         }
-        .padding(32)
-        .glassCard()
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 }
 
