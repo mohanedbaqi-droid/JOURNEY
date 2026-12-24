@@ -100,7 +100,7 @@ workflows:
     environment:
       ios_signing:
         distribution_type: ad_hoc
-        bundle_identifier: com.punisher.sayartiiq
+        bundle_identifier: com.sayarti.iq
       xcode: 16.0
     scripts:
       - name: Resolve Swift packages

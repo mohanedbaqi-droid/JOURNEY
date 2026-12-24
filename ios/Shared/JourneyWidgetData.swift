@@ -109,11 +109,11 @@ private struct JourneyWidgetPendingDemoLock: Codable {
 /// Storage priority: shared App Group file, then a signed shared Keychain
 /// access group. Both routes keep the data on-device and require entitlements.
 enum JourneyWidgetStore {
-    static let declaredGroup = "group.com.punisher.sayartiiq"
+    static let declaredGroup = "group.com.sayarti.iq"
 
     /// App Groups this binary was actually signed with. Sideloading tools may
     /// rename the group (SideStore/AltStore append the team ID, e.g.
-    /// "group.com.punisher.sayartiiq.ABCDE12345") and list the result in
+    /// "group.com.sayarti.iq.ABCDE12345") and list the result in
     /// Info.plist "ALTAppGroups"; otherwise the embedded provisioning profile
     /// says which groups this bundle may use. Works the same in the app and
     /// in the widget extension, each reading its own bundle.
@@ -349,8 +349,8 @@ enum JourneyWidgetStore {
 /// An access group is taken from the *effective signed entitlements*, since
 /// SideStore can replace the build-time Team ID during free-account signing.
 private enum JourneyWidgetKeychainBridge {
-    private static let service = "com.punisher.sayartiiq.widget.snapshot.v1"
-    private static let bridgeSuffix = ".com.punisher.sayartiiq.widgetbridge"
+    private static let service = "com.sayarti.iq.widget.snapshot.v1"
+    private static let bridgeSuffix = ".com.sayarti.iq.widgetbridge"
 
     private static let preferredAccessGroup: String? = {
         // On iOS the SecTask entitlement-inspection APIs are unavailable.
