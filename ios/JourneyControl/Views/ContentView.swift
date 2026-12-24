@@ -2757,6 +2757,7 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.notifyTheft") private var notifyTheft = true
     @AppStorage("journey.settings.notifyLeave") private var notifyLeave = true
     @AppStorage("journey.settings.monthlyReport") private var monthlyReport = true
+    @State private var showingRestoreResult = false
     @State private var showingRestore = false
     @State private var backupMessage = ""
     @State private var exportURL: URL?
@@ -2871,15 +2872,26 @@ private struct MQTTSettingsView: View {
                     Button { showingRestore = true } label: {
                         Label(JL("استرجع من نسخة", "Restore from a backup"), systemImage: "arrow.counterclockwise.icloud")
                     }
+                    // 2.4.187: on the button itself. On the whole section it was
+                    // attached to every row and the picked file never arrived.
+                    .fileImporter(isPresented: $showingRestore, allowedContentTypes: [.json, .data]) { result in
+                        switch result {
+                        case .success(let url): backupMessage = JourneyBackup.restore(from: url)
+                        case .failure(let error): backupMessage = JL("ما انفتح الملف: ", "Could not open the file: ") + error.localizedDescription
+                        }
+                        showingRestoreResult = true
+                    }
+                    .alert(JL("النسخ الاحتياطي", "Backup"), isPresented: $showingRestoreResult) {
+                        Button(JL("تمام", "OK"), role: .cancel) {}
+                    } message: {
+                        Text(backupMessage)
+                    }
                     if !backupMessage.isEmpty {
                         Text(backupMessage).font(.footnote).foregroundStyle(.green)
                     }
                     Text(backupLine).font(.footnote).foregroundStyle(.secondary)
                 } header: {
                     Label(JL("النسخ الاحتياطي", "Backup"), systemImage: "externaldrive.badge.icloud")
-                }
-                .fileImporter(isPresented: $showingRestore, allowedContentTypes: [.json]) { result in
-                    if case .success(let url) = result { backupMessage = JourneyBackup.restore(from: url) }
                 }
 
                 Section {
