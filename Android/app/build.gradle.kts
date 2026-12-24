@@ -10,8 +10,8 @@ android {
         applicationId = "com.journey.control"
         minSdk = 24
         targetSdk = 35
-        versionCode = 174
-        versionName = "2.4.180"
+        versionCode = 175
+        versionName = "2.4.181"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
