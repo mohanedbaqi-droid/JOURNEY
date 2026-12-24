@@ -276,6 +276,12 @@ struct BenchEvent: Identifiable, Equatable {
         case .ownerRemove:
             title = JL("حذف جهاز مالك", "Remove owner device")
             icon = "person.badge.minus"
+        case .ownerTransfer:
+            title = JL("نقل المدير", "Transfer administrator")
+            icon = "person.badge.key.fill"
+        case .ownerPerm:
+            title = JL("حفظ صلاحيات الجهاز", "Save device permissions")
+            icon = "checkmark.shield"
         case .ownerClear:
             title = JL("مسح أجهزة المالك", "Clear owner devices")
             icon = "person.crop.circle.badge.xmark"

@@ -1466,8 +1466,9 @@ final class MQTTService: ObservableObject {
             }
             if !state.ownerList.isEmpty { merged.ownerList = state.ownerList }
             merged.pendingOwnerPhone = state.pendingOwnerPhone
-            merged.lastEvent = state.lastEvent
-            merged.uptimeSeconds = state.uptimeSeconds
+            // The device-list packet carries no event or uptime: keep the known ones.
+            if !state.lastEvent.isEmpty { merged.lastEvent = state.lastEvent }
+            if state.uptimeSeconds > 0 { merged.uptimeSeconds = state.uptimeSeconds }
             merged.ownerStateKnown = true
             if let rssi = bluetoothRSSIByDevice[deviceID] { merged.bluetoothRSSI = rssi }
             vehicles[deviceID] = merged
