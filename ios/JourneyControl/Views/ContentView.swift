@@ -21,6 +21,7 @@ struct ContentView: View {
     @State private var showingDevices = false
     @State private var showingNotifications = false
     @ObservedObject private var notifLog = NotificationLog.shared
+    @ObservedObject private var refuelPrompt = RefuelPrompt.shared
     @State private var showingLocalDiagnostics = false
     @State private var showingOBDStatus = false
     @State private var showingNFC = false
@@ -115,6 +116,7 @@ struct ContentView: View {
                 NotificationCenterView()
                     .preferredColorScheme(preferredScheme)
             }
+            .refuelChoice($refuelPrompt.request)
             .sheet(isPresented: $showingDevices) {
                 ManageDevicesView()
                     .environmentObject(devices)

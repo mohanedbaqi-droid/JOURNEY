@@ -284,6 +284,9 @@ final class CarCareStore: ObservableObject {
         }
     }
     /// "I did not refuel": removes the entry the app detected by mistake.
+    func refuelTS(_ id: String, near date: Date) -> TimeInterval? {
+        book(id).fuel.last(where: { abs($0.date.timeIntervalSince(date)) < 1800 })?.date.timeIntervalSince1970
+    }
     func deleteFuel(_ id: String, ts: TimeInterval) {
         update(id) { $0.fuel.removeAll { abs($0.date.timeIntervalSince1970 - ts) < 1 } }
     }

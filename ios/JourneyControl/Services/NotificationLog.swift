@@ -12,6 +12,46 @@ struct LoggedNotification: Codable, Identifiable, Hashable {
     var subtitle: String
     var body: String
     var thread: String
+    // 2.4.167: which refuel this is about, so it can be answered inside the app.
+    var refuelCar: String? = nil
+    var refuelTS: Double? = nil
+}
+
+/// 2.4.167: the petrol choice shown inside the app (tapping the notification or
+/// its line in the list), not only as press-and-hold buttons.
+struct RefuelRequest: Identifiable {
+    let car: String
+    let ts: TimeInterval
+    var id: String { "\(car).\(ts)" }
+}
+
+final class RefuelPrompt: ObservableObject {
+    static let shared = RefuelPrompt()
+    @Published var request: RefuelRequest?
+
+    @MainActor static func apply(_ kind: String, _ r: RefuelRequest) {
+        let care = CarCareStore.shared
+        switch kind {
+        case "journey.refuel.regular": care.setFuelPrice(r.car, ts: r.ts, price: care.pricePerLiter)
+        case "journey.refuel.premium": care.setFuelPrice(r.car, ts: r.ts, price: CarCareStore.premiumPrice)
+        case "journey.refuel.none": care.deleteFuel(r.car, ts: r.ts)
+        default: return
+        }
+        care.saveNow()
+    }
+}
+
+extension View {
+    func refuelChoice(_ request: Binding<RefuelRequest?>) -> some View {
+        alert(JL("شنو نوع البانزين؟", "Which petrol?"),
+              isPresented: Binding(get: { request.wrappedValue != nil }, set: { if !$0 { request.wrappedValue = nil } }),
+              presenting: request.wrappedValue) { r in
+            Button(JL("عادي", "Regular")) { Task { @MainActor in RefuelPrompt.apply("journey.refuel.regular", r) } }
+            Button(JL("محسن", "Premium")) { Task { @MainActor in RefuelPrompt.apply("journey.refuel.premium", r) } }
+            Button(JL("ما فولت", "I did not refuel"), role: .destructive) { Task { @MainActor in RefuelPrompt.apply("journey.refuel.none", r) } }
+            Button(JL("إلغاء", "Cancel"), role: .cancel) {}
+        }
+    }
 }
 
 final class NotificationLog: ObservableObject {
@@ -43,7 +83,9 @@ final class NotificationLog: ObservableObject {
     func record(_ request: UNNotificationRequest) {
         let c = request.content
         let entry = LoggedNotification(id: UUID().uuidString, date: Date(), title: c.title, subtitle: c.subtitle,
-                                       body: c.body, thread: c.threadIdentifier)
+                                       body: c.body, thread: c.threadIdentifier,
+                                       refuelCar: c.userInfo["journey.refuel.car"] as? String,
+                                       refuelTS: c.userInfo["journey.refuel.ts"] as? Double)
         DispatchQueue.main.async {
             self.items.insert(entry, at: 0)
             if self.items.count > self.maxItems { self.items.removeLast(self.items.count - self.maxItems) }
@@ -78,6 +120,7 @@ struct NotificationCenterView: View {
     @ObservedObject private var log = NotificationLog.shared
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
+    @State private var refuel: RefuelRequest?
 
     var body: some View {
         NavigationStack {
@@ -105,6 +148,8 @@ struct NotificationCenterView: View {
                                 Text(absolute(item.date)).font(.caption2).foregroundStyle(.tertiary)
                             }
                             .padding(.vertical, 3)
+                            .contentShape(Rectangle())
+                            .onTapGesture { refuel = refuelRequest(item) }
                             .swipeActions {
                                 Button(role: .destructive) { log.remove(item) } label: { Label(JL("حذف", "Delete"), systemImage: "trash") }
                             }
@@ -127,6 +172,15 @@ struct NotificationCenterView: View {
             }
         }
         .onAppear { log.markSeen() }
+        .refuelChoice($refuel)
+    }
+
+    @MainActor private func refuelRequest(_ item: LoggedNotification) -> RefuelRequest? {
+        if let car = item.refuelCar, let ts = item.refuelTS { return RefuelRequest(car: car, ts: ts) }
+        // Lines saved before 2.4.167 carry no id: take the fill logged at that time.
+        guard item.title == "تعبئة بانزين" || item.title == "Refuel" else { return nil }
+        let car = CarKey.selectedID
+        return CarCareStore.shared.refuelTS(car, near: item.date).map { RefuelRequest(car: car, ts: $0) }
     }
 
     private func icon(_ thread: String) -> String {

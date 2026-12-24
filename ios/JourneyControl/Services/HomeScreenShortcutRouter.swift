@@ -170,6 +170,16 @@ final class JourneyControlAppDelegate: NSObject, UIApplicationDelegate, UNUserNo
             }
             return
         }
+        // 2.4.167: a plain tap on the refuel notification asks inside the app.
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let carID = refuelInfo["journey.refuel.car"] as? String,
+           let entryTS = refuelInfo["journey.refuel.ts"] as? Double {
+            DispatchQueue.main.async {
+                RefuelPrompt.shared.request = RefuelRequest(car: carID, ts: entryTS)
+                completionHandler()
+            }
+            return
+        }
         let actionMap: [String: BenchAction] = ["journey.action.start": .start, "journey.action.lock": .lock, "journey.action.unlock": .unlock]
         if let action = actionMap[response.actionIdentifier] {
             Task { @MainActor in
