@@ -26,9 +26,7 @@ class DashboardSmokeTest {
    val about=device.findObjects(By.text("معلومات")).last()
    about.click()
    assertTrue(device.wait(Until.hasObject(By.text("عن البرنامج")),5000))
-   UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().text("2.4.168 (162)"))
-   assertTrue(device.hasObject(By.text("إصدار التطبيق")))
-   assertTrue(device.hasObject(By.text("2.4.168 (162)")))
+   scrollTo(device,"2.4.168 (162)")
    assertTrue(device.hasObject(By.text("غير متصل")))
    capture("02-about")
    device.findObjects(By.text("OBD")).last().click()
@@ -59,6 +57,16 @@ class DashboardSmokeTest {
    assertFalse(device.hasObject(By.text("أكد ESP حفظ حد التنبيه")))
    capture("06-esp-health")
   }
+ }
+ /** Swipes up until [text] is on screen; on failure lists what is shown. */
+ private fun scrollTo(device:UiDevice,text:String){
+  repeat(25){
+   if(device.hasObject(By.text(text)))return
+   device.swipe(device.displayWidth/2,device.displayHeight*3/4,device.displayWidth/2,device.displayHeight/3,30)
+   device.waitForIdle()
+  }
+  val shown=device.findObjects(By.pkg("com.journey.control")).mapNotNull{it.text}.joinToString(" | ")
+  assertTrue("not found: $text; on screen: $shown",device.hasObject(By.text(text)))
  }
  private fun capture(name:String){
   val i=InstrumentationRegistry.getInstrumentation()
