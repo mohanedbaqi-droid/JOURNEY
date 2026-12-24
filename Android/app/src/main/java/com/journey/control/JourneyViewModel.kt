@@ -347,7 +347,9 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   lastAnyStateAt=SystemClock.elapsedRealtime()
   runCatching {
    val old=_realState.value
-   val next=JourneyStateDecoder.merge(old,JSONObject(packet),SystemClock.elapsedRealtime())
+   var next=JourneyStateDecoder.merge(old,JSONObject(packet),SystemClock.elapsedRealtime())
+   // A phone without the maps right never keeps the car's position.
+   if(!OwnerEntry.mapsAllowed(next.ownerList,phoneId))next=next.copy(gpsValid=false,latitude=0.0,longitude=0.0)
    if(next.lastHealth!=old.lastHealth&&next.espTemperature!=null&&next.espThermalLevel>0&&next.espThermalLevel>old.espThermalLevel)
     EspHealthNotifications.show(getApplication(),next,english.value)
    _realState.value=next

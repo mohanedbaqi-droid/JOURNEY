@@ -298,6 +298,7 @@ internal val English=staticCompositionLocalOf{false}
     Text(L("طلب جديد: ${s.pendingPhone.take(8)}…","New request: ${s.pendingPhone.take(8)}…"),fontSize=12.sp,color=Color(0xFFF97316))
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button({vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("موافقة","Approve"))};OutlinedButton({vm.send("owner_reject",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("رفض","Reject"))}}
    }
+   OwnerDeviceList(vm,s.ownerList)
   }
   else->{
    var sent by remember{mutableStateOf<Boolean?>(null)}
@@ -478,6 +479,10 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 
 // ---------------- Map (iPhone: الخريطة / الرحلات / التوقفات / الإحصائيات) ----------------
 @Composable private fun MapPage(vm:JourneyViewModel,s:VehicleState){
+ if(!OwnerEntry.mapsAllowed(s.ownerList,vm.phoneId)){
+  Box(Modifier.fillMaxSize().padding(30.dp),contentAlignment=Alignment.Center){Text(L("المدير أوقف الخرائط لهذا الجهاز","The administrator turned maps off for this device"),fontWeight=FontWeight.Bold)}
+  return
+ }
  val ctx=LocalContext.current
  var section by rememberSaveable{mutableIntStateOf(0)}
  var follow by rememberSaveable{mutableStateOf(true)}
