@@ -17,7 +17,7 @@ enum AppConfig {
     /// iOS does not expose the phone's hardware Bluetooth address.
     static var phoneID: String {
         let account = "journey.owner.phoneID"
-        let service = "com.sayarti.iq.owner"
+        let service = "com.abuseif.journey.owner"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

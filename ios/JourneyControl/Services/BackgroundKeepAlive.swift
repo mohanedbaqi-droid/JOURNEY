@@ -105,7 +105,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     /// Background App Refresh: iOS wakes the app now and then (about every
     /// 15-60 minutes, its choice) to fetch the car's queued events.
-    nonisolated static let refreshID = "com.sayarti.iq.refresh"
+    nonisolated static let refreshID = "com.abuseif.journey.refresh"
     nonisolated static func registerBackgroundRefresh() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { task in
             BackgroundLog.log("background refresh wake")

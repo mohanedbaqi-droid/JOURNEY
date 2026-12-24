@@ -19,7 +19,7 @@
   <key>WKApplication</key>
   <true/>
   <key>WKCompanionAppBundleIdentifier</key>
-  <string>com.sayarti.iq</string>
+  <string>com.abuseif.journey</string>
   <key>WKRunsIndependentlyOfCompanionApp</key>
   <false/>
 </dict>

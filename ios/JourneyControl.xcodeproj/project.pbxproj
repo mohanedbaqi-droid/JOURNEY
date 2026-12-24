@@ -372,7 +372,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 2.4.69;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sayarti.iq;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abuseif.journey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -395,7 +395,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 2.4.69;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sayarti.iq;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abuseif.journey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -417,7 +417,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 2.4.69;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sayarti.iq.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abuseif.journey.widget;
 				PRODUCT_NAME = JourneyWidget;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -439,7 +439,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 2.4.69;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sayarti.iq.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abuseif.journey.widget;
 				PRODUCT_NAME = JourneyWidget;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
