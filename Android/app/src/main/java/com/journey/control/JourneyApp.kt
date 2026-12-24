@@ -760,7 +760,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   if(demo)Text(L("DEMO • كل العمليات محاكاة محلية. السيارة الحقيقية لا تستقبل أي أمر.","DEMO • local simulation only. No physical vehicle commands are sent."),color=Color(0xFFFFB05C))
  }
  CardX(L("الويدجت وشاشة القفل","Widgets and Lock Screen")){
-  Text(L("أضف JOURNEY أو JOURNEY Large من قائمة ويدجت الشاشة الرئيسية. بالديمو الفتح والقفل يشتغلن مباشرة، وبالوضع الحقيقي يفتح التطبيق للتحقق من الأمر.","Add JOURNEY or JOURNEY Large from the home screen widget gallery. Demo lock/unlock work directly; live car controls open the app for confirmation."),style=MaterialTheme.typography.bodySmall)
+  Text(L("أضف Sayarti IQ أو Sayarti IQ Large من قائمة ويدجت الشاشة الرئيسية. بالديمو الفتح والقفل يشتغلن مباشرة، وبالوضع الحقيقي يفتح التطبيق للتحقق من الأمر.","Add Sayarti IQ or Sayarti IQ Large from the home screen widget gallery. Demo lock/unlock work directly; live car controls open the app for confirmation."),style=MaterialTheme.typography.bodySmall)
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
    Text(L("حالة السيارة بإشعار شاشة القفل","Vehicle status notification on Lock Screen"),modifier=Modifier.weight(1f))
    Switch(lockStatus,{vm.setLockStatusEnabled(it)})
