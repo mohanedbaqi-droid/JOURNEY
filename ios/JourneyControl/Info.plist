@@ -55,7 +55,7 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.abuseif.journey.refresh</string>
+		<string>com.punisher.sayartiiq.refresh</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>يستخدم التطبيق Face ID لتأكيد اختصارات الشاشة الرئيسية ومفتاح NFC قبل إرسال أمر إلى ESP.</string>
@@ -63,7 +63,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.abuseif.journey</string>
+			<string>com.punisher.sayartiiq</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>journeycontrol</string>
@@ -74,7 +74,7 @@
 	<array>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.abuseif.journey.preview.lock</string>
+			<string>com.punisher.sayartiiq.preview.lock</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>قفل السيارة</string>
 			<key>UIApplicationShortcutItemSubtitle</key>
@@ -84,7 +84,7 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.abuseif.journey.preview.unlock</string>
+			<string>com.punisher.sayartiiq.preview.unlock</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>فتح السيارة</string>
 			<key>UIApplicationShortcutItemSubtitle</key>

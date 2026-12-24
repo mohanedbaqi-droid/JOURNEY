@@ -92,13 +92,13 @@ jobs:
           test -f "$WATCH_APP/JourneyWatch"
           test "$APP_VERSION" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$WATCH_APP/Info.plist")"
           test "$APP_BUILD" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WATCH_APP/Info.plist")"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$WATCH_APP/Info.plist")" = "com.abuseif.journey"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$WATCH_APP/Info.plist")" = "com.punisher.sayartiiq"
           test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$WATCH_APP/Info.plist")" = "watchos"
           python3 ios/Tests/verify_widget_binary.py "$APP"
 
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO")" = "com.abuseif.journey"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO")" = "com.punisher.sayartiiq"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP_INFO")" = "Sayarti IQ"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGET_INFO")" = "com.abuseif.journey.widget"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGET_INFO")" = "com.punisher.sayartiiq.widget"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$WIDGET_INFO")" = "Sayarti IQ"
 
           # These are now compiled from the source plist, not patched afterwards.
@@ -152,9 +152,9 @@ jobs:
       # profile containing the watch UDID) and for the real App Group.
       #   IOS_P12_BASE64            base64 of the Apple Development .p12
       #   IOS_P12_PASSWORD          password of that .p12
-      #   IOS_PROFILE_APP_BASE64    profile for com.abuseif.journey
-      #   IOS_PROFILE_WIDGET_BASE64 profile for com.abuseif.journey.widget
-      #   IOS_PROFILE_WATCH_BASE64  profile for com.abuseif.journey.watchkitapp
+      #   IOS_PROFILE_APP_BASE64    profile for com.punisher.sayartiiq
+      #   IOS_PROFILE_WIDGET_BASE64 profile for com.punisher.sayartiiq.widget
+      #   IOS_PROFILE_WATCH_BASE64  profile for com.punisher.sayartiiq.watchkitapp
       # ------------------------------------------------------------------
       - name: Check for signing secrets
         env:

@@ -18,7 +18,7 @@ targets:
       - WatchShared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.abuseif.journey
+        PRODUCT_BUNDLE_IDENTIFIER: com.punisher.sayartiiq
         CODE_SIGN_ENTITLEMENTS: JourneyControl/JourneyControl.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) JOURNEY_APP"
         INFOPLIST_FILE: JourneyControl/Info.plist
@@ -27,8 +27,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.177
-        CURRENT_PROJECT_VERSION: 208
+        MARKETING_VERSION: 2.4.178
+        CURRENT_PROJECT_VERSION: 209
     dependencies:
       - package: CocoaMQTT
       - target: JourneyWidgetExtension
@@ -43,7 +43,7 @@ targets:
       - path: JourneyControl/Assets.xcassets
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.abuseif.journey.widget
+        PRODUCT_BUNDLE_IDENTIFIER: com.punisher.sayartiiq.widget
         CODE_SIGN_ENTITLEMENTS: JourneyWidget/JourneyWidget.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
@@ -55,8 +55,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.177
-        CURRENT_PROJECT_VERSION: 208
+        MARKETING_VERSION: 2.4.178
+        CURRENT_PROJECT_VERSION: 209
 
   JourneyWatchApp:
     type: application
@@ -67,7 +67,7 @@ targets:
       - WatchShared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.abuseif.journey.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.punisher.sayartiiq.watchkitapp
         PRODUCT_NAME: JourneyWatch
         INFOPLIST_FILE: JourneyWatch/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -77,5 +77,5 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 2.4.177
-        CURRENT_PROJECT_VERSION: 208
+        MARKETING_VERSION: 2.4.178
+        CURRENT_PROJECT_VERSION: 209

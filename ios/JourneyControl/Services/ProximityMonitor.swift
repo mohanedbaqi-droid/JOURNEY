@@ -152,7 +152,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
         central = CBCentralManager(
             delegate: self,
             queue: .main,
-            options: [CBCentralManagerOptionRestoreIdentifierKey: "com.abuseif.journey.ble"]
+            options: [CBCentralManagerOptionRestoreIdentifierKey: "com.punisher.sayartiiq.ble"]
         )
     }
 
