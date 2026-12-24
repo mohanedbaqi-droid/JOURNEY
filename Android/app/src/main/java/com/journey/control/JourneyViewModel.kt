@@ -28,7 +28,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  val demoEnabled=MutableStateFlow(prefs.getBoolean(JourneyDemoStore.ENABLED,false))
  val demoState=MutableStateFlow(JourneyDemoStore.read(prefs))
  val lockStatusEnabled=MutableStateFlow(prefs.getBoolean("lockStatus.enabled",false))
- val mqttHost=MutableStateFlow(prefs.getString("mqtt.host","")?:"")
+ val mqttHost=MutableStateFlow((prefs.getString("mqtt.host","")?:"").ifBlank{"jcff3170.ala.us-east-1.emqxsl.com"})
  val mqttPort=MutableStateFlow(prefs.getInt("mqtt.port",8883))
  val mqttUsername=MutableStateFlow(prefs.getString("mqtt.username","")?:"")
  val selectedDeviceID=MutableStateFlow(prefs.getString("mqtt.deviceID","")?:"")
@@ -229,7 +229,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    return
   }
   mqtt.connect(mqttHost.value,mqttPort.value,mqttUsername.value,
-   password?:JourneyMqttSecrets.read(getApplication()))
+   password?:JourneyMqttSecrets.read(getApplication()),selectedDeviceID.value)
  }
  fun disconnectMqtt(){
   mqtt.stop()

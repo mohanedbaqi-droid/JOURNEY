@@ -20,7 +20,7 @@ class JourneyMqttManager(
  @Volatile private var client:MqttAsyncClient?=null
  @Volatile private var running=false
 
- fun connect(host:String,port:Int,username:String,password:String) {
+ fun connect(host:String,port:Int,username:String,password:String,deviceID:String) {
   stop()
   val trimmed=host.trim()
   if(trimmed.isEmpty()||port !in 1..65535||trimmed.contains("/")||trimmed.contains(":")){
@@ -33,9 +33,18 @@ class JourneyMqttManager(
    m.setCallback(object:MqttCallbackExtended {
     override fun connectComplete(reconnect:Boolean,serverURI:String) {
      if(!running||client!==m)return
-     runCatching{m.subscribe("journey/+/telemetry/state",1);m.subscribe("journey/+/telemetry/events",1)}
-      .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
+     // 2.4.167: subscribe to this car only, like the iPhone. A wildcard over
+     // all cars can be refused by the broker's access rules.
      onStatus(true,"MQTT_CONNECTED")
+     runCatching{m.subscribe(arrayOf("journey/$deviceID/telemetry/state","journey/$deviceID/telemetry/events"),intArrayOf(1,1),null,object:IMqttActionListener{
+       override fun onSuccess(token:IMqttToken?) {
+        if(client===m&&token?.grantedQos?.any{it==128}==true)onStatus(false,"MQTT_SUBSCRIBE_FAILED")
+       }
+       override fun onFailure(token:IMqttToken?,exception:Throwable?) {
+        if(client===m)onStatus(false,"MQTT_SUBSCRIBE_FAILED")
+       }
+      })}
+      .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
     }
     override fun connectionLost(cause:Throwable?) {
      if(running&&client===m)onStatus(false,"MQTT_DISCONNECTED")

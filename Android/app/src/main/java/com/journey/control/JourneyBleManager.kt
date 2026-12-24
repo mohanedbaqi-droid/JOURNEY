@@ -37,6 +37,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  private var ready=false
  private var discovering=false
  private var scanTimeout:Runnable?=null
+ private var unfiltered=false
  private var writeTimeout:Runnable?=null
  private val service=UUID.fromString(JourneyProtocol.SERVICE_UUID)
  private val command=UUID.fromString(JourneyProtocol.COMMAND_UUID)
@@ -58,19 +59,28 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   val d=candidates.pollFirst()?:return false
   onStatus(false,"CONNECTING")
   gatt=if(Build.VERSION.SDK_INT>=23)d.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE) else d.connectGatt(context,false,callback)
-  directTimeout=Runnable{if(!ready&&active){closeGatt();if(!tryNextCandidate())scanForEsp()}}.also{handler.postDelayed(it,9000)}
+  armTimeout(9000)
   return true
+ }
+ /** 2.4.167: every attempt has a time limit, so a silent link cannot hang forever. */
+ private fun armTimeout(ms:Long){
+  directTimeout?.let{handler.removeCallbacks(it)}
+  directTimeout=Runnable{if(!ready&&active){closeGatt();if(!tryNextCandidate())scanForEsp()}}.also{handler.postDelayed(it,ms)}
  }
  private fun scanForEsp(){
   if(!active)return
   onStatus(false,"SEARCHING")
   val scanner=adapter?.bluetoothLeScanner ?: return
   val callback=object:ScanCallback(){
-   override fun onScanResult(type:Int,r:ScanResult){handler.post{if(scan===this){stopScan();connect(r.device)}}}
+   override fun onScanResult(type:Int,r:ScanResult){handler.post{
+    if(scan===this&&r.scanRecord?.serviceUuids?.any{it.uuid==service}==true){stopScan();connect(r.device)}}}
    override fun onScanFailed(error:Int){handler.post{stopScan();onStatus(false,"SCAN_ERROR_$error");retryLater(10000)}}
   };scan=callback
-  runCatching{scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}.onFailure{stopScan();onStatus(false,"SCAN_ERROR");retryLater(10000)}
-  scanTimeout=Runnable{if(scan!=null){stopScan();onStatus(false,"NOT_FOUND");retryLater(5000)}}.also{handler.postDelayed(it,20000)}
+  // Some phones drop 128-bit UUID filters and find nothing: every other try
+  // scans without one and checks the board's service here instead.
+  val filters=if(unfiltered)null else listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build())
+  runCatching{scanner.startScan(filters,ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}.onFailure{stopScan();onStatus(false,"SCAN_ERROR");retryLater(10000)}
+  scanTimeout=Runnable{if(scan!=null){stopScan();unfiltered=!unfiltered;onStatus(false,"NOT_FOUND");retryLater(5000)}}.also{handler.postDelayed(it,20000)}
  }
  /** 151: keep looking for the ESP instead of stopping after one 20 s scan. */
  private fun retryLater(ms:Long){if(active)handler.postDelayed({if(active&&gatt==null&&scan==null)start(phoneId)},ms)}
@@ -125,14 +135,14 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   if(!tryNextCandidate())scanForEsp()
  }}
  private fun L2(ar:String,en:String)=if(java.util.Locale.getDefault().language=="ar")ar else en
- private fun connect(device:BluetoothDevice){onStatus(false,"CONNECTING");gatt=device.connectGatt(context,false,callback)}
+ private fun connect(device:BluetoothDevice){onStatus(false,"CONNECTING");gatt=if(Build.VERSION.SDK_INT>=23)device.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE) else device.connectGatt(context,false,callback);armTimeout(15000)}
  private fun discover(g:BluetoothGatt){if(!discovering){discovering=true;if(!g.discoverServices())fail(g,"DISCOVERY_FAILED")}}
  private fun fail(g:BluetoothGatt,message:String){if(g!==gatt)return;closeGatt();onStatus(false,message);if(active)handler.postDelayed({if(active&&gatt==null&&scan==null)start(phoneId)},6000)}
  private val callback=object:BluetoothGattCallback(){
   override fun onConnectionStateChange(g:BluetoothGatt,status:Int,newState:Int){handler.post{
    if(g!==gatt){g.close();return@post}
    if(status==BluetoothGatt.GATT_SUCCESS && newState==BluetoothProfile.STATE_CONNECTED){
-    directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null
+    armTimeout(20000)
     if(permitted()&&g.device.bondState==BluetoothDevice.BOND_NONE)runCatching{g.device.createBond()}
     if(!g.requestMtu(517))discover(g) else handler.postDelayed({if(g===gatt&&!discovering)discover(g)},3000)}
    else if(newState==BluetoothProfile.STATE_DISCONNECTED||status!=BluetoothGatt.GATT_SUCCESS)fail(g,"DISCONNECTED")
