@@ -33,6 +33,7 @@ final class MQTTService: ObservableObject {
         var authorizedPhoneCount: Int
         var ownerAdminPhone: String
         var pendingOwnerPhone: String
+        var ownerList: String?
         var uptimeSeconds: UInt64?
         // 2.4.124: last known lock, so the app does not open on "unknown"
         // while the car's CAN bus is asleep.
@@ -1461,8 +1462,9 @@ final class MQTTService: ObservableObject {
             if !(previousHasOwner && incomingOwnerEmpty) {
                 merged.trustedPhoneConfigured = state.trustedPhoneConfigured
                 merged.authorizedPhoneCount = state.authorizedPhoneCount
-                merged.ownerAdminPhone = state.ownerAdminPhone
+                if !state.ownerAdminPhone.isEmpty || incomingOwnerEmpty { merged.ownerAdminPhone = state.ownerAdminPhone }
             }
+            if !state.ownerList.isEmpty { merged.ownerList = state.ownerList }
             merged.pendingOwnerPhone = state.pendingOwnerPhone
             merged.lastEvent = state.lastEvent
             merged.uptimeSeconds = state.uptimeSeconds
@@ -1685,6 +1687,13 @@ final class MQTTService: ObservableObject {
             merged.ownerAdminPhone = previous.ownerAdminPhone
             merged.pendingOwnerPhone = previous.pendingOwnerPhone
         }
+        if merged.ownerList.isEmpty, let previous { merged.ownerList = previous.ownerList }
+        // A phone without the maps right never keeps the car's position.
+        if !OwnerEntry.mapsAllowed(merged.ownerList) {
+            merged.latitude = 0
+            merged.longitude = 0
+            merged.gpsValid = false
+        }
         merged.ownerStateKnown = true
         if let rssi = bluetoothRSSIByDevice[deviceID] { merged.bluetoothRSSI = rssi }
         vehicles[deviceID] = merged
@@ -1715,6 +1724,7 @@ final class MQTTService: ObservableObject {
             authorizedPhoneCount: state.authorizedPhoneCount,
             ownerAdminPhone: state.ownerAdminPhone,
             pendingOwnerPhone: state.pendingOwnerPhone,
+            ownerList: state.ownerList,
             uptimeSeconds: state.uptimeSeconds,
             lockKnown: state.canLockValid ? true : cachedLock?.lockKnown,
             locked: state.canLockValid ? state.canLocked : cachedLock?.locked
@@ -1733,6 +1743,7 @@ final class MQTTService: ObservableObject {
         state.authorizedPhoneCount = snapshot.authorizedPhoneCount
         state.ownerAdminPhone = snapshot.ownerAdminPhone
         state.pendingOwnerPhone = snapshot.pendingOwnerPhone
+        state.ownerList = snapshot.ownerList ?? ""
         state.uptimeSeconds = snapshot.uptimeSeconds ?? 0
         state.ownerStateKnown = true
         if snapshot.lockKnown == true, let locked = snapshot.locked {

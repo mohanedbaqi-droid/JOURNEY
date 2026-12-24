@@ -54,6 +54,14 @@ struct JourneyMapDashboardView: View {
     }
 
     var body: some View {
+        if OwnerEntry.mapsAllowed(vehicle.ownerList) {
+            dashboard
+        } else {
+            MapsBlockedView()
+        }
+    }
+
+    private var dashboard: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Circle().fill(stateColor).frame(width: 10, height: 10)

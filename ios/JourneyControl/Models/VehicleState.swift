@@ -84,6 +84,7 @@ struct VehicleState: Codable {
     var authorizedPhoneCount = 0
     var ownerAdminPhone = ""
     var pendingOwnerPhone = ""
+    var ownerList = ""
     var hornActive = false
     var headlightsOn = false
     var leftSignalOn = false
@@ -193,6 +194,7 @@ struct VehicleState: Codable {
         case count = "ac"
         case admin = "oa"
         case pending = "po"
+        case owners = "ol"
         case event = "ev"
         case uptime = "up"
         case remotePowered = "rp"
@@ -233,7 +235,7 @@ struct VehicleState: Codable {
         case doorOpenMask, doorKnownMask, parkingLightsOn, parkingLightsValid
         case bodyStatePacket, rpmValid, coolantValid, speedValid, doorsValid, lightsValid, turnsValid, readDiagnostics
         case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, gpsStatePacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
-        case simulatedDoorsOpen, remotePowered, feedbackLock, feedbackUnlock, feedbackStart, feedbackAlarm, trustedPhoneConfigured, authorizedPhoneCount, ownerAdminPhone, pendingOwnerPhone, hornActive, headlightsOn, leftSignalOn, rightSignalOn, bcmStateValid
+        case simulatedDoorsOpen, remotePowered, feedbackLock, feedbackUnlock, feedbackStart, feedbackAlarm, trustedPhoneConfigured, authorizedPhoneCount, ownerAdminPhone, pendingOwnerPhone, ownerList, hornActive, headlightsOn, leftSignalOn, rightSignalOn, bcmStateValid
         case cellularNetwork, cellularSignalDBm, cellularEnabled, cellularRegistered, cellularDataAttached, cellularAPN, cellularStatus, hotspotEnabled, hotspotRunning, hotspotSSID, internetRoute, bluetoothRSSI, espSleeping
         case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
         case rpm, speedKph, coolantC, intakeAirC, engineLoadPercent, throttlePercent, fuelLevelPercent, fuelLevelValid, engineRuntimeSeconds, controlVoltage
@@ -306,6 +308,7 @@ struct VehicleState: Codable {
         authorizedPhoneCount = try box.decodeIfPresent(Int.self, forKey: .authorizedPhoneCount) ?? (try compact.decodeIfPresent(Int.self, forKey: .count) ?? 0)
         ownerAdminPhone = try box.decodeIfPresent(String.self, forKey: .ownerAdminPhone) ?? (try compact.decodeIfPresent(String.self, forKey: .admin) ?? "")
         pendingOwnerPhone = try box.decodeIfPresent(String.self, forKey: .pendingOwnerPhone) ?? (try compact.decodeIfPresent(String.self, forKey: .pending) ?? "")
+        ownerList = try box.decodeIfPresent(String.self, forKey: .ownerList) ?? (try compact.decodeIfPresent(String.self, forKey: .owners) ?? "")
         hornActive = try box.decodeIfPresent(Bool.self, forKey: .hornActive) ?? false
         headlightsOn = try box.decodeIfPresent(Bool.self, forKey: .headlightsOn) ?? false
         leftSignalOn = try box.decodeIfPresent(Bool.self, forKey: .leftSignalOn) ?? false

@@ -853,6 +853,13 @@ struct ContentView: View {
                         Button(JL("رفض", "Reject"), role: .destructive) { secureOwnerAction(.ownerReject, to: device.deviceID, target: state.pendingOwnerPhone) }.buttonStyle(.bordered)
                     }
                 }
+                OwnerDeviceList(entries: OwnerEntry.parse(state.ownerList)) { action, target in
+                    secureOwnerAction(action, to: device.deviceID, target: target)
+                }
+                if state.ownerList.isEmpty {
+                    Text(JL("قائمة الأجهزة تظهر بعد تحديث قطعة البلوتوث والاتصال بها.", "The device list appears once the Bluetooth board is updated and connected."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Button(JL("مسح كل الأجهزة الأخرى", "Remove all other devices"), role: .destructive) { secureOwnerAction(.ownerClear, to: device.deviceID) }
                     .font(.caption)
             } else {

@@ -25,6 +25,8 @@ enum BenchAction: String, Codable, Hashable {
     case ownerReject = "owner_reject"
     case ownerRemove = "owner_remove"
     case ownerClear = "owner_clear"
+    case ownerTransfer = "owner_transfer"
+    case ownerPerm = "owner_perm"
     case keylessConfig = "keyless_config"
     case espSettings = "esp_settings"
     case otaURL = "ota_url"
