@@ -96,6 +96,13 @@ class JourneyMqttManager(
   }.getOrDefault(false)
  }
 
+ /** Phone diagnostics, same topic as the iPhone app. */
+ fun publishLog(deviceID:String,text:String):Boolean {
+  if(!isConnected() || deviceID.isBlank() || deviceID.any{it=='/'||it=='#'||it=='+'})return false
+  val m=client?:return false
+  return runCatching{m.publish("journey/$deviceID/debug/live/app",MqttMessage(text.toByteArray(Charsets.UTF_8)).apply{qos=1;isRetained=false});true}.getOrDefault(false)
+ }
+
  fun stop() {
   running=false
   val old=client

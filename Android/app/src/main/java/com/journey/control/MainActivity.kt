@@ -25,8 +25,8 @@ class MainActivity:FragmentActivity(){
  ){if(vm.ble.permitted() && !vm.demoEnabled.value)vm.connect()}
 
  // 2.4.138: the app asks for live cloud state only while it is on screen.
- override fun onResume(){super.onResume();JourneyForeground.active=true}
- override fun onPause(){JourneyForeground.active=false;super.onPause()}
+ override fun onResume(){super.onResume();JourneyForeground.active=true;BackgroundLog.add(this,"phase active")}
+ override fun onPause(){JourneyForeground.active=false;BackgroundLog.add(this,"phase background");super.onPause()}
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
   vm.requestBlePermission={requestBle()}

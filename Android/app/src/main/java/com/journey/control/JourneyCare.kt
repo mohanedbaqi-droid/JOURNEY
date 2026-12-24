@@ -262,6 +262,8 @@ object CarCare {
     }
     fun measuredConsumption() = consumptionFromRefuels() ?: consumptionFromTank()
     fun consumption(): Double = manualConsumption.takeIf { it > 0 } ?: measuredConsumption() ?: 11.5
+    /** The cluster keeps about 5 L in reserve that its range does not count. */
+    fun rangeKm(liters: Double): Double = maxOf(liters - 5.0, 0.0) / maxOf(consumption(), 1.0) * 100
 
     // ---------- battery ----------
     fun batteryLog(): List<BatterySample> = battery.toList()
@@ -305,9 +307,10 @@ object CarCare {
         val i = maint.indexOfFirst { it.id == itemId }; if (i < 0) return
         maint[i] = maint[i].copy(lastKm = odometer() ?: 0.0, lastDate = System.currentTimeMillis()); changed(); save()
     }
-    fun setInterval(itemId: String, km: Double, months: Int) {
+    fun setInterval(itemId: String, km: Double, months: Int, lastKm: Double? = null, lastDate: Long? = null) {
         val i = maint.indexOfFirst { it.id == itemId }; if (i < 0) return
-        maint[i] = maint[i].copy(everyKm = km, everyMonths = months); changed(); save()
+        maint[i] = maint[i].copy(everyKm = km, everyMonths = months,
+            lastKm = lastKm?.takeIf { it > 0 } ?: maint[i].lastKm, lastDate = lastDate ?: maint[i].lastDate); changed(); save()
     }
     data class Usage(val fraction: Double, val kmLeft: Double?, val daysLeft: Int?)
     fun usage(m: MaintItem): Usage {
@@ -421,7 +424,7 @@ object CareNotify {
         show(c, 7710, CareText.t(c, "تعبئة بانزين", "Refuel"),
             CareText.t(c, "انضاف تقريباً $liters لتر. شنو نوع البانزين؟", "About $liters L added. Which petrol?"), car = car, ts = e.t)
     }
-    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false, car: String = "", ts: Long = 0L) {
+    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false, car: String = "", ts: Long = 0L, actions: List<String> = emptyList()) {
         NotificationLog.add(c, title, text, car, ts)
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -444,7 +447,21 @@ object CareNotify {
                     @Suppress("DEPRECATION")
                     b.addAction(Notification.Action.Builder(0, label, android.app.PendingIntent.getBroadcast(c, 7711 + n, i, flags)).build())
                 }
-        } else if (open != null) b.setContentIntent(open)
+        } else {
+            if (open != null) b.setContentIntent(open)
+            actions.forEach { action ->
+                val label = when (action) {
+                    "start" -> CareText.t(c, "شغّل السيارة", "Start the car")
+                    "lock" -> CareText.t(c, "اقفل", "Lock")
+                    else -> CareText.t(c, "افتح", "Unlock")
+                }
+                val i = android.content.Intent(c, MainActivity::class.java).putExtra(JourneyHomeWidget.EXTRA_ACTION, action)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                @Suppress("DEPRECATION")
+                b.addAction(Notification.Action.Builder(0, label, android.app.PendingIntent.getActivity(c, 7600 + action.hashCode() % 1000, i,
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)).build())
+            }
+        }
         m.notify(id, b.build())
     }
 }
@@ -546,7 +563,7 @@ object CarWatch {
         val locked = if (s.canLockValid) s.canLocked else s.locked
         if (!locked && !s.engineRunning)
             CareNotify.show(c, 7771, if (en) "🔓 Car not locked" else "🔓 السيارة مو مقفولة",
-                if (en) "It is 11 pm and the car is still unlocked." else "صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.")
+                if (en) "It is 11 pm and the car is still unlocked." else "صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", actions = listOf("lock"))
     }
 }
 
@@ -564,7 +581,7 @@ object LeaveReminder {
         if (stoppedAt == 0L || !CareText.flag(c, "notifyLeave", true)) return
         val en = CareText.en(c)
         fun once(key: String, since: Long, wait: Long, ar: String, enText: String) {
-            if (since > 0 && now - since >= wait && sent.add(key)) CareNotify.show(c, 7740 + key.length, "JOURNEY", if (en) enText else ar)
+            if (since > 0 && now - since >= wait && sent.add(key)) CareNotify.show(c, 7740 + key.length, "Sayarti IQ", if (en) enText else ar, actions = if (key == "lock") listOf("lock") else emptyList())
         }
         lightSince = if (s.lightsValid && s.headlightsOn) (if (lightSince == 0L) now else lightSince) else 0
         openSince = if (s.doorsValid && s.doorsOpen) (if (openSince == 0L) now else openSince) else 0

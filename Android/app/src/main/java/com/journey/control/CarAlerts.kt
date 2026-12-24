@@ -26,8 +26,8 @@ object CarAlerts {
         if (id.isBlank()) return
         val p = prefs(c, id)
         val now = System.currentTimeMillis()
-        fun say(n: Int, ar: String, en: String, bodyAr: String, bodyEn: String) =
-            CareNotify.show(c, n, CareText.t(c, ar, en), CareText.t(c, bodyAr, bodyEn))
+        fun say(n: Int, ar: String, en: String, bodyAr: String, bodyEn: String, actions: List<String> = emptyList()) =
+            CareNotify.show(c, n, CareText.t(c, ar, en), CareText.t(c, bodyAr, bodyEn), actions = actions)
 
         val fuel = if (s.fuelValid && s.fuel > 0) s.fuel else null
         if (fuel != null && p.getBoolean("lowFuel", true)) {
@@ -57,13 +57,13 @@ object CarAlerts {
         val cabin = s.cabinTemp
         if (hot > 0 && cabin != null && !s.engineRunning && cabin >= hot && now - (cabinSentAt[id] ?: 0) >= 3_600_000) {
             cabinSentAt[id] = now
-            say(7783, "🔥 السيارة حارة من جوه", "🔥 Hot cabin", "حرارة داخل السيارة ${Math.round(cabin)}°.", "Inside the car it is ${Math.round(cabin)}°.")
+            say(7783, "🔥 السيارة حارة من جوه", "🔥 Hot cabin", "حرارة داخل السيارة ${Math.round(cabin)}°.", "Inside the car it is ${Math.round(cabin)}°.", listOf("start"))
         }
-        schedule(c, p, s, start, ::say)
+        schedule(c, p, s, start) { n, ar, en, bodyAr, bodyEn, actions -> say(n, ar, en, bodyAr, bodyEn, actions) }
     }
 
     private fun schedule(c: Context, p: android.content.SharedPreferences, s: VehicleState, start: () -> Boolean,
-                         say: (Int, String, String, String, String) -> Unit) {
+                         say: (Int, String, String, String, String, List<String>) -> Unit) {
         if (!p.getBoolean("sched", false)) return
         val cal = Calendar.getInstance()
         val weekday = cal.get(Calendar.DAY_OF_WEEK) - 1   // 0 = Sunday
@@ -81,9 +81,9 @@ object CarAlerts {
             !locked -> "السيارة مو مقفولة" to "the car is not locked"
             else -> null
         }
-        if (reason != null) return say(7784, "⏰ التشغيل المجدول ما صار", "⏰ Scheduled start skipped", reason.first, reason.second)
-        if (start()) say(7784, "⏰ التشغيل المجدول", "⏰ Scheduled start", "انرسل أمر تشغيل السيارة.", "The start command was sent.")
-        else say(7784, "⏰ التشغيل المجدول", "⏰ Scheduled start", "ما كدرت أرسل أمر التشغيل، القطعة مو متصلة.", "Could not send the start command: the car unit is not connected.")
+        if (reason != null) return say(7784, "⏰ التشغيل المجدول ما صار", "⏰ Scheduled start skipped", reason.first, reason.second, if (!locked && !running && !moving) listOf("lock") else emptyList())
+        if (start()) say(7784, "⏰ التشغيل المجدول", "⏰ Scheduled start", "انرسل أمر تشغيل السيارة.", "The start command was sent.", emptyList())
+        else say(7784, "⏰ التشغيل المجدول", "⏰ Scheduled start", "ما كدرت أرسل أمر التشغيل، القطعة مو متصلة.", "Could not send the start command: the car unit is not connected.", emptyList())
     }
 }
 

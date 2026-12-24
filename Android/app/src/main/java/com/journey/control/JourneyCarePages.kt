@@ -84,7 +84,7 @@ object CarAnalysis {
         // fuel
         val cons = CarCare.consumption()
         if (live && s.fuelValid && s.fuel <= 12) {
-            val km = s.fuel / 100.0 * CarCare.tankLiters / cons * 100
+            val km = CarCare.rangeKm(s.fuel / 100.0 * CarCare.tankLiters)
             val fill = (100 - s.fuel) / 100.0 * CarCare.tankLiters * CarCare.price
             out += Insight(t("البانزين قليل", "Fuel is low"), "${s.fuel}% • " + t("يكفي تقريباً ${f0(km)} كم", "about ${f0(km)} km left"), t("تعبئة كاملة تكلف تقريباً ", "A full tank costs about ") + CarCare.money(c, fill), 1)
         }
@@ -253,6 +253,7 @@ private fun levelColor(l: Int) = when (l) { 2 -> Red; 1 -> Orange; else -> Cyan 
             }
         }
         Row2(L("حرارة الجو", "Outside temperature"), s.outsideTemp?.let { "$it°C" } ?: "—")
+        if (s.fuelValid) Row2(L("المسافة الباقية (حساب التطبيق)", "Range (app)"), f0(CarCare.rangeKm(s.fuel / 100.0 * CarCare.tankLiters)) + " " + L("كم", "km"))
         Row2(L("المسافة الباقية (الطبلون)", "Range (cluster)"), s.rangeKm?.let { "$it " + L("كم", "km") } ?: "—")
         if (p == null && s.outsideTemp == null && s.rangeKm == null) Note(L("هذني القراءات تطلع بعد مشوار الفحص، لما نلكى رسائلهن بالسيارة.", "These appear after the test drive, once their messages are found in the car."))
     }
@@ -315,7 +316,7 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
         if (s.fuelValid) {
             val liters = s.fuel / 100.0 * CarCare.tankLiters
             Row2(L("المستوى", "Level"), "${s.fuel}% • ${f1(liters)} " + L("لتر", "L"))
-            Row2(L("يكفي تقريباً", "Range about"), f0(liters / cons * 100) + " " + L("كم", "km"))
+            Row2(L("يكفي تقريباً", "Range about"), f0(CarCare.rangeKm(liters)) + " " + L("كم", "km"))
             Row2(L("كلفة التعبئة الكاملة", "Full fill cost"), CarCare.money(ctx, (CarCare.tankLiters - liters) * CarCare.price))
         } else Note(L("مستوى البانزين غير متاح هسه.", "Fuel level is not available right now."))
     }
@@ -458,16 +459,28 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
             val parts = listOfNotNull(u.kmLeft?.let { if (it >= 0) L("باقي ${f0(it)} كم", "${f0(it)} km left") else L("متأخر ${f0(-it)} كم", "${f0(-it)} km over") },
                 u.daysLeft?.let { if (it >= 0) L("باقي $it يوم", "$it days left") else L("متأخر ${-it} يوم", "${-it} days over") })
             Note(parts.joinToString(" • ").ifEmpty { L("اكتب العداد حتى ينحسب", "Enter the odometer to track it") } +
-                L(" • كل ", " • every ") + listOfNotNull(m.everyKm.takeIf { it > 0 }?.let { f0(it) + L(" كم", " km") }, m.everyMonths.takeIf { it > 0 }?.let { "$it" + L(" شهر", " months") }).joinToString(L(" أو ", " or ")))
+                L(" • كل ", " • every ") + listOfNotNull(m.everyKm.takeIf { it > 0 }?.let { f0(it) + L(" كم", " km") }, m.everyMonths.takeIf { it > 0 }?.let { "$it" + L(" شهر", " months") }).joinToString(L(" أو ", " or ")) +
+                L(" • آخر مرة ", " • last ") + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(m.lastDate)) + (if (m.lastKm > 0) " (${f0(m.lastKm)})" else ""))
             OutlinedButton({ CarCare.markServiced(m.id); changed() }) { Icon(Icons.Default.Check, null); Spacer(Modifier.width(6.dp)); Text(L("انسوت هسه", "Done now")) }
         }
     }
     edit?.let { m ->
         var km by remember(m) { mutableStateOf(f0(m.everyKm)) }
         var mo by remember(m) { mutableStateOf("${m.everyMonths}") }
+        var lastKm by remember(m) { mutableStateOf(if (m.lastKm > 0) f0(m.lastKm) else "") }
+        var lastDate by remember(m) { mutableLongStateOf(m.lastDate) }
+        val dctx = androidx.compose.ui.platform.LocalContext.current
+        fun day(t: Long) = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(t))
         AlertDialog({ edit = null }, title = { Text(CarCare.maintTitle(en, m.id)) }, text = {
-            Column { NumField(L("كل كم كيلومتر (0 = بالوقت بس)", "Every km (0 = by time only)"), km, { km = it }); NumField(L("كل كم شهر (0 = بالمسافة بس)", "Every months (0 = by distance only)"), mo, { mo = it }) }
-        }, confirmButton = { TextButton({ CarCare.setInterval(m.id, km.toDoubleOrNull() ?: m.everyKm, mo.toIntOrNull() ?: m.everyMonths); edit = null; changed() }) { Text(L("حفظ", "Save")) } },
+            Column { NumField(L("كل كم كيلومتر (0 = بالوقت بس)", "Every km (0 = by time only)"), km, { km = it }); NumField(L("كل كم شهر (0 = بالمسافة بس)", "Every months (0 = by distance only)"), mo, { mo = it })
+                NumField(L("آخر مرة: قراءة العداد", "Last done: odometer"), lastKm, { lastKm = it })
+                OutlinedButton({
+                    val cal = java.util.Calendar.getInstance().apply { timeInMillis = lastDate }
+                    android.app.DatePickerDialog(dctx, { _, y, mm, dd -> lastDate = java.util.Calendar.getInstance().apply { set(y, mm, dd) }.timeInMillis },
+                        cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH))
+                        .apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+                }) { Text(L("آخر مرة: التاريخ ", "Last done: date ") + day(lastDate)) } }
+        }, confirmButton = { TextButton({ CarCare.setInterval(m.id, km.toDoubleOrNull() ?: m.everyKm, mo.toIntOrNull() ?: m.everyMonths, lastKm.toDoubleOrNull(), lastDate); edit = null; changed() }) { Text(L("حفظ", "Save")) } },
             dismissButton = { TextButton({ edit = null }) { Text(L("إلغاء", "Cancel")) } })
     }
 }

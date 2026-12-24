@@ -51,6 +51,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   }
  },{connected,message->
   viewModelScope.launch{
+   if(mqttStatus.value!=message)BackgroundLog.add(getApplication(),"server $message")
    mqttStatus.value=message
    if(connected)_status.value="MQTT_CONNECTED"
    else if(!demoEnabled.value && _status.value=="MQTT_CONNECTED")_status.value="DISCONNECTED"
@@ -66,6 +67,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  })
  val ble:JourneyBleManager=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
   if(!demoEnabled.value){
+   if(_status.value!=message&&message!="SEARCHING")BackgroundLog.add(getApplication(),"ble $message")
    _status.value=message
    if(!connected && !cloudFresh()){
     _realState.value=_realState.value.copy(
@@ -82,6 +84,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  })
 
  init{
+  BackgroundLog.add(app,"LAUNCH "+BuildConfig.VERSION_NAME)
   if(demoEnabled.value){
    _state.value=demoState.value.toVehicleState()
    _status.value="DEMO"
@@ -111,6 +114,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
       if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)
        runCatching{CarAlerts.check(getApplication(),selectedDeviceID.value,_realState.value){authorizedStart()}}
      }
+     BackgroundLog.tick(getApplication(),mqtt.isConnected()){mqtt.publishLog(selectedDeviceID.value,it)}
      val expired=_realState.value.expire(SystemClock.elapsedRealtime())
      if(expired!=_realState.value){
       _realState.value=expired

@@ -7,7 +7,7 @@
   android:orientation="horizontal">
   <TextView android:id="@+id/widget_title" android:layout_width="0dp"
    android:layout_height="wrap_content" android:layout_weight="1"
-   android:text="JOURNEY" android:textColor="#F3FAFF" android:textStyle="bold"
+   android:text="Sayarti IQ" android:textColor="#F3FAFF" android:textStyle="bold"
    android:textSize="18sp"/>
   <TextView android:id="@+id/widget_status" android:layout_width="wrap_content"
    android:layout_height="wrap_content" android:text="—"
@@ -21,6 +21,40 @@
   android:layout_height="wrap_content" android:gravity="center"
   android:text="—" android:textColor="#D8EDF4" android:textSize="13sp"
   android:paddingBottom="6dp"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layoutDirection="ltr" android:paddingBottom="6dp">
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_engine" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_engine" android:contentDescription="engine"/>
+   <TextView android:id="@+id/w_engine_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_doors" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_door_closed" android:contentDescription="doors"/>
+   <TextView android:id="@+id/w_doors_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_trunk" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_trunk_closed" android:contentDescription="trunk"/>
+   <TextView android:id="@+id/w_trunk_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_hood" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_hood_closed" android:contentDescription="hood"/>
+   <TextView android:id="@+id/w_hood_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_low" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_lowbeam" android:contentDescription="low"/>
+   <TextView android:id="@+id/w_low_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_park" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_parking" android:contentDescription="park"/>
+   <TextView android:id="@+id/w_park_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_left" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_left" android:contentDescription="left"/>
+   <TextView android:id="@+id/w_left_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+   <ImageView android:id="@+id/w_right" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_w_right" android:contentDescription="right"/>
+   <TextView android:id="@+id/w_right_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textSize="9sp" android:textColor="#D8EDF4" android:maxLines="1"/>
+  </LinearLayout>
+ </LinearLayout>
  <TextView android:id="@+id/widget_details" android:layout_width="match_parent"
   android:layout_height="wrap_content" android:gravity="center"
   android:text="—" android:textColor="#D8EDF4" android:textSize="12sp"
