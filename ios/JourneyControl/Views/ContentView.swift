@@ -1072,11 +1072,10 @@ private struct JourneyAppInfoView: View {
 
             ScrollView {
                 VStack(spacing: 18) {
-                    Image(systemName: "car.side.and.exclamationmark")
-                        .font(.system(size: 54, weight: .semibold))
-                        .foregroundStyle(JourneyTheme.accent)
-                        .padding(18)
-                        .background(.cyan.opacity(0.10), in: Circle())
+                    Image("GenericCar")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
 
                     VStack(spacing: 7) {
                         Text(JL("سيارتي العراق", "SAYARTI IQ"))
