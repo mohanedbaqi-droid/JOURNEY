@@ -1078,13 +1078,40 @@ private struct JourneyAppInfoView: View {
                         .background(.cyan.opacity(0.10), in: Circle())
 
                     VStack(spacing: 7) {
-                        Text("SAYARTI IQ")
+                        Text(JL("سيارتي العراق", "SAYARTI IQ"))
                             .font(.system(size: 30, weight: .black, design: .rounded))
-                            .tracking(5)
+                            .tracking(JL("ar", "en") == "ar" ? 0 : 5)
                         Text(JL("نظام التحكم والتشخيص الذكي للسيارة", "Smart vehicle control and diagnostics"))
                             .font(.subheadline)
                             .foregroundStyle(JourneyTheme.ink.opacity(0.62))
                     }
+
+                    // 2.4.166: what the app is, its features and its developer.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(JL("عن البرنامج", "About the app"), systemImage: "sparkles")
+                            .font(.caption.bold())
+                            .foregroundStyle(JourneyTheme.accent)
+                        Text(JL("سيارتي العراق أول برنامج من نوعه في العراق والعالم يجمع التحكم بالسيارة ومتابعتها وتشخيص أعطالها في مكان واحد، ويعمل على سيارتك الحالية بإضافة قطعة ذكية صغيرة. من تلفونك تعرف حالة سيارتك وتتحكم بها، قريب منها أو بعيد عنها.",
+                                "Sayarti IQ is the first app of its kind in Iraq and the world to bring vehicle control, monitoring and diagnostics together in one place, working with the car you already own through a small smart module. From your phone you can see how your car is and control it, near or far."))
+                            .font(.subheadline)
+                        Text(JL("الميزات", "Features"))
+                            .font(.subheadline.bold())
+                        ForEach([
+                            JL("قفل وفتح وتشغيل عن بعد وإنذار", "Remote lock, unlock, start and alarm"),
+                            JL("الدخول الذكي بقرب التلفون و NFC", "Keyless entry by phone proximity and NFC"),
+                            JL("موقع السيارة على الخريطة وسجل الرحلات", "Car location on the map and trip history"),
+                            JL("قراءة أعطال السيارة وشرحها", "Fault codes read and explained"),
+                            JL("البانزين والحرارة والبطارية وضغط التايرات حسب ما تدعمه السيارة", "Fuel, temperatures, battery and tyre pressure, as your car supports them"),
+                            JL("إشعارات وتنبيهات فورية", "Instant notifications and alerts"),
+                            JL("أكثر من سيارة بتطبيق واحد", "Several cars in one app"),
+                            JL("ويدجت و CarPlay وساعة Apple", "Widgets, CarPlay and Apple Watch")
+                        ], id: \.self) { feature in
+                            Label(feature, systemImage: "checkmark.circle.fill")
+                                .font(.caption)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .glassCard(padding: 18)
 
                     VStack(alignment: .leading, spacing: 13) {
                         Label(JL("تصميم وتطوير", "Design and development"), systemImage: "paintbrush.pointed.fill")
@@ -1092,7 +1119,8 @@ private struct JourneyAppInfoView: View {
                             .foregroundStyle(JourneyTheme.accent)
                         Text(JL("مهند الربيعي", "Mohaned Al-Rubaie"))
                             .font(.title3.bold())
-                        Text(JL("الريموت، NFC، OBD، التعقّب والتحليل الذكي ضمن نظام واحد.", "Remote, NFC, OBD, tracking and intelligent analysis in one system."))
+                        Text(JL("مطور عراقي من البصرة، صمم البرنامج وقطعته الإلكترونية وطورهما بنفسه، من فكرة لسيارته الشخصية إلى نظام يخدم كل صاحب سيارة.",
+                                "An Iraqi developer from Basra who designed and built both the app and its electronics, taking an idea for a personal car to a system for every car owner."))
                             .font(.caption)
                             .foregroundStyle(JourneyTheme.ink.opacity(0.62))
                     }
@@ -1107,7 +1135,7 @@ private struct JourneyAppInfoView: View {
                     }
                     .glassCard(padding: 12)
 
-                    Text("© 2026 JOURNEY • Designed by Mohaned Al‑Rubaie")
+                    Text("© 2026 Sayarti IQ • Designed by Mohaned Al‑Rubaie")
                         .font(.caption2)
                         .foregroundStyle(JourneyTheme.ink.opacity(0.38))
                 }
