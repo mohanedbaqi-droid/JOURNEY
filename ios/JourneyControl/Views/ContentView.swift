@@ -2724,6 +2724,29 @@ private struct KeylessEntrySettingsView: View {
     }
 }
 
+/// Import-mode file picker: iOS puts a copy of the chosen file in the app.
+private struct BackupFilePicker: UIViewControllerRepresentable {
+    let picked: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(picked: picked) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .data], asCopy: true)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ picker: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let picked: (URL) -> Void
+        init(picked: @escaping (URL) -> Void) { self.picked = picked }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { picked(url) }
+        }
+    }
+}
+
 private struct MQTTSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var mqtt: MQTTService
@@ -2872,14 +2895,16 @@ private struct MQTTSettingsView: View {
                     Button { showingRestore = true } label: {
                         Label(JL("استرجع من نسخة", "Restore from a backup"), systemImage: "arrow.counterclockwise.icloud")
                     }
-                    // 2.4.187: on the button itself. On the whole section it was
-                    // attached to every row and the picked file never arrived.
-                    .fileImporter(isPresented: $showingRestore, allowedContentTypes: [.json, .data]) { result in
-                        switch result {
-                        case .success(let url): backupMessage = JourneyBackup.restore(from: url)
-                        case .failure(let error): backupMessage = JL("ما انفتح الملف: ", "Could not open the file: ") + error.localizedDescription
+                    // 2.4.188: the picker copies the file into the app. The "open
+                    // in place" picker behind .fileImporter never hands the file
+                    // to an app signed with an outside certificate.
+                    .sheet(isPresented: $showingRestore) {
+                        BackupFilePicker { url in
+                            showingRestore = false
+                            backupMessage = JourneyBackup.restore(from: url)
+                            showingRestoreResult = true
                         }
-                        showingRestoreResult = true
+                        .ignoresSafeArea()
                     }
                     .alert(JL("النسخ الاحتياطي", "Backup"), isPresented: $showingRestoreResult) {
                         Button(JL("تمام", "OK"), role: .cancel) {}
