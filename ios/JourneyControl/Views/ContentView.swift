@@ -252,7 +252,7 @@ struct ContentView: View {
                 Button(JL("إرسال الأمر", "Send command")) {
                     guard let device = devices.selectedDevice else { return }
                     Task {
-                        let allowed = await faceID.authenticate(reason: JL("تأكيد التشغيل عن بُعد لسيارة JOURNEY", "Confirm JOURNEY remote start"))
+                        let allowed = await faceID.authenticate(reason: JL("تأكيد التشغيل عن بُعد لسيارة Sayarti IQ", "Confirm Sayarti IQ remote start"))
                         guard allowed else {
                             faceIDError = faceID.lastError
                             return
@@ -787,8 +787,8 @@ struct ContentView: View {
                                     Button(JL("موافقة بـ Face ID", "Approve with Face ID")) {
                                         Task {
                                             guard await faceID.authenticateFaceID(reason: JL(
-                                                "الموافقة على إضافة مالك جديد إلى JOURNEY",
-                                                "Approve a new JOURNEY owner"
+                                                "الموافقة على إضافة مالك جديد إلى Sayarti IQ",
+                                                "Approve a new Sayarti IQ owner"
                                             )) else {
                                                 faceIDError = faceID.lastError
                                                 return
@@ -888,7 +888,7 @@ struct ContentView: View {
             return
         }
         Task {
-            guard await faceID.authenticate(reason: JL("تأكيد إدارة أجهزة مالك JOURNEY", "Confirm JOURNEY owner device management")) else {
+            guard await faceID.authenticate(reason: JL("تأكيد إدارة أجهزة مالك Sayarti IQ", "Confirm Sayarti IQ owner device management")) else {
                 faceIDError = faceID.lastError
                 return
             }
@@ -2016,7 +2016,7 @@ private struct OBDStatusView: View {
     private func clearTroubleCodes() {
         guard let deviceID, clearConfirmation, !vehicle.simulatedEngineRunning else { return }
         Task {
-            guard await faceID.authenticate(reason: JL("تأكيد مسح أخطاء OBD لسيارة JOURNEY", "Confirm clearing JOURNEY OBD trouble codes")) else {
+            guard await faceID.authenticate(reason: JL("تأكيد مسح أخطاء OBD لسيارة Sayarti IQ", "Confirm clearing Sayarti IQ OBD trouble codes")) else {
                 statusMessage = faceID.lastError ?? JL("لم يتم تأكيد Face ID", "Face ID was not confirmed")
                 return
             }
@@ -3152,8 +3152,8 @@ private struct MQTTSettingsView: View {
     }
 
     private var backupLine: String {
-        var t = JL("سجل البانزين والصيانة والبطارية والرحلات ينحفظ نسخة كل يوم بتطبيق «الملفات» ← على الـ iPhone ← JOURNEY ← Backups، ويدخل بنسخة iCloud للتلفون.",
-                   "Fuel, service, battery and trips are copied daily to Files › On My iPhone › JOURNEY › Backups, and included in the iPhone's iCloud backup.")
+        var t = JL("سجل البانزين والصيانة والبطارية والرحلات ينحفظ نسخة كل يوم بتطبيق «الملفات» ← على الـ iPhone ← Sayarti IQ ← Backups، ويدخل بنسخة iCloud للتلفون.",
+                   "Fuel, service, battery and trips are copied daily to Files › On My iPhone › Sayarti IQ › Backups, and included in the iPhone's iCloud backup.")
         if let d = JourneyBackup.lastBackupAt {
             let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .short
             t += JL("\nآخر نسخة: ", "\nLast backup: ") + f.string(from: d)

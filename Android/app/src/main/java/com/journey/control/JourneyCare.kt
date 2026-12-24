@@ -367,7 +367,7 @@ object CarCare {
         val now = System.currentTimeMillis()
         if (!force && now - lastBackupAt(c) < DAY) return
         runCatching {
-            File(backupDir(c), "JOURNEY-backup-${dayKey(now)}${if (force) "-before-restore" else ""}.json").writeText(exportAll(c))
+            File(backupDir(c), "Sayarti-IQ-backup-${dayKey(now)}${if (force) "-before-restore" else ""}.json").writeText(exportAll(c))
             backupDir(c).listFiles()?.sortedByDescending { it.lastModified() }?.drop(7)?.forEach { it.delete() }
             prefs(c).edit().putLong("lastBackup", now).apply()
         }
@@ -496,7 +496,7 @@ object VehicleEvents {
             val low = nums.getOrNull(1) ?: 0.0
             if (rest > 0) StartLog.add(c, rest, low)
             if (!(low > 0 && low < 9.6)) return true
-            CareNotify.show(c, 7790, "JOURNEY", if (CareText.en(c)) "Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested." else text + ". التشغيل ضعيف، افحص البطارية.")
+            CareNotify.show(c, 7790, "Sayarti IQ", if (CareText.en(c)) "Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested." else text + ". التشغيل ضعيف، افحص البطارية.")
             return true
         }
         val now = System.currentTimeMillis()
@@ -506,7 +506,7 @@ object VehicleEvents {
         if (theft && !CareText.flag(c, "notifyTheft", true)) return true
         val en = CareText.en(c)
         val body = label(en, type) ?: text.ifBlank { return true }
-        CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 JOURNEY" else "JOURNEY", body, urgent = theft)
+        CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 Sayarti IQ" else "Sayarti IQ", body, urgent = theft)
         return true
     }
 }

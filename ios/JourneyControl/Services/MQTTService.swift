@@ -480,7 +480,7 @@ final class MQTTService: ObservableObject {
                         approved: event.approved, admin: event.admin
                     )
                     self.freshMessages[deviceID] = event.admin
-                        ? JL("هذا الآيفون مدير JOURNEY", "This iPhone is the JOURNEY administrator")
+                        ? JL("هذا الآيفون مدير Sayarti IQ", "This iPhone is the Sayarti IQ administrator")
                         : event.approved
                             ? JL("هذا الجهاز موافق عليه", "This device is approved")
                             : JL("الجهاز غير موافق عليه بعد", "This device is not yet approved")

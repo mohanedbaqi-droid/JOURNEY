@@ -41,12 +41,12 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -4
-          cp "$APK" JOURNEY-Android-2.4.182-176.apk
+          cp "$APK" Sayarti-IQ-Android-2.4.189-177.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: JOURNEY-Android-2.4.182-176-APK
+          name: Sayarti-IQ-Android-2.4.189-177-APK
           path: |
-            JOURNEY-Android-2.4.182-176.apk
+            Sayarti-IQ-Android-2.4.189-177.apk
             Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: JOURNEY-Android-2.4.182-176-APK
+          name: Sayarti-IQ-Android-2.4.189-177-APK
           path: packages
       - name: Enable KVM
         run: |
@@ -76,7 +76,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            adb install $(find packages -name 'JOURNEY-Android*.apk' | head -1)
+            adb install $(find packages -name 'Sayarti-IQ-Android*.apk' | head -1)
             adb install $(find packages -name 'app-debug-androidTest.apk' | head -1)
             adb shell pm grant com.journey.control android.permission.ACCESS_FINE_LOCATION
             adb shell am instrument -w com.journey.control.test/androidx.test.runner.AndroidJUnitRunner | tee ui-test.log

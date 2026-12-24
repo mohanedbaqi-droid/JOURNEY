@@ -48,7 +48,7 @@ struct JourneyWidgetSettingsSection: View {
                 .foregroundStyle(extensionPresent ? Color.green : Color.orange)
             if extensionPresent {
                 Label(identityMatches
-                    ? JL("هوية الويدجيت مرتبطة بالتطبيق", "Widget identity matches JOURNEY")
+                    ? JL("هوية الويدجيت مرتبطة بالتطبيق", "Widget identity matches Sayarti IQ")
                     : JL("هوية الويدجيت تغيّرت أثناء التوقيع؛ أعد توقيع التطبيق والإضافة معاً", "Widget identity changed during signing; re-sign the app and extension together"),
                     systemImage: identityMatches ? "checkmark.circle" : "exclamationmark.triangle")
                     .foregroundStyle(identityMatches ? Color.green : Color.orange)
@@ -120,9 +120,9 @@ struct JourneyWidgetSettingsSection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Text(JL("الفتح والقفل بالويدجت يفتحون JOURNEY ليرسل الأمر عبر اتصال المالك. التشغيل يتطلب تأكيد وFace ID.", "Widget lock/unlock open JOURNEY to send through the owner's connection. Engine start requires confirmation and Face ID.")).font(.footnote)
+            Text(JL("الفتح والقفل بالويدجت يفتحون Sayarti IQ ليرسل الأمر عبر اتصال المالك. التشغيل يتطلب تأكيد وFace ID.", "Widget lock/unlock open Sayarti IQ to send through the owner's connection. Engine start requires confirmation and Face ID.")).font(.footnote)
             Text(JL("الويدجيت الكبير يعرض كل القراءات المتاحة ووقت آخر تحديث. توقيت التحديث بالخلفية يحدده iOS.", "The large widget shows all available readings and the last update time. iOS schedules background widget refreshes.")).font(.footnote)
-            Text(JL("ابحث عن JOURNEY بقائمة ويدجيت الشاشة الرئيسية أو شاشة القفل.", "Look for JOURNEY in the Home Screen or Lock Screen widget gallery."))
+            Text(JL("ابحث عن Sayarti IQ بقائمة ويدجيت الشاشة الرئيسية أو شاشة القفل.", "Look for Sayarti IQ in the Home Screen or Lock Screen widget gallery."))
                 .font(.footnote)
             Button(JL("تحديث الويدجيت", "Refresh widgets")) {
                 mqtt.syncSelectedWidget(force: true)
@@ -194,7 +194,7 @@ struct JourneyWidgetSettingsSection: View {
                 let provisionedID = allowedID.split(separator: ".").dropFirst().joined(separator: ".")
                 let matches = provisionedID == child || (provisionedID.hasSuffix(".*") && child.hasPrefix(String(provisionedID.dropLast()))) || provisionedID == "*"
                 signingMessage = matches
-                    ? JL("ملف توقيع الويدجيت موجود وهوية التطبيق متوافقة معه. إذا ما ظهر بالقائمة، أعد تشغيل الآيفون وافتح التطبيق ثم ابحث عنه.", "Widget provisioning profile is present and matches its identity. If it is missing from the gallery, restart the iPhone, open JOURNEY, then search again.")
+                    ? JL("ملف توقيع الويدجيت موجود وهوية التطبيق متوافقة معه. إذا ما ظهر بالقائمة، أعد تشغيل الآيفون وافتح التطبيق ثم ابحث عنه.", "Widget provisioning profile is present and matches its identity. If it is missing from the gallery, restart the iPhone, open Sayarti IQ, then search again.")
                     : JL("ملف توقيع الويدجيت لا يطابق هويته. أعد التوقيع بـSideloadly مع الاحتفاظ بالإضافات.", "Widget provisioning profile does not match its identity. Re-sign with Sideloadly while retaining extensions.")
             } else {
                 signingMessage = JL("لم أتمكن من قراءة ملف توقيع الويدجيت. وجود ملف الإضافة وحده لا يؤكد أن iOS سجّله.", "Unable to read the widget provisioning profile. The extension file alone does not confirm iOS registered it.")

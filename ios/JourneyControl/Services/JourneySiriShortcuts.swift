@@ -21,7 +21,7 @@ private func siriRun(_ action: String) async -> String {
 
 struct SiriLockCarIntent: AppIntent {
     static var title: LocalizedStringResource = "قفل السيارة"
-    static var description = IntentDescription("يقفل سيارة JOURNEY.")
+    static var description = IntentDescription("يقفل سيارة Sayarti IQ.")
     static var openAppWhenRun = false
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: IntentDialog(stringLiteral: await siriRun("lock")))
@@ -30,7 +30,7 @@ struct SiriLockCarIntent: AppIntent {
 
 struct SiriUnlockCarIntent: AppIntent {
     static var title: LocalizedStringResource = "فتح السيارة"
-    static var description = IntentDescription("يفتح أقفال سيارة JOURNEY.")
+    static var description = IntentDescription("يفتح أقفال سيارة Sayarti IQ.")
     static var openAppWhenRun = false
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: IntentDialog(stringLiteral: await siriRun("unlock")))
@@ -90,7 +90,7 @@ struct SiriFindCarIntent: AppIntent {
         var lat = v.latitude, lon = v.longitude
         if abs(lat) < 0.0001 && abs(lon) < 0.0001, let last = TripStore.shared.allPoints(id).last { lat = last.lat; lon = last.lon }
         guard abs(lat) > 0.0001 || abs(lon) > 0.0001,
-              let url = URL(string: "https://maps.apple.com/?ll=\(lat),\(lon)&q=JOURNEY") else {
+              let url = URL(string: "https://maps.apple.com/?ll=\(lat),\(lon)&q=Sayarti IQ") else {
             throw SiriMessageError(text: siriText("ما عندي موقع للسيارة بعد.", "I don't have the car's location yet."))
         }
         return .result(opensIntent: OpenURLIntent(url))

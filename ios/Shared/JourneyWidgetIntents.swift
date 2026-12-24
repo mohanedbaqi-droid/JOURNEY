@@ -2,7 +2,7 @@ import AppIntents
 import Foundation
 
 struct JourneyLockIntent: AppIntent {
-    static var title: LocalizedStringResource = "قفل سيارة JOURNEY"
+    static var title: LocalizedStringResource = "قفل سيارة Sayarti IQ"
     static var openAppWhenRun = false
     static var isDiscoverable = false
     @Parameter(title: "Vehicle") var deviceID: String
@@ -17,14 +17,14 @@ struct JourneyLockIntent: AppIntent {
             #else
             // The extension must never send a physical vehicle command.
             // Live-car controls use a deep link to the enrolled host app.
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح JOURNEY للتحكم بالسيارة الحقيقية")
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح Sayarti IQ للتحكم بالسيارة الحقيقية")
             #endif
         }
         return .result()
     }
 }
 struct JourneyUnlockIntent: AppIntent {
-    static var title: LocalizedStringResource = "فتح سيارة JOURNEY"
+    static var title: LocalizedStringResource = "فتح سيارة Sayarti IQ"
     static var openAppWhenRun = false
     static var isDiscoverable = false
     @Parameter(title: "Vehicle") var deviceID: String
@@ -37,14 +37,14 @@ struct JourneyUnlockIntent: AppIntent {
             #if JOURNEY_APP
             await JourneyWidgetActions.run("unlock", deviceID: deviceID)
             #else
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح JOURNEY للتحكم بالسيارة الحقيقية")
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح Sayarti IQ للتحكم بالسيارة الحقيقية")
             #endif
         }
         return .result()
     }
 }
 struct JourneyStartIntent: AppIntent {
-    static var title: LocalizedStringResource = "تشغيل JOURNEY بعد Face ID"
+    static var title: LocalizedStringResource = "تشغيل Sayarti IQ بعد Face ID"
     // Fresh biometric authorization requires the app's foreground authentication UI.
     static var openAppWhenRun = true
     static var isDiscoverable = false
@@ -59,7 +59,7 @@ struct JourneyStartIntent: AppIntent {
     }
 }
 struct JourneyRefreshIntent: AppIntent {
-    static var title: LocalizedStringResource = "تحديث بيانات JOURNEY"
+    static var title: LocalizedStringResource = "تحديث بيانات Sayarti IQ"
     static var openAppWhenRun = false
     static var isDiscoverable = false
     @Parameter(title: "Vehicle") var deviceID: String

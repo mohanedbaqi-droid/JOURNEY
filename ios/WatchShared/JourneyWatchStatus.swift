@@ -4,7 +4,7 @@ import Foundation
 /// to Apple Watch. No credentials, owner tokens, or raw ESP commands.
 struct JourneyWatchStatus: Codable, Equatable {
     var deviceID: String = ""
-    var vehicleName: String = "JOURNEY"
+    var vehicleName: String = "Sayarti IQ"
     var demoMode: Bool = false
     var online: Bool = false
     var locked: Bool? = nil

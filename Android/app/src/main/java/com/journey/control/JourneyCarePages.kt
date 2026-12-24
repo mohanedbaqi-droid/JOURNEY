@@ -150,8 +150,8 @@ fun carShareText(en: Boolean, s: VehicleState, ctx: Context): String? {
         lat = last.lat; lon = last.lon
     }
     val p = String.format(Locale.US, "%.6f,%.6f", lat, lon)
-    return (if (en) "My car JOURNEY is here:\n" else "موقع سيارتي JOURNEY:\n") +
-        "https://maps.google.com/?q=$p\nhttps://maps.apple.com/?ll=$p&q=JOURNEY"
+    return (if (en) "My car Sayarti IQ is here:\n" else "موقع سيارتي Sayarti IQ:\n") +
+        "https://maps.google.com/?q=$p\nhttps://maps.apple.com/?ll=$p&q=Sayarti IQ"
 }
 
 // ---------------- page ----------------
@@ -572,7 +572,7 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
         val last = CarCare.lastBackupAt(ctx)
         if (last > 0) Note(L("آخر نسخة: ", "Last copy: ") + SimpleDateFormat("d/M/yyyy HH:mm", Locale.US).format(Date(last)))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ export.launch("JOURNEY-backup-${CarCare.dayKey(System.currentTimeMillis())}.json") }, Modifier.weight(1f)) { Text(L("صدّر نسخة", "Export"), fontSize = 13.sp) }
+            Button({ export.launch("Sayarti-IQ-backup-${CarCare.dayKey(System.currentTimeMillis())}.json") }, Modifier.weight(1f)) { Text(L("صدّر نسخة", "Export"), fontSize = 13.sp) }
             OutlinedButton({ restore.launch(arrayOf("application/json", "text/plain", "*/*")) }, Modifier.weight(1f)) { Text(L("استرجع", "Restore"), fontSize = 13.sp) }
         }
         if (msg.isNotEmpty()) Text(msg, color = Cyan, fontSize = 12.sp, textAlign = TextAlign.Start)

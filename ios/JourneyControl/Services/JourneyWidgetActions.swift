@@ -14,7 +14,7 @@ import UIKit
         if demo && deviceID != "journey-demo" {
             JourneyWidgetStore.setStatus(
                 deviceID: deviceID,
-                message: text("تغيّر وضع التشغيل؛ افتح JOURNEY للتحديث", "Mode changed; open JOURNEY to refresh")
+                message: text("تغيّر وضع التشغيل؛ افتح Sayarti IQ للتحديث", "Mode changed; open Sayarti IQ to refresh")
             )
             return
         }
@@ -39,7 +39,7 @@ import UIKit
                 return
             }
             do {
-                guard try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: text("تأكيد تشغيل سيارة JOURNEY", "Confirm JOURNEY remote start")) else { return }
+                guard try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: text("تأكيد تشغيل سيارة Sayarti IQ", "Confirm Sayarti IQ remote start")) else { return }
             } catch {
                 JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("لم يتأكد Face ID؛ أُلغي التشغيل", "Face ID not confirmed; start cancelled"))
                 return

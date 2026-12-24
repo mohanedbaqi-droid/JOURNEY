@@ -114,7 +114,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
                 trigger: nil
             )
             UNUserNotificationCenter.current().addLogged(request)
-            return ["ok": true, "message": "تفقد إشعار JOURNEY على الآيفون لتأكيد Face ID"]
+            return ["ok": true, "message": "تفقد إشعار Sayarti IQ على الآيفون لتأكيد Face ID"]
         }
 
         let defaults = UserDefaults.standard

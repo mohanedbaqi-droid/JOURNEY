@@ -91,7 +91,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  private fun stopScan(){scanTimeout?.let{handler.removeCallbacks(it)};scan?.let{if(permitted())runCatching{adapter?.bluetoothLeScanner?.stopScan(it)}};scan=null}
  private fun closeGatt(){directTimeout?.let{handler.removeCallbacks(it)};directTimeout=null;ready=false;cmd=null;queue.clear();busy=false;discovering=false;mtu=23;writeTimeout?.let{handler.removeCallbacks(it)};if(permitted())runCatching{gatt?.disconnect();gatt?.close()};gatt=null}
  fun stop(){handler.post{active=false;stopScan();closeGatt();onStatus(false,"DISCONNECTED")}}
- /** 152: device search page, like the iPhone. Lists every JOURNEY board in range. */
+ /** 152: device search page, like the iPhone. Lists every Sayarti IQ board in range. */
  data class Found(val address:String,val name:String,val rssi:Int)
  private var discoverCb:ScanCallback?=null
  /** Why a search cannot run, or null when it can. */
@@ -121,7 +121,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
    override fun onScanResult(type:Int,r:ScanResult){handler.post{if(discoverCb!==this)return@post
     val uuids=r.scanRecord?.serviceUuids?.map{it.uuid}?:emptyList()
     val known=seen.containsKey(r.device.address)
-    if(!known&&service !in uuids)return@post   // not a JOURNEY board
+    if(!known&&service !in uuids)return@post   // not a Sayarti IQ board
     val name=r.scanRecord?.deviceName?:runCatching{r.device.name}.getOrNull()?:r.device.address
     seen[r.device.address]=Found(r.device.address,name,r.rssi)
     onUpdate(seen.values.sortedByDescending{if(it.rssi==0)-200 else it.rssi})}}

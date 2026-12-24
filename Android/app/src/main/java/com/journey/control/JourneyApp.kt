@@ -510,7 +510,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
     Box(Modifier.fillMaxSize().padding(bottom=96.dp)){
      val live=s.online&&s.gpsValid
      val track=(shownTrip?.points?:trips.firstOrNull()?.points.orEmpty()).map{org.osmdroid.util.GeoPoint(it.lat,it.lon)}
-     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,"JOURNEY",Modifier.fillMaxSize())
+     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,"Sayarti IQ",Modifier.fillMaxSize())
      Column(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha=.62f)).padding(10.dp)){
       Text(if(live)L("الموقع الحي","Live location")else L("بانتظار GPS","Waiting for GPS"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
       if(live)Text("%.5f, %.5f".format(java.util.Locale.US,s.latitude,s.longitude),color=Color.White.copy(alpha=.8f),fontSize=11.sp)

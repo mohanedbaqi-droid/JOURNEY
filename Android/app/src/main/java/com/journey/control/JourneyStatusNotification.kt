@@ -32,13 +32,13 @@ object JourneyStatusNotification {
   val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
   if(Build.VERSION.SDK_INT>=26)
    manager.createNotificationChannel(
-    NotificationChannel(CHANNEL,"JOURNEY vehicle status",NotificationManager.IMPORTANCE_LOW).apply {
-     description="Vehicle status and demo readings from JOURNEY"
+    NotificationChannel(CHANNEL,"Sayarti IQ vehicle status",NotificationManager.IMPORTANCE_LOW).apply {
+     description="Vehicle status and demo readings from Sayarti IQ"
      lockscreenVisibility=Notification.VISIBILITY_PRIVATE
     }
    )
 
-  val title=if(demo)"JOURNEY • DEMO"else if(s.online)"JOURNEY • متصل"else "JOURNEY • غير متصل"
+  val title=if(demo)"Sayarti IQ • DEMO"else if(s.online)"Sayarti IQ • متصل"else "Sayarti IQ • غير متصل"
   val doors=if(s.online&&s.doorsValid)listOf(2,4,8,16,32,64).count{s.doorOpen(it)}.toString()else "—"
   val motor=if(s.online&&s.rpmValid)if(s.engineRunning)"شغال"else "مطفأ"else "—"
   val lock=if(s.online)if(s.locked)"مقفلة"else "مفتوحة"else "—"

@@ -106,7 +106,7 @@ private struct JourneyWidgetView: View {
             Text("SAYARTI IQ").font(.system(size: 15, weight: .bold))
             Text(t("بانتظار تحديث بيانات السيارة", "Waiting for widget data")).font(.system(size: 11, weight: .semibold))
             if family != .systemSmall {
-                Text(t("افتح JOURNEY وحدّث الويدجت. إذا ظهرت علامة مشاركة Keychain الخضراء بالتطبيق وبقي هذا العرض، احذف الويدجت من الشاشة وأضفه من جديد.", "Refresh from JOURNEY. If the Keychain sharing check is green but this view stays, remove and re-add the widget from your Home Screen."))
+                Text(t("افتح Sayarti IQ وحدّث الويدجت. إذا ظهرت علامة مشاركة Keychain الخضراء بالتطبيق وبقي هذا العرض، احذف الويدجت من الشاشة وأضفه من جديد.", "Refresh from Sayarti IQ. If the Keychain sharing check is green but this view stays, remove and re-add the widget from your Home Screen."))
                     .font(.system(size: 10))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.75))

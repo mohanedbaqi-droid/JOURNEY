@@ -11,7 +11,7 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
     @Published private(set) var vehicle = JourneyWatchStatus()
     @Published private(set) var reachable = false
     @Published private(set) var busy = false
-    @Published private(set) var message = "بانتظار JOURNEY على الآيفون"
+    @Published private(set) var message = "بانتظار Sayarti IQ على الآيفون"
 
     private let session = WCSession.default
     private let cachedKey = "journey.watch.lastVehicleStatus"
@@ -44,7 +44,7 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
     func refresh() {
         guard session.activationState == .activated, session.isReachable else {
             reachable = false
-            message = "افتح JOURNEY على الآيفون لتحديث البيانات"
+            message = "افتح Sayarti IQ على الآيفون لتحديث البيانات"
             return
         }
         session.sendMessage(["type": "refresh"], replyHandler: { [weak self] reply in
@@ -66,7 +66,7 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
             return
         }
         guard !vehicle.deviceID.isEmpty else {
-            message = "اختَر سيارة في JOURNEY أولاً"
+            message = "اختَر سيارة في Sayarti IQ أولاً"
             return
         }
 

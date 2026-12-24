@@ -66,7 +66,7 @@ enum JourneyBackup {
                               care: read(CarCareStore.folder), tracks: read(TripStore.folder))
         guard let data = try? JSONEncoder().encode(archive) else { return nil }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
-        let url = (folder ?? backupFolder).appendingPathComponent("JOURNEY-backup-\(f.string(from: Date())).json")
+        let url = (folder ?? backupFolder).appendingPathComponent("Sayarti-IQ-backup-\(f.string(from: Date())).json")
         do { try data.write(to: url, options: .atomic) } catch { return nil }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "journey.backup.lastAt")
         return url
@@ -78,7 +78,7 @@ enum JourneyBackup {
         guard Date().timeIntervalSince1970 - last > 20 * 3600 else { return }
         guard makeBackup() != nil else { return }
         let files = ((try? FileManager.default.contentsOfDirectory(at: backupFolder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-            .filter { $0.lastPathComponent.hasPrefix("JOURNEY-backup-") }
+            .filter { $0.lastPathComponent.hasPrefix("JOURNEY-backup-") || $0.lastPathComponent.hasPrefix("Sayarti-IQ-backup-") }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }
         for old in files.dropFirst(7) { try? FileManager.default.removeItem(at: old) }
     }
@@ -94,7 +94,7 @@ enum JourneyBackup {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url),
               let archive = try? JSONDecoder().decode(Archive.self, from: data) else {
-            return JL("الملف مو نسخة JOURNEY صالحة.", "That file isn't a valid JOURNEY backup.")
+            return JL("الملف مو نسخة Sayarti IQ صالحة.", "That file isn't a valid Sayarti IQ backup.")
         }
         // Keep a copy of the current data first, in case the restore was a mistake.
         makeBackup()
