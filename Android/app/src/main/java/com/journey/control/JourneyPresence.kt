@@ -13,7 +13,8 @@ import java.net.URL
 /** 2.4.167, same rule as the iPhone: an item appears after its first reading and
  *  then stays, with its last value, even while OBD or CAN is off. */
 object CarPresence {
-    private fun p(c: Context) = c.getSharedPreferences("journey.presence", Context.MODE_PRIVATE)
+    private fun p(c: Context) = c.getSharedPreferences("journey.presence." +
+        (c.getSharedPreferences("journey", Context.MODE_PRIVATE).getString("mqtt.deviceID", "") ?: ""), Context.MODE_PRIVATE)
     fun note(c: Context, s: VehicleState) {
         if (!s.online) return
         val prefs = p(c)

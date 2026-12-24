@@ -33,6 +33,11 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  val mqttUsername=MutableStateFlow(prefs.getString("mqtt.username","")?:"")
  val selectedDeviceID=MutableStateFlow(prefs.getString("mqtt.deviceID","")?:"")
  val mqttStatus=MutableStateFlow("MQTT_DISCONNECTED")
+ // 2.4.168: saved cars. A phone set up before this gets its one car listed.
+ val cars=MutableStateFlow(CarList.load(app).ifEmpty{
+  val id=prefs.getString("mqtt.deviceID","")?:""
+  if(id.isBlank())emptyList() else listOf(SavedCar(id,"Dodge Journey",app.getSharedPreferences("journey.ble",0).getString("address","")?:"")).also{CarList.save(app,it)}
+ })
  private var lastCloudPacketAt=0L
  private val mqtt:JourneyMqttManager=JourneyMqttManager({device,packet->
   viewModelScope.launch {
@@ -102,6 +107,9 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
      if(nowW-lastCarWatchAt>=15000){
       lastCarWatchAt=nowW
       runCatching{CarWatch.tick(getApplication(),mqtt.isConnected(),if(lastAnyStateAt==0L)-1L else nowW-lastAnyStateAt,_realState.value)}
+      // Alerts and the scheduled start, only on a fresh reading of the selected car.
+      if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)
+       runCatching{CarAlerts.check(getApplication(),selectedDeviceID.value,_realState.value){authorizedStart()}}
      }
      val expired=_realState.value.expire(SystemClock.elapsedRealtime())
      if(expired!=_realState.value){
@@ -182,6 +190,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  }
 
  fun connect(){
+  ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value)
   if(demoEnabled.value)return
   ble.start(phoneId)
  }
@@ -189,7 +198,14 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  fun stopDiscovery()=ble.stopDiscovery()
  fun searchProblem()=ble.searchProblem()
  var requestBlePermission:()->Unit={}
- fun connectTo(address:String){if(!demoEnabled.value)ble.connectTo(address,phoneId)}
+ fun connectTo(address:String){
+  if(demoEnabled.value)return
+  // The board picked in the search belongs to the selected car from now on.
+  val id=selectedDeviceID.value
+  setCars(cars.value.map{if(it.device==id)it.copy(address=address) else if(it.address==address)it.copy(address="") else it})
+  ble.only=CarList.allowedAddress(getApplication(),id)
+  ble.connectTo(address,phoneId)
+ }
 
  // 2.4.138: the ESP sends its full state every second only while an app on
  // screen asks for it (cloud_watch); otherwise once a minute. A broker session
@@ -217,10 +233,41 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   mqttPort.value=port
   mqttUsername.value=user.trim()
   selectedDeviceID.value=safeDevice
+  if(safeDevice.isNotBlank()&&cars.value.none{it.device==safeDevice})setCars(cars.value+SavedCar(safeDevice,safeDevice))
+  ble.only=CarList.allowedAddress(getApplication(),safeDevice)
   prefs.edit().putString("mqtt.host",safeHost).putInt("mqtt.port",port)
    .putString("mqtt.username",user.trim()).putString("mqtt.deviceID",safeDevice).apply()
   if(password.isNotEmpty())JourneyMqttSecrets.save(getApplication(),password)
   connectMqtt(password)
+ }
+
+ private fun setCars(list:List<SavedCar>){cars.value=list;CarList.save(getApplication(),list)}
+ /** Adds a car or renames it; false when the Device ID is not usable. */
+ fun saveCar(device:String,name:String):Boolean{
+  val id=device.trim()
+  if(id.isEmpty()||id.length>120||id.any{it=='/'||it=='#'||it=='+'})return false
+  val old=cars.value.firstOrNull{it.device==id}
+  val car=SavedCar(id,name.trim().ifEmpty{id},old?.address?:"")
+  setCars(if(old==null)cars.value+car else cars.value.map{if(it.device==id)car else it})
+  if(selectedDeviceID.value.isBlank()||cars.value.size==1)selectCar(id)
+  else ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value)
+  return true
+ }
+ fun removeCar(device:String){
+  setCars(cars.value.filter{it.device!=device})
+  CarPhoto.delete(getApplication(),device)
+  if(selectedDeviceID.value==device)selectCar(cars.value.firstOrNull()?.device?:"")
+ }
+ fun selectCar(device:String){
+  if(demoEnabled.value)return
+  ble.stop();mqtt.stop();lastCloudPacketAt=0L
+  selectedDeviceID.value=device
+  lastAnyStateAt=0L
+  prefs.edit().putString("mqtt.deviceID",device).apply()
+  ble.only=CarList.allowedAddress(getApplication(),device)
+  _realState.value=VehicleState()
+  publish(_realState.value)
+  if(device.isNotBlank()){ble.start(phoneId);connectMqtt()}
  }
 
  fun connectMqtt(password:String?=null){

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -71,7 +72,7 @@ internal val English=staticCompositionLocalOf{false}
      label=JourneyGaugeMath.networkLabel(s),labelActive=netActive,description=L("الإعدادات","Settings"),onClick=settings,modifier=Modifier.testTag("settings"))
     Column(Modifier.clickable{showLog=true},horizontalAlignment=Alignment.CenterHorizontally){
      Text(if(unread>0)"SAYARTI IQ •" else "SAYARTI IQ",fontWeight=FontWeight.Black,fontSize=21.sp,letterSpacing=2.sp)
-     Text(if(demo)"DEMO" else device.ifEmpty{L("سيارة جورني","Journey vehicle")},fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+     Text(if(demo)"DEMO" else vm.cars.collectAsState().value.firstOrNull{it.device==device}?.name?:device.ifEmpty{L("سيارتي","My car")},fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
      Text(if(s.online)(if(s.cloudConnected&&status=="MQTT_CONNECTED")"ONLINE • 4G" else device.ifEmpty{"BLE"}) else L("غير متصل","Disconnected"),
       color=if(s.cloudConnected)Color(0xFF40D89C).copy(alpha=.82f) else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
     }
@@ -157,8 +158,13 @@ internal val English=staticCompositionLocalOf{false}
 @Composable internal fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=GlassCard{Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}
 @Composable private fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
  val angled by vm.angled.collectAsState()
+ val device by vm.selectedDeviceID.collectAsState()
+ val ctx=LocalContext.current
+ val photoRevision=CarPhoto.revision.value
+ val photo=remember(device,photoRevision){CarPhoto.file(ctx,device).takeIf{it.exists()}?.let{android.graphics.BitmapFactory.decodeFile(it.path)}?.asImageBitmap()}
  Box(Modifier.fillMaxWidth()){
-  JourneyCarVisual(s,angled)
+  if(photo!=null)androidx.compose.foundation.Image(photo,null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+  else JourneyCarVisual(s,angled)
   TireTempOverlay(s,Modifier.matchParentSize())
  }
 }
@@ -740,6 +746,8 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun Field(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
 @Composable private fun SecretField(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
+ CarsCard(vm)
+ AlertsCard(vm,s)
  val en by vm.english.collectAsState();val angled by vm.angled.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
  val lockStatus by vm.lockStatusEnabled.collectAsState()

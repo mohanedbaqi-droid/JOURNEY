@@ -33,6 +33,8 @@ class JourneyBleManager(private val context:Context, private val onState:(String
  private var busy=false
  private var mtu=23
  private var phoneId=""
+ /** 2.4.168: with several cars, the only board allowed ("" = none). */
+ @Volatile var only:String?=null
  private var active=false
  private var ready=false
  private var discovering=false
@@ -51,6 +53,8 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   candidates.clear()
   prefs.getString("address",null)?.let{a->runCatching{adapter?.getRemoteDevice(a)}.getOrNull()?.let{candidates.add(it)}}
   runCatching{manager?.getConnectedDevices(BluetoothProfile.GATT)}.getOrNull()?.forEach{d->if(candidates.none{it.address==d.address})candidates.add(d)}
+  only?.let{a->candidates.removeAll{it.address!=a}
+   if(a.isEmpty()){onStatus(false,"NOT_FOUND");return@post}}
   if(tryNextCandidate())return@post
   scanForEsp()
  }}
@@ -73,7 +77,7 @@ class JourneyBleManager(private val context:Context, private val onState:(String
   val scanner=adapter?.bluetoothLeScanner ?: return
   val callback=object:ScanCallback(){
    override fun onScanResult(type:Int,r:ScanResult){handler.post{
-    if(scan===this&&r.scanRecord?.serviceUuids?.any{it.uuid==service}==true){stopScan();connect(r.device)}}}
+    if(scan===this&&(only==null||only==r.device.address)&&r.scanRecord?.serviceUuids?.any{it.uuid==service}==true){stopScan();connect(r.device)}}}
    override fun onScanFailed(error:Int){handler.post{stopScan();onStatus(false,"SCAN_ERROR_$error");retryLater(10000)}}
   };scan=callback
   // Some phones drop 128-bit UUID filters and find nothing: every other try
