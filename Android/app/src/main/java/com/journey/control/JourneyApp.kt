@@ -64,7 +64,7 @@ internal val English=staticCompositionLocalOf{false}
      dots=JourneyGaugeMath.cellularBars(s.cellularSignalDbm,s.cellularRegistered&&s.cellularDataAttached),
      label=JourneyGaugeMath.networkLabel(s),labelActive=netActive,description=L("الإعدادات","Settings"),onClick=settings,modifier=Modifier.testTag("settings"))
     Column(horizontalAlignment=Alignment.CenterHorizontally){
-     Text("JOURNEY",fontWeight=FontWeight.Black,fontSize=23.sp,letterSpacing=5.sp)
+     Text("SAYARTI IQ",fontWeight=FontWeight.Black,fontSize=21.sp,letterSpacing=2.sp)
      Text(if(demo)"DEMO" else device.ifEmpty{L("سيارة جورني","Journey vehicle")},fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
      Text(if(s.online)(if(s.cloudConnected&&status=="MQTT_CONNECTED")"ONLINE • 4G" else device.ifEmpty{"BLE"}) else L("غير متصل","Disconnected"),
       color=if(s.cloudConnected)Color(0xFF40D89C).copy(alpha=.82f) else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
@@ -196,7 +196,7 @@ internal val English=staticCompositionLocalOf{false}
   KeylessCard(s)
   HealthCard(s)
   OwnerCard(vm,s)
-  Text("JOURNEY CONNECTED CONTROL",Modifier.fillMaxWidth().padding(vertical=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.34f))
+  Text("SAYARTI IQ CONNECTED CONTROL",Modifier.fillMaxWidth().padding(vertical=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.34f))
  }
 }
 @Composable private fun engineText(s:VehicleState)=if(!s.online||!s.rpmValid)L("غير متاح","Unavailable")else if(s.engineRunning)L("تعمل","Running")else L("متوقفة","Stopped")
@@ -360,15 +360,22 @@ internal val English=staticCompositionLocalOf{false}
  val ink=MaterialTheme.colorScheme.onSurface
  Row(verticalAlignment=Alignment.CenterVertically){Text(L("بيانات السيارة","Vehicle data"),fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.weight(1f));Text(telemetryStatus(s),fontSize=12.sp,color=Cyan.copy(alpha=.75f))}
  HorizontalDivider(color=ink.copy(alpha=.08f))
- Row(Modifier.fillMaxWidth()){
-  Metric("RPM",if(s.online&&s.rpmValid)"${s.rpm}"else "—",Modifier.weight(1f))
-  Metric(L("السرعة","Speed"),if(s.online&&s.speedValid)"${s.speed} km/h"else "—",Modifier.weight(1f))
-  Metric(L("الحرارة","Temperature"),if(s.online&&s.coolantValid)"${s.coolant}°C"else "—",Modifier.weight(1f))
+ // 2.4.167: only what this car has ever reported.
+ val ctx=LocalContext.current
+ val coolantNow=if(s.online&&s.coolantValid)s.coolant else CarWeather.temperature.value?.let{Math.round(it).toInt()}?:CarPresence.outside(ctx,s)
+ val items=buildList{
+  if(CarPresence.has(ctx,"rpm"))add("RPM" to if(s.online&&s.rpmValid)"${s.rpm}"else "0")
+  if(CarPresence.has(ctx,"speed"))add(L("السرعة","Speed") to "${if(s.online&&s.speedValid)s.speed else 0} km/h")
+  if(CarPresence.has(ctx,"coolant"))add(L("الحرارة","Temperature") to (coolantNow?.let{"$it°C"}?:"—"))
+  if(s.battery>0)add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,s.battery))
+  CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
+  if(CarPresence.has(ctx,"gear"))add(L("الكير","Gear") to if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "—")
  }
- Row(Modifier.fillMaxWidth()){
-  Metric(L("فولت البطارية","Battery voltage"),if(s.battery>0)"%.2f V".format(java.util.Locale.US,s.battery)else "—",Modifier.weight(1f))
-  Metric(L("بنزين","Fuel"),if(s.online&&s.obdConnected&&s.fuelValid)"${s.fuel}%"else "—",Modifier.weight(1f))
-  Metric(L("الكير","Gear"),if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "—",Modifier.weight(1f))
+ items.chunked(3).forEach{row->
+  Row(Modifier.fillMaxWidth()){
+   row.forEach{(label,value)->Metric(label,value,Modifier.weight(1f))}
+   repeat(3-row.size){Spacer(Modifier.weight(1f))}
+  }
  }
  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween){
   Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.NearMe,null,Modifier.size(14.dp),tint=ink.copy(alpha=.47f));Spacer(Modifier.width(4.dp));Text(if(s.online&&s.gpsValid)L("GPS متصل","GPS connected")else L("بانتظار GPS","Waiting for GPS"),fontSize=12.sp,color=ink.copy(alpha=.47f))}
@@ -692,13 +699,19 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  val ink=MaterialTheme.colorScheme.onSurface
  Column(Modifier.fillMaxWidth().padding(top=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
   Box(Modifier.size(92.dp).clip(CircleShape).background(Cyan.copy(alpha=.10f)),contentAlignment=Alignment.Center){Icon(Icons.Default.DirectionsCar,null,Modifier.size(54.dp),tint=Cyan)}
-  Text("JOURNEY",fontWeight=FontWeight.Black,fontSize=30.sp,letterSpacing=5.sp)
+  Text(L("سيارتي العراق","SAYARTI IQ"),fontWeight=FontWeight.Black,fontSize=30.sp,letterSpacing=if(English.current)4.sp else 0.sp)
   Text(L("نظام التحكم والتشخيص الذكي للسيارة","Smart vehicle control and diagnostics"),fontSize=14.sp,color=ink.copy(alpha=.62f))
+ }
+ GlassCard{
+  Text(L("عن البرنامج","About the app"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Cyan)
+  Text(L("سيارتي العراق أول برنامج من نوعه في العراق والعالم يجمع التحكم بالسيارة ومتابعتها وتشخيص أعطالها في مكان واحد، ويعمل على سيارتك الحالية بإضافة قطعة ذكية صغيرة. من تلفونك تعرف حالة سيارتك وتتحكم بها، قريب منها أو بعيد عنها.","Sayarti IQ is the first app of its kind in Iraq and the world to bring vehicle control, monitoring and diagnostics together in one place, working with the car you already own through a small smart module. From your phone you can see how your car is and control it, near or far."),fontSize=14.sp)
+  Text(L("الميزات","Features"),fontWeight=FontWeight.Bold,fontSize=14.sp)
+  listOf(L("قفل وفتح وتشغيل عن بعد وإنذار","Remote lock, unlock, start and alarm"),L("الدخول الذكي بقرب التلفون و NFC","Keyless entry by phone proximity and NFC"),L("موقع السيارة على الخريطة وسجل الرحلات","Car location on the map and trip history"),L("قراءة أعطال السيارة وشرحها","Fault codes read and explained"),L("البانزين والحرارة والبطارية وضغط التايرات حسب ما تدعمه السيارة","Fuel, temperatures, battery and tyre pressure, as your car supports them"),L("إشعارات وتنبيهات فورية","Instant notifications and alerts")).forEach{Text("✓ $it",fontSize=12.sp)}
  }
  GlassCard{
   Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Brush,null,tint=Cyan,modifier=Modifier.size(16.dp));Spacer(Modifier.width(6.dp));Text(L("تصميم وتطوير","Design and development"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Cyan)}
   Text(L("مهند الربيعي","Mohaned Al-Rubaie"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
-  Text(L("الريموت، NFC، OBD، التعقّب والتحليل الذكي ضمن نظام واحد.","Remote, NFC, OBD, tracking and intelligent analysis in one system."),fontSize=12.sp,color=ink.copy(alpha=.62f))
+  Text(L("مطور عراقي من البصرة، صمم البرنامج وقطعته الإلكترونية وطورهما بنفسه، من فكرة لسيارته الشخصية إلى نظام يخدم كل صاحب سيارة.","An Iraqi developer from Basra who designed and built both the app and its electronics, taking an idea for a personal car to a system for every car owner."),fontSize=12.sp,color=ink.copy(alpha=.62f))
  }
  GlassCard{
   @Composable fun link(title:String,value:String,icon:ImageVector,url:String){
@@ -714,7 +727,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   link("Instagram","@h0k38",Icons.Default.PhotoCamera,"https://instagram.com/h0k38")
  }
  AboutContent(s)
- Text("© 2026 JOURNEY • Designed by Mohaned Al‑Rubaie",fontSize=11.sp,color=ink.copy(alpha=.38f),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+ Text("© 2026 Sayarti IQ • Designed by Mohaned Al‑Rubaie",fontSize=11.sp,color=ink.copy(alpha=.38f),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
  Spacer(Modifier.height(90.dp))
 }
 

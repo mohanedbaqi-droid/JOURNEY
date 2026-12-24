@@ -11,17 +11,17 @@
  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
- <application android:icon="@drawable/journey_layer_body" android:supportsRtl="true" android:theme="@style/Theme.Journey" android:label="JOURNEY" android:usesCleartextTraffic="true">
+ <application android:icon="@drawable/journey_layer_body" android:supportsRtl="true" android:theme="@style/Theme.Journey" android:label="Sayarti IQ" android:usesCleartextTraffic="true">
   <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
   </activity>
-  <receiver android:name=".JourneyHomeWidget" android:exported="true" android:label="JOURNEY">
+  <receiver android:name=".JourneyHomeWidget" android:exported="true" android:label="Sayarti IQ">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/journey_widget_small"/>
   </receiver>
-  <receiver android:name=".JourneyLargeWidget" android:exported="true" android:label="JOURNEY Large">
+  <receiver android:name=".JourneyLargeWidget" android:exported="true" android:label="Sayarti IQ Large">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/journey_widget_large"/>
   </receiver>

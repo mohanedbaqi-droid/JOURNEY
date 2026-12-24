@@ -119,7 +119,7 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             }
             val remote=RemoteViews(ctx.packageName,
                 if(large)R.layout.journey_widget_large else R.layout.journey_widget_small)
-            remote.setTextViewText(R.id.widget_title,"JOURNEY")
+            remote.setTextViewText(R.id.widget_title,"Sayarti IQ")
             remote.setImageViewBitmap(R.id.widget_car,JourneyCarBitmap.render(ctx,status,if(large)480 else 360))
             remote.setTextViewText(R.id.widget_status,if(demo)"DEMO" else if(status.online)"● LIVE" else "OFFLINE")
             val rpm=if(status.online&&status.rpmValid) status.rpm.toString() else "—"

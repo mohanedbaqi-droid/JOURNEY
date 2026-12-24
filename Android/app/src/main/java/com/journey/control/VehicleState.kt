@@ -29,7 +29,7 @@ data class VehicleState(
     // 2.4.137 parity: fault codes by type, vehicle events, tyres, outside temperature, cluster range
     val pendingCodes:String="", val permanentCodes:String="", val dtcBusy:Boolean=false, val dtcResult:String="",
     val eventId:String="", val eventType:String="", val eventText:String="",
-    val tirePsi:List<Double> = emptyList(), val outsideTemp:Int?=null, val rangeKm:Int?=null
+    val tirePsi:List<Double> = emptyList(), val outsideTemp:Int?=null, val cabinTemp:Double?=null, val rangeKm:Int?=null
 ) {
     fun doorKnown(bit:Int)=online && doorsValid && doorKnownMask.and(bit)!=0
     fun doorOpen(bit:Int)=doorKnown(bit) && doorOpenMask.and(bit)!=0
@@ -114,6 +114,7 @@ object JourneyStateDecoder {
             eventId=t("vehicleEventId"),eventType=t("vehicleEventType"),eventText=t("vehicleEventText"),
             tirePsi=if(obd)(j.optJSONArray("tp")?.let{a->(0 until a.length()).map{a.optDouble(it)}.takeIf{it.size==4}}?:old.tirePsi.takeIf{!j.has("ot")}.orEmpty()) else old.tirePsi,
             outsideTemp=if(obd)(if(j.has("oat"))j.optInt("oat") else old.outsideTemp.takeIf{!j.has("ot")}) else old.outsideTemp,
+            cabinTemp=if(j.has("cab"))j.optDouble("cab").takeIf{it.isFinite()} else old.cabinTemp,
             rangeKm=if(obd)(if(j.has("rg"))j.optInt("rg") else old.rangeKm.takeIf{!j.has("ot")}) else old.rangeKm
         )
         return result

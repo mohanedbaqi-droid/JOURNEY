@@ -268,27 +268,36 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
 
 /** Tyre pressure around the home picture and outside temperature above it (car faces the viewer, driver side on the right). */
 @Composable fun TireTempOverlay(s: VehicleState, m: Modifier) {
-    val p = s.tirePsi.takeIf { it.size == 4 }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val p = CarPresence.tires(ctx, s)
+    LaunchedEffect(s.latitude, s.longitude, s.lastPacket / 60000) { CarWeather.refresh(s.latitude, s.longitude) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(m) {
             val w = maxWidth; val h = maxHeight
             @Composable fun badge(v: Double?, x: Float, y: Float) {
+                if (v == null) return
                 Column(Modifier.offset(w * x - 25.dp, h * y - 21.dp).size(50.dp, 42.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = .45f))
                     .border(1.dp, tireColor(v).copy(alpha = .55f), RoundedCornerShape(10.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(v?.let { f0(it) } ?: "--", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (v == null) Color.Gray else tireColor(v))
+                    Text(f0(v), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = tireColor(v))
                     Text("PSI", fontSize = 9.sp, color = Color.White.copy(alpha = .6f))
                 }
             }
-            badge(p?.get(3), .10f, .28f)   // rear right
-            badge(p?.get(1), .09f, .74f)   // front right
-            badge(p?.get(2), .90f, .28f)   // rear left (driver)
-            badge(p?.get(0), .91f, .74f)   // front left (driver)
-            Row(Modifier.align(Alignment.TopCenter).clip(CircleShape).background(Color.Black.copy(alpha = .45f)).border(1.dp, Color(0xFFFACC15).copy(alpha = .45f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                val c = if (s.outsideTemp == null) Color.Gray else Color(0xFFFACC15)
-                Icon(Icons.Default.Thermostat, null, Modifier.size(14.dp), tint = c)
-                Text(s.outsideTemp?.let { "$it°" } ?: "--°", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c)
+            badge(p[3], .10f, .28f)   // rear right
+            badge(p[1], .09f, .74f)   // front right
+            badge(p[2], .90f, .28f)   // rear left (driver)
+            badge(p[0], .91f, .74f)   // front left (driver)
+            // Weather above the car, the car's outside sensor below it, the cabin on the windshield.
+            @Composable fun temp(value: Int?, icon: androidx.compose.ui.graphics.vector.ImageVector, c: Color, mod: Modifier) {
+                if (value == null) return
+                Row(mod.clip(CircleShape).background(Color.Black.copy(alpha = .5f)).border(1.dp, c.copy(alpha = .45f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, Modifier.size(14.dp), tint = c)
+                    Text("$value°", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c)
+                }
             }
+            temp(CarWeather.temperature.value?.let { Math.round(it).toInt() }, Icons.Default.WbCloudy, Color(0xFF22D3EE), Modifier.align(Alignment.TopCenter))
+            temp(CarPresence.outside(ctx, s), Icons.Default.Thermostat, Color(0xFFFACC15), Modifier.align(Alignment.BottomCenter))
+            temp(CarPresence.cabin(ctx, s)?.let { Math.round(it).toInt() }, Icons.Default.DirectionsCar, Color(0xFFFB923C), Modifier.align(Alignment.TopCenter).offset(y = h * .29f))
         }
     }
 }

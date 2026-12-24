@@ -120,6 +120,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    val app=getApplication<Application>()
    runCatching{
     CarCare.ingest(app,selectedDeviceID.value,next)
+    CarPresence.note(app,next)
     LeaveReminder.ingest(app,next)
     val now=SystemClock.elapsedRealtime()
     if(now-lastHousekeepingAt>600_000){lastHousekeepingAt=now;CarCare.autoBackup(app);CarCare.monthlyIfDue(app)}
