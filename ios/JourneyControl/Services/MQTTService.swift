@@ -1356,6 +1356,7 @@ final class MQTTService: ObservableObject {
     private enum VehicleTransport { case ble, cloud }
 
     private func receive(_ state: VehicleState, from deviceID: String, transport: VehicleTransport) {
+        CarPresence.note(state, deviceID: deviceID)
         if transport == .ble {
             // 2.4.86: also accept the ESP health packet (chip temperature,
             // battery, firmware) and the cellular state over BLE, so the ESP

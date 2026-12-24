@@ -47,19 +47,23 @@ struct CarVisualView: View {
                 }
                 // 2.4.143: outside temperature and tyre pressure, as on the angled
                 // model. The car faces the viewer: driver side on the screen's right.
-                let p = state.tirePsi.count == 4 ? state.tirePsi : []
-                tireBadge(p.isEmpty ? nil : p[3]).position(x: carWidth * 0.12, y: carHeight * 0.32) // rear right
-                tireBadge(p.isEmpty ? nil : p[1]).position(x: carWidth * 0.12, y: carHeight * 0.80) // front right
-                tireBadge(p.isEmpty ? nil : p[2]).position(x: carWidth * 0.88, y: carHeight * 0.32) // rear left
-                tireBadge(p.isEmpty ? nil : p[0]).position(x: carWidth * 0.88, y: carHeight * 0.80) // front left
+                let p = CarPresence.tires(state)
+                if let v = p[3] { tireBadge(v).position(x: carWidth * 0.12, y: carHeight * 0.32) } // rear right
+                if let v = p[1] { tireBadge(v).position(x: carWidth * 0.12, y: carHeight * 0.80) } // front right
+                if let v = p[2] { tireBadge(v).position(x: carWidth * 0.88, y: carHeight * 0.32) } // rear left
+                if let v = p[0] { tireBadge(v).position(x: carWidth * 0.88, y: carHeight * 0.80) } // front left
                 // 2.4.145: weather at the car above it, the car's own outside sensor
                 // in the empty space under the front bumper, the cabin on the windshield.
                 tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: .cyan)
                     .position(x: carWidth * 0.5, y: carHeight * 0.05)
-                tempBadge(LastTemps.outside(state).map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow)
-                    .position(x: carWidth * 0.5, y: carHeight * 1.0)
-                tempBadge(LastTemps.cabin(state).map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange)
-                    .position(x: carWidth * 0.5, y: carHeight * 0.31)
+                if let t = LastTemps.outside(state) {
+                    tempBadge(Optional(t).map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow)
+                        .position(x: carWidth * 0.5, y: carHeight * 1.0)
+                }
+                if let t = LastTemps.cabin(state) {
+                    tempBadge(Optional(t).map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange)
+                        .position(x: carWidth * 0.5, y: carHeight * 0.31)
+                }
             }
             .frame(width: carWidth, height: carHeight)
             .position(x: proxy.size.width / 2, y: carHeight / 2 - 46 * scale)

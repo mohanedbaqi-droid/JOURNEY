@@ -1009,15 +1009,13 @@ struct ContentView: View {
                 Text(vehicleStatusText(state)).font(.caption).foregroundStyle(.cyan.opacity(0.75))
             }
             Divider().overlay(JourneyTheme.ink.opacity(0.08))
-            HStack {
-                metric("RPM", value: state.rpmValid ? "\(state.rpm)" : "—")
-                metric(appText(JL("السرعة", "Speed"), "Speed"), value: !state.speedValid ? "—" : appSpeedUnit == "mph" ? "\(Int((Double(state.speedKph) * 0.621371).rounded())) mph" : "\(state.speedKph) km/h")
-                metric(appText(JL("الحرارة", "Temperature"), "Temperature"), value: state.coolantValid ? (appTemperatureUnit == "f" ? "\(Int((Double(state.coolantC) * 9.0 / 5.0 + 32.0).rounded()))°F" : "\(state.coolantC)°C") : "—")
-            }
-            HStack {
-                metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—")
-                metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—")
-                metric(JL("OBD رد/ث", "OBD responses/s"), value: state.obdConnected ? "\(state.obdResponseRate)" : "—")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 13) {
+                if CarPresence.shows(.rpm) { metric("RPM", value: state.rpmValid ? "\(state.rpm)" : "—") }
+                if CarPresence.shows(.speed) { metric(appText(JL("السرعة", "Speed"), "Speed"), value: !state.speedValid ? "—" : appSpeedUnit == "mph" ? "\(Int((Double(state.speedKph) * 0.621371).rounded())) mph" : "\(state.speedKph) km/h") }
+                if CarPresence.shows(.coolant) { metric(appText(JL("الحرارة", "Temperature"), "Temperature"), value: state.coolantValid ? (appTemperatureUnit == "f" ? "\(Int((Double(state.coolantC) * 9.0 / 5.0 + 32.0).rounded()))°F" : "\(state.coolantC)°C") : "—") }
+                if state.batteryVoltage > 0 { metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—") }
+                if CarPresence.shows(.fuel) { metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—") }
+                if state.obdConnected { metric(JL("OBD رد/ث", "OBD responses/s"), value: state.obdConnected ? "\(state.obdResponseRate)" : "—") }
             }
             HStack {
                 Label(state.gpsValid ? JL("GPS متصل", "GPS connected") : JL("بانتظار GPS", "Waiting for GPS"), systemImage: "location.fill")
@@ -1447,8 +1445,8 @@ private struct ESPStatusView: View {
                 }
             }
             Section(JL("صحة ESP", "ESP health")) {
-                statusRow(JL("حرارة شريحة ESP", "ESP chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
-                if vehicle.bleTemperatureC != nil || !vehicle.bleFirmwareVersion.isEmpty {
+                if vehicle.espTemperatureC != nil { statusRow(JL("حرارة شريحة ESP", "ESP chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—") }
+                if vehicle.bleTemperatureC != nil {
                     statusRow(JL("حرارة قطعة البلوتوث", "Bluetooth module temperature"), vehicle.online ? vehicle.bleTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
                 }
                 // App, Bluetooth board and main board versions sit together as one block.

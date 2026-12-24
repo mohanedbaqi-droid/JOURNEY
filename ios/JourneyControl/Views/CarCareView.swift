@@ -626,27 +626,27 @@ struct SmartAssistantView: View {
                 .padding(.vertical, 6)
             }
             Section(JL("قراءات السيارة", "From the car")) {
-                if vehicle.tirePsi.count == 4 {
+                let wheels = CarPresence.tires(vehicle)
+                if wheels.contains(where: { $0 != nil }) {
                     Grid(horizontalSpacing: 12, verticalSpacing: 8) {
-                        GridRow { tire(JL("أمامي يسار", "Front L"), vehicle.tirePsi[0]); tire(JL("أمامي يمين", "Front R"), vehicle.tirePsi[1]) }
-                        GridRow { tire(JL("خلفي يسار", "Rear L"), vehicle.tirePsi[2]); tire(JL("خلفي يمين", "Rear R"), vehicle.tirePsi[3]) }
+                        GridRow { tire(JL("أمامي يسار", "Front L"), wheels[0] ?? 0); tire(JL("أمامي يمين", "Front R"), wheels[1] ?? 0) }
+                        GridRow { tire(JL("خلفي يسار", "Rear L"), wheels[2] ?? 0); tire(JL("خلفي يمين", "Rear R"), wheels[3] ?? 0) }
                     }
                     .frame(maxWidth: .infinity)
                 }
+                if LastTemps.outside(vehicle) != nil {
                 HStack {
                     Label(JL("حرارة الجو", "Outside"), systemImage: "thermometer.sun")
                     Spacer()
                     Text(LastTemps.outside(vehicle).map { "\($0)°" } ?? "—").monospacedDigit()
                 }
+                }
+                if CarPresence.shows(.fuel) {
                 HStack {
                     Label(JL("يكفي تقريباً", "Range about"), systemImage: "fuelpump")
                     Spacer()
                     Text(rangeText).monospacedDigit()
                 }
-                if vehicle.tirePsi.count != 4 {
-                    Text(JL("هوا التايرات يطلع بعد ما توصل قطعة الكان.",
-                            "Tyre pressure appears once the CAN module is fitted."))
-                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let share = shareText {

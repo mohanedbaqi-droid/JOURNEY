@@ -188,14 +188,13 @@ struct JourneyAngledCarView: View {
     /// The car faces the viewer, so the driver side (left-hand drive) is on
     /// the screen's right, and the rear wheels sit higher than the front.
     private func readingsOverlay(in size: CGSize) -> some View {
-        let p = state.tirePsi.count == 4 ? state.tirePsi : []
-        func psi(_ i: Int) -> Double? { p.isEmpty ? nil : p[i] }
+        let p = CarPresence.tires(state)
         return ZStack {
-            tempBadge.position(x: size.width * 0.5, y: size.height * 0.10)
-            tireBadge(psi(3)).position(x: size.width * 0.12, y: size.height * 0.30) // rear right
-            tireBadge(psi(1)).position(x: size.width * 0.11, y: size.height * 0.72) // front right
-            tireBadge(psi(2)).position(x: size.width * 0.88, y: size.height * 0.30) // rear left
-            tireBadge(psi(0)).position(x: size.width * 0.89, y: size.height * 0.72) // front left
+            if LastTemps.outside(state) != nil { tempBadge.position(x: size.width * 0.5, y: size.height * 0.10) }
+            if let v = p[3] { tireBadge(v).position(x: size.width * 0.12, y: size.height * 0.30) } // rear right
+            if let v = p[1] { tireBadge(v).position(x: size.width * 0.11, y: size.height * 0.72) } // front right
+            if let v = p[2] { tireBadge(v).position(x: size.width * 0.88, y: size.height * 0.30) } // rear left
+            if let v = p[0] { tireBadge(v).position(x: size.width * 0.89, y: size.height * 0.72) } // front left
         }
         .frame(width: size.width, height: size.height)
     }
