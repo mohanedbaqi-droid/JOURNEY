@@ -383,7 +383,7 @@ internal val English=staticCompositionLocalOf{false}
   if(CarPresence.has(ctx,"coolant"))add(L("الحرارة","Temperature") to (coolantNow?.let{"$it°C"}?:"—"))
   if(s.battery>0)add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,s.battery))
   CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
-  if(CarPresence.has(ctx,"gear"))add(L("الكير","Gear") to if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "—")
+  add(L("الكير","Gear") to if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "—")
  }
  items.chunked(3).forEach{row->
   Row(Modifier.fillMaxWidth()){
@@ -422,7 +422,7 @@ internal val English=staticCompositionLocalOf{false}
  var brightness by remember{mutableFloatStateOf(prefs.getFloat("brightness",5f))}
  var tempAlert by remember{mutableFloatStateOf(prefs.getInt("tempAlert",105).toFloat())}
  var rpmAlert by remember{mutableFloatStateOf(prefs.getInt("rpmAlert",4000).toFloat())}
- val modes=listOf("auto" to L("تلقائي","Automatic"),"speed" to L("سرعة","Speed"),"temp" to L("حرارة","Temperature"),"rpm" to "RPM","gear" to L("كير","Gear"))
+ val modes=listOf("auto" to L("تلقائي","Automatic"),"speed" to L("سرعة","Speed"),"temp" to L("حرارة","Temperature"),"rpm" to "RPM","gear" to L("الكير","Gear"))
  val value=when(mode){"speed"->if(s.speedValid)"${s.speed}" else "—";"temp"->if(s.coolantValid)"${s.coolant}°" else "—";"rpm"->if(s.rpmValid)"${s.rpm}" else "—";"gear"->if(s.gearValid)s.gear else "—";else->if(s.speedValid&&s.speed>0)"${s.speed}" else if(s.rpmValid)"${s.rpm}" else "—"}
  GlassCard{
   Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black),contentAlignment=Alignment.Center){
@@ -613,7 +613,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Row2(L("الإشارات","Turn signals"),if(on&&s.turnsValid)"L:${if(s.leftSignal)1 else 0} R:${if(s.rightSignal)1 else 0}" else "—")
   if(s.diagnostics.isNotBlank())Text(s.diagnostics,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=11.sp,color=ink.copy(alpha=.7f))
   Row2("RPM",if(on&&s.rpmValid)"${s.rpm}" else "—")
-  Row2(L("القير","Gear"),if(on&&s.gearValid)s.gear else "—")
+  Row2(L("الكير","Gear"),if(on&&s.gearValid)s.gear else "—")
   Row2(L("السرعة","Speed"),if(on&&s.speedValid)"${s.speed} km/h" else "—")
   Row2(L("فولت البطارية","Battery voltage"),if(s.battery>0)"%.2f V".format(java.util.Locale.US,s.battery)else "—")
   Row2(L("حالة السويتش / ACC","Ignition / ACC status"),ignitionText(s.ignitionState))
