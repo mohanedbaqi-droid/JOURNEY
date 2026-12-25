@@ -10,7 +10,12 @@ struct JourneyControlApp: App {
     @StateObject private var nfcStore = NFCCredentialStore()
     @StateObject private var nfcRouter = NFCLaunchRouter.shared
 
-    init() { JourneyI18n.syncWithDevice() }
+    init() {
+        JourneyI18n.syncWithDevice()
+        // Demo mode and the car-shape picker were removed from Settings; clear old choices.
+        UserDefaults.standard.set(false, forKey: "journey.demo.enabled")
+        UserDefaults.standard.set("front", forKey: "journey.settings.carAppearance")
+    }
 
     var body: some Scene {
         WindowGroup {

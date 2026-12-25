@@ -52,7 +52,6 @@ internal val Language=staticCompositionLocalOf{"ar"}
 }
 @Composable private fun Header(vm:JourneyViewModel,s:VehicleState,settings:()->Unit,esp:()->Unit){
  val status by vm.status.collectAsState()
- val demo by vm.demoEnabled.collectAsState()
  val device by vm.selectedDeviceID.collectAsState()
  // 2.4.114: same header as the iPhone: network gauge, title, battery gauge.
  val phoneRssi=s.bluetoothRssi
@@ -755,19 +754,11 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
  CarsCard(vm)
  AlertsCard(vm,s)
- val language by vm.language.collectAsState();val angled by vm.angled.collectAsState();val dark by vm.dark.collectAsState()
+ val language by vm.language.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
  val lockStatus by vm.lockStatusEnabled.collectAsState()
- CardX(L("الوضع التجريبي داخل التطبيق","Integrated Demo Mode")){
-  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
-   Column(Modifier.weight(1f)){Text(L("تفعيل الديمو","Enable demo"),fontWeight=FontWeight.Bold)
-    Text(L("يوقف BLE ويعزل الأوامر عن ESP. أزرار الديمو تظهر تحت صورة السيارة.","Disconnects BLE and blocks ESP commands. Demo controls appear beneath the car image."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-   Switch(demo,{vm.setDemo(it)})
-  }
-  if(demo)Text(L("DEMO • كل العمليات محاكاة محلية. السيارة الحقيقية لا تستقبل أي أمر.","DEMO • local simulation only. No physical vehicle commands are sent."),color=Color(0xFFFFB05C))
- }
  CardX(L("الويدجت وشاشة القفل","Widgets and Lock Screen")){
-  Text(L("أضف Sayarti IQ أو Sayarti IQ Large من قائمة ويدجت الشاشة الرئيسية. بالديمو الفتح والقفل يشتغلن مباشرة، وبالوضع الحقيقي يفتح التطبيق للتحقق من الأمر.","Add Sayarti IQ or Sayarti IQ Large from the home screen widget gallery. Demo lock/unlock work directly; live car controls open the app for confirmation."),style=MaterialTheme.typography.bodySmall)
+  Text(L("أضف Sayarti IQ أو Sayarti IQ Large من قائمة ويدجت الشاشة الرئيسية. أوامر السيارة تفتح التطبيق للتحقق منها.","Add Sayarti IQ or Sayarti IQ Large from the home screen widget gallery. Car controls open the app for confirmation."),style=MaterialTheme.typography.bodySmall)
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
    Text(L("حالة السيارة بإشعار شاشة القفل","Vehicle status notification on Lock Screen"),modifier=Modifier.weight(1f))
    Switch(lockStatus,{vm.setLockStatusEnabled(it)})
@@ -777,8 +768,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  CardX(L("واجهة التطبيق","Appearance")){
   LanguagePicker(language){vm.setLanguage(it)}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
-  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("نموذج السيارة الجانبي","Angled car model"));Switch(angled,{vm.setAppearance(it)})}
- }
+  }
  KeylessSettings(vm,s)
  CareSettingsCard()
  OwnerCard(vm,s)

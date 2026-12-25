@@ -24,9 +24,9 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  val status:StateFlow<String> = _status
  val language=MutableStateFlow(JourneyI18n.code(app))
  val english=MutableStateFlow(language.value!="ar")
- val angled=MutableStateFlow(prefs.getBoolean("angled",false))
+ val angled=MutableStateFlow(false)
  val dark=MutableStateFlow(prefs.getBoolean("dark",true))
- val demoEnabled=MutableStateFlow(prefs.getBoolean(JourneyDemoStore.ENABLED,false))
+ val demoEnabled=MutableStateFlow(false.also{prefs.edit().putBoolean(JourneyDemoStore.ENABLED,false).apply()})
  val demoState=MutableStateFlow(JourneyDemoStore.read(prefs))
  val lockStatusEnabled=MutableStateFlow(prefs.getBoolean("lockStatus.enabled",false))
  val mqttHost=MutableStateFlow((prefs.getString("mqtt.host","")?:"").ifBlank{"jcff3170.ala.us-east-1.emqxsl.com"})

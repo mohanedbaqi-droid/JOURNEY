@@ -2835,16 +2835,6 @@ private struct MQTTSettingsView: View {
                     Label(JL("المظهر واللغة", "Appearance and language"), systemImage: "paintbrush.pointed.fill")
                 }
 
-                Section {
-                    Toggle(JL("وضع الديمو (بدون أوامر حقيقية)", "Demo mode (no real commands)"), isOn: $demoEnabled)
-                        .tint(.orange)
-                    Text(JL("يعرض لوحة فحص منفصلة للأبواب والإنارة والمحرك. ما يرسل أي أمر للـESP أو السيارة.", "Shows an isolated test panel for doors, lights and engine. Never sends commands to ESP or vehicle."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Label(JL("فحص الديمو", "Demo testing"), systemImage: "testtube.2")
-                }
-                JourneyCarAppearanceSettingsSection()
                 JourneyWallpaperSettingsSection()
                 JourneyWidgetSettingsSection()
 
