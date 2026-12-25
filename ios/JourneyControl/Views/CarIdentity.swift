@@ -57,6 +57,9 @@ struct CarPaint: Identifiable {
     }
 
     static func color(_ id: String) -> Color { (all.first { $0.id == id } ?? all[0]).color }
+
+    /// Light paints take dark lettering on the bonnet, the others white.
+    static func isLight(_ id: String) -> Bool { ["", "white", "silver", "beige"].contains(id) }
 }
 
 /// A row of colour circles used when adding or editing a car.
@@ -109,6 +112,7 @@ struct GenericCarView: View {
                     part("DriverDoor", visible: state.driverFrontOpen)
                     part("PassengerDoor", visible: state.passengerFrontOpen)
                     image("GenFace")
+                    image(CarPaint.isLight(profile?.color ?? "") ? "GenHoodDark" : "GenHoodLight")
                     image("GenLights").opacity(state.drlOn || state.lowBeamOn || state.projectorsOn ? 1 : 0)
                     if state.driverSignalOn || state.passengerSignalOn {
                         TimelineView(.periodic(from: .now, by: 0.45)) { timeline in
