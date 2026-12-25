@@ -794,7 +794,6 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  }
  MqttSettings(vm,s)
  EspHealth(vm,s)
- Priority(vm,s)
  CellularSettings(vm,s)
  OtaSettings(vm,s)
  AboutContent(s)
@@ -901,12 +900,6 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  OutlinedButton({vm.disconnectMqtt()},enabled=!demo){Text(L("قطع اتصال MQTT","Disconnect MQTT"))}
  Text(L("كلمة المرور تُخزن مشفّرة في Android Keystore على Android 6+، ولا تُعرض بالويدجت. Android 5 يحتاج إدخالها مجدداً بعد إعادة التشغيل.","Broker password is encrypted using Android Keystore on Android 6+. Android 5 requires re-entry after restart."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
  if(demo)Text(L("MQTT متوقف أثناء الديمو لحماية السيارة.","MQTT is disconnected in Demo Mode."),color=Color(0xFFFFB05C))
-}
-@Composable private fun Priority(vm:JourneyViewModel,s:VehicleState)=CardX(L("أولوية الاتصال داخل ESP","ESP route priority")){
- var order by remember(s.connectionPriority){mutableStateOf(s.connectionPriority.split(',').filter{it in listOf("BLE","CELLULAR")}.let{if(it.size==2)it else listOf("BLE","CELLULAR")})}
- for(i in order.indices)Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text("${i+1}. ${order[i]}");Row{IconButton({order=order.toMutableList().also{java.util.Collections.swap(it,i,i-1)}},enabled=i>0){Icon(Icons.Default.KeyboardArrowUp,null)};IconButton({order=order.toMutableList().also{java.util.Collections.swap(it,i,i+1)}},enabled=i<order.lastIndex){Icon(Icons.Default.KeyboardArrowDown,null)}}}
- Button({vm.setLocalPriority(order);vm.send("connection_priority",JSONObject().put("connectionPriority",JSONObject().put("order",JSONArray(order))))},enabled=s.online&&order.size==2){Text(L("حفظ الأولوية","Save priority"))}
- Text(L("هذه الأولوية يستخدمها تطبيق الأندرويد أيضاً: الإنترنت عبر MQTT مع TLS، وBLE اتصال محلي بديل.","Android uses this priority too: secure TLS MQTT over internet, with BLE as a local fallback."),style=MaterialTheme.typography.bodySmall)
 }
 @Composable private fun CellularSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("الشريحة و4G","SIM and 4G")){
  var apn by remember{mutableStateOf("internet")}

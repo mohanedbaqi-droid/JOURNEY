@@ -289,12 +289,6 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   mqttStatus.value="MQTT_DISCONNECTED"
  }
 
- fun setLocalPriority(order:List<String>){
-  if(order.size==3 && order.toSet()==setOf("BLE","WIFI","CELLULAR")){
-   prefs.edit().putString("connectionPriority.local",order.joinToString(",")).apply()
-  }
- }
-
  private fun dispatch(action:String,extras:JSONObject,allowStart:Boolean):Boolean {
   if(demoEnabled.value || (action=="remote_start"&&!allowStart))return false
   // 155: a phone that is not an owner yet gets no vehicle state from the ESP,
@@ -309,19 +303,12 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    return false
   }
   val payload=JourneyProtocol.command(phoneId,action,extras)
-  val order=(prefs.getString("connectionPriority.local","CELLULAR,WIFI,BLE")
-   ?:"CELLULAR,WIFI,BLE").split(",")
-  val bleFirst=action in listOf("keyless_lock","keyless_unlock","remote_power_on","remote_power_off")
-  val sent=if(bleFirst)ble.send(payload) ||
-   (cloudFresh() && mqtt.publish(selectedDeviceID.value,payload))
-  else{
-   var done=false
-   for(route in order){
-    if(!done)done=if(route=="BLE")ble.send(payload)
-      else cloudFresh() && mqtt.publish(selectedDeviceID.value,payload)
-   }
-   done || (cloudFresh() && mqtt.publish(selectedDeviceID.value,payload)) || ble.send(payload)
-  }
+  // 2.4.192: same as the iPhone. Send over every path that is up at once;
+  // the ESP runs each command id once. Keyless stays on Bluetooth only.
+  val bleSent=ble.isLinked() && ble.send(payload)
+  val cloudSent=!action.startsWith("keyless_") && cloudFresh() &&
+   mqtt.publish(selectedDeviceID.value,payload)
+  val sent=bleSent || cloudSent
   _status.value=if(sent)"SENT_WAITING_ESP"else "NO_CONNECTION"
   return sent
  }

@@ -88,7 +88,7 @@ class JourneyMqttManager(
      deviceID.any{it=='/'||it=='#'||it=='+'} || payload.length>8192)return false
   val m=client?:return false
   return runCatching{
-   m.publish("journey/$deviceID/cmd",MqttMessage(payload.toByteArray(Charsets.UTF_8)).apply{
+   m.publish("journey/$deviceID/commands/control",MqttMessage(payload.toByteArray(Charsets.UTF_8)).apply{
     this.qos=qos
     isRetained=false
    })
