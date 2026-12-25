@@ -1615,9 +1615,10 @@ final class MQTTService: ObservableObject {
                 merged.canAwake = state.canAwake
                 merged.ignitionState = state.ignitionState
                 if state.rpmValid { merged.simulatedEngineRunning = state.rpm > 0 }
-                if state.gearSelectorValid && !state.gearSelector.isEmpty {
-                    merged.gearSelector = state.gearSelector; merged.gearSelectorValid = true
-                }
+                // 2.4.195: no gear reading (or the OBD link is gone) means unknown, so the
+                // card shows P instead of a gear left over from the last drive.
+                merged.gearSelectorValid = state.obdConnected && state.gearSelectorValid && !state.gearSelector.isEmpty
+                if merged.gearSelectorValid { merged.gearSelector = state.gearSelector }
             } else if state.gpsStatePacket {
                 // 2.4.117: the ESP's 1 s location packet was ignored here, so the
                 // iPhone kept "GPS unavailable" while Android showed the fix.

@@ -383,7 +383,7 @@ internal val English=staticCompositionLocalOf{false}
   if(CarPresence.has(ctx,"coolant"))add(L("الحرارة","Temperature") to (coolantNow?.let{"$it°C"}?:"—"))
   if(s.battery>0)add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,s.battery))
   CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
-  add(L("الكير","Gear") to if(s.online&&s.gearValid&&s.gear.isNotBlank())s.gear else "P")
+  add(L("الكير","Gear") to if(s.online&&s.obdConnected&&s.gearValid&&s.gear.isNotBlank())s.gear else "P")
  }
  items.chunked(3).forEach{row->
   Row(Modifier.fillMaxWidth()){
