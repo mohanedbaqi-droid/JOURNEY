@@ -115,6 +115,10 @@ enum CarPresence {
         if s.coolantValid { seen.append(.coolant) }
         if s.rpmValid { seen.append(.rpm) }
         if s.speedValid { seen.append(.speed) }
+        // Remember the last real reading; it stays on screen while the car is off.
+        if s.coolantValid { d.set(s.coolantC, forKey: CarKey.k("last.coolant", deviceID)) }
+        if s.gearSelectorValid, !s.gearSelector.isEmpty { d.set(s.gearSelector, forKey: CarKey.k("last.gear", deviceID)) }
+        if s.batteryVoltage > 0 { d.set(s.batteryVoltage, forKey: CarKey.k("last.volts", deviceID)) }
         for item in seen {
             let has = CarKey.k("has." + item.rawValue, deviceID)
             if !d.bool(forKey: has) { d.set(true, forKey: has) }
@@ -124,6 +128,22 @@ enum CarPresence {
     /// True when the selected car has ever reported this item.
     static func shows(_ item: Item) -> Bool {
         UserDefaults.standard.bool(forKey: CarKey.sel("has." + item.rawValue))
+    }
+
+    /// Each is nil until the car has reported it at least once.
+    static func coolant(_ s: VehicleState) -> Int? {
+        if s.coolantValid { return s.coolantC }
+        return UserDefaults.standard.object(forKey: CarKey.sel("last.coolant")) as? Int
+    }
+
+    static func gear(_ s: VehicleState) -> String? {
+        if s.gearSelectorValid, !s.gearSelector.isEmpty { return s.gearSelector }
+        return UserDefaults.standard.string(forKey: CarKey.sel("last.gear"))
+    }
+
+    static func volts(_ s: VehicleState) -> Double? {
+        if s.batteryVoltage > 0 { return s.batteryVoltage }
+        return UserDefaults.standard.object(forKey: CarKey.sel("last.volts")) as? Double
     }
 
     /// FL, FR, RL, RR; nil for a wheel that was never read.

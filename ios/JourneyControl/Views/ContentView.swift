@@ -1026,10 +1026,10 @@ struct ContentView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 13) {
                 if CarPresence.shows(.rpm) { metric("RPM", value: state.rpmValid ? "\(state.rpm)" : "0") }
                 if CarPresence.shows(.speed) { metric(JL("السرعة", "Speed"), value: appSpeedUnit == "mph" ? "\(Int((Double((state.speedValid ? state.speedKph : 0)) * 0.621371).rounded())) mph" : "\(state.speedValid ? state.speedKph : 0) km/h") }
-                if CarPresence.shows(.coolant) { metric(JL("الحرارة", "Temperature"), value: coolantText(state)) }
-                if state.batteryVoltage > 0 { metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—") }
-                if CarPresence.shows(.fuel) { metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—") }
-                metric(JL("الكير", "Gear"), value: state.gearSelectorValid && !state.gearSelector.isEmpty ? state.gearSelector : "P")
+                if let c = CarPresence.coolant(state) { metric(JL("الحرارة", "Temperature"), value: temperatureText(Double(c))) }
+                if let v = CarPresence.volts(state) { metric(JL("فولت البطارية", "Battery voltage"), value: String(format: "%.2f V", v)) }
+                if let fuel = CarCareStore.shared.fuelShown(state) { metric(JL("بنزين", "Fuel"), value: "\(fuel.percent)%") }
+                if let g = CarPresence.gear(state) { metric(JL("الكير", "Gear"), value: g) }
             }
             HStack {
                 Label(state.gpsValid ? JL("GPS متصل", "GPS connected") : JL("بانتظار GPS", "Waiting for GPS"), systemImage: "location.fill")
@@ -1045,12 +1045,8 @@ struct ContentView: View {
         .glassCard(padding: 16)
     }
 
-    /// 2.4.165: with no engine reading show the weather temperature instead.
-    private func coolantText(_ state: VehicleState) -> String {
-        let c: Double? = state.coolantValid ? Double(state.coolantC)
-            : WeatherService.shared.temperatureC ?? LastTemps.outside(state).map { Double($0) }
-        guard let c else { return "—" }
-        return appTemperatureUnit == "f" ? "\(Int((c * 9.0 / 5.0 + 32.0).rounded()))°F" : "\(Int(c.rounded()))°C"
+    private func temperatureText(_ c: Double) -> String {
+        appTemperatureUnit == "f" ? "\(Int((c * 9.0 / 5.0 + 32.0).rounded()))°F" : "\(Int(c.rounded()))°C"
     }
 
     private func metric(_ title: String, value: String) -> some View {
