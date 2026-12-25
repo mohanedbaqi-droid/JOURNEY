@@ -25,6 +25,11 @@ struct CarVisualView: View {
                 layer("PassengerMirror", visible: !state.passengerFrontOpen)
                 layer("DriverDoor", visible: state.driverFrontOpen)
                 layer("PassengerDoor", visible: state.passengerFrontOpen)
+                // 2.4.214: the project name and logo on the bonnet, as on the drawn car.
+                Image("GenHoodDark")
+                    .resizable()
+                    .aspectRatio(sourceSize, contentMode: .fit)
+                    .offset(y: 18 * scale)
                 layer("RedDRL", visible: state.drlOn && !state.lowBeamOn)
                 layer("LowBeam", visible: state.lowBeamOn)
                 layer("Projectors", visible: state.projectorsOn)
