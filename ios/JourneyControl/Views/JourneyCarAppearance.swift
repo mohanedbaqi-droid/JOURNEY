@@ -22,6 +22,14 @@ struct JourneySelectedCarView: View {
     @AppStorage("journey.devices.v1") private var savedCars = Data()
 
     var body: some View {
+        if CarDemoView<AnyView>.available {
+            CarDemoView(state: state, normal: AnyView(car))
+        } else {
+            car
+        }
+    }
+
+    @ViewBuilder private var car: some View {
         let _ = (photoRev, savedCars)
         if let car = CarProfiles.selected, let photo = CarPhotoStore.image(car.deviceID) {
             CustomCarPhotoView(state: state, profile: car, image: photo)

@@ -93,6 +93,8 @@ struct CarPaintPicker: View {
 struct GenericCarView: View {
     let state: VehicleState
     let profile: DeviceProfile?
+    var demo: CarLook? = nil
+    private var look: CarLook { demo ?? CarLook(state) }
     // Every layer shares one 1920 x 1200 canvas, framed like the Journey layers.
     private let sourceSize = CGSize(width: 1920, height: 1200)
 
@@ -103,23 +105,23 @@ struct GenericCarView: View {
                 let w = sourceSize.width * scale
                 let h = sourceSize.height * scale
                 ZStack {
-                    part("Liftgate", visible: state.liftgateOpen)
-                    part("DriverRearDoor", visible: state.driverRearOpen)
-                    part("PassengerRearDoor", visible: state.passengerRearOpen)
+                    part("Liftgate", visible: look.liftgate)
+                    part("DriverRearDoor", visible: look.driverRear)
+                    part("PassengerRearDoor", visible: look.passengerRear)
                     part("Body")
-                    part("DriverMirror", visible: !state.driverFrontOpen)
-                    part("PassengerMirror", visible: !state.passengerFrontOpen)
-                    part("DriverDoor", visible: state.driverFrontOpen)
-                    part("PassengerDoor", visible: state.passengerFrontOpen)
+                    part("DriverMirror", visible: !look.driverFront)
+                    part("PassengerMirror", visible: !look.passengerFront)
+                    part("DriverDoor", visible: look.driverFront)
+                    part("PassengerDoor", visible: look.passengerFront)
                     image("GenFace")
                     image(CarPaint.isLight(profile?.color ?? "") ? "GenHoodDark" : "GenHoodLight")
-                    image("GenLights").opacity(state.drlOn || state.lowBeamOn || state.projectorsOn ? 1 : 0)
-                    if state.driverSignalOn || state.passengerSignalOn {
+                    image("GenLights").opacity(look.lights ? 1 : 0)
+                    if look.driverSignal || look.passengerSignal {
                         TimelineView(.periodic(from: .now, by: 0.45)) { timeline in
                             let on = Int(timeline.date.timeIntervalSinceReferenceDate / 0.45) % 2 == 0
                             ZStack {
-                                image("GenSignalDriver").opacity(state.driverSignalOn ? 1 : 0)
-                                image("GenSignalPassenger").opacity(state.passengerSignalOn ? 1 : 0)
+                                image("GenSignalDriver").opacity(look.driverSignal ? 1 : 0)
+                                image("GenSignalPassenger").opacity(look.passengerSignal ? 1 : 0)
                             }
                             .opacity(on ? 1 : 0)
                         }
@@ -168,5 +170,65 @@ struct GenericCarView: View {
         }
         .frame(width: 343 * k, height: 74 * k)
         .position(x: 960.5 * k, y: 976 * k)
+    }
+}
+
+/// What the drawn car shows. Normally read from the car; the demo sets it by hand.
+struct CarLook {
+    var driverFront = false, passengerFront = false, driverRear = false, passengerRear = false, liftgate = false
+    var lights = false, driverSignal = false, passengerSignal = false
+
+    init() {}
+    init(_ s: VehicleState) {
+        driverFront = s.driverFrontOpen; passengerFront = s.passengerFrontOpen
+        driverRear = s.driverRearOpen; passengerRear = s.passengerRearOpen; liftgate = s.liftgateOpen
+        lights = s.drlOn || s.lowBeamOn || s.projectorsOn
+        driverSignal = s.driverSignalOn; passengerSignal = s.passengerSignalOn
+    }
+}
+
+/// Temporary try-out controls for the drawn car. They exist only in the test
+/// copy of the app (bundle id ending ".test") and change nothing that is saved.
+struct CarDemoView<Normal: View>: View {
+    static var available: Bool { Bundle.main.bundleIdentifier?.hasSuffix(".test") == true }
+
+    let state: VehicleState
+    let normal: Normal
+    @State private var on = true
+    @State private var look = CarLook()
+    @State private var color = "white"
+    @State private var plate = ""
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if on {
+                GenericCarView(state: state,
+                               profile: DeviceProfile(name: "demo", deviceID: "demo", plate: plate, color: color),
+                               demo: look)
+            } else {
+                normal
+            }
+            VStack(spacing: 8) {
+                Toggle(JL("وضع الديمو", "Demo mode"), isOn: $on)
+                if on {
+                    CarPaintPicker(selection: $color)
+                    TextField(JL("رقم السيارة", "Plate number"), text: $plate)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    Toggle(JL("باب السايق", "Driver door"), isOn: $look.driverFront)
+                    Toggle(JL("باب الراكب", "Passenger door"), isOn: $look.passengerFront)
+                    Toggle(JL("الباب الخلفي ورا السايق", "Rear door, driver side"), isOn: $look.driverRear)
+                    Toggle(JL("الباب الخلفي ورا الراكب", "Rear door, passenger side"), isOn: $look.passengerRear)
+                    Toggle(JL("الصندوق", "Tailgate"), isOn: $look.liftgate)
+                    Toggle(JL("الأضوية", "Lights"), isOn: $look.lights)
+                    Toggle(JL("إشارة جهة السايق", "Driver side signal"), isOn: $look.driverSignal)
+                    Toggle(JL("إشارة جهة الراكب", "Passenger side signal"), isOn: $look.passengerSignal)
+                }
+            }
+            .font(.subheadline)
+            .padding(12)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 14)
+        }
     }
 }
