@@ -1,0 +1,176 @@
+554|بەنزین (خەمڵاندن)|سوخت (برآورد)|Yakıt (tahmini)|Combustible (estimación)|Kraftstoff (Schätzung)|Carburant (estimation)
+555|پێوانی هەوا و بەنزین|اندازه‌گیری هوا و سوخت|Yakıt ve hava ölçümü|Medición de aire y combustible|Luft- und Kraftstoffmessung|Dosage air-carburant
+556|بەنزین و کۆدی هەڵە هەر 15 خولەک خۆکار دەخوێندرێنەوە کاتێک بزوێنەر کار دەکات.|سوخت و کدهای خطا با موتور روشن هر ۱۵ دقیقه خودکار خوانده می‌شوند.|Motor çalışırken yakıt ve arıza kodları 15 dakikada bir otomatik okunur.|El combustible y las averías se leen cada 15 minutos con el motor en marcha.|Kraftstoff und Fehlercodes werden bei laufendem Motor alle 15 Minuten gelesen.|Carburant et codes sont lus toutes les 15 minutes moteur en marche.
+557|بەنزین و کۆدی هەڵە هەر 15 خولەک خۆکار دەخوێندرێنەوە کاتێک بزوێنەر کار دەکات. دەتوانیت دەستیش بپشکنیت.|سوخت و کدهای خطا با موتور روشن هر ۱۵ دقیقه خودکار خوانده می‌شوند. اسکن دستی هم ممکن است.|Motor çalışırken yakıt ve arıza kodları 15 dakikada bir otomatik okunur. Elle de tarayabilirsiniz.|El combustible y las averías se leen cada 15 minutos con el motor en marcha. También puede escanear a mano.|Kraftstoff und Fehlercodes werden alle 15 Minuten gelesen. Manueller Scan ist auch möglich.|Carburant et codes sont lus toutes les 15 minutes. Lecture manuelle possible.
+558|تێچووی بەنزین (خەمڵاندن)|هزینه سوخت (برآورد)|Yakıt maliyeti (tahmini)|Coste de combustible (estimado)|Kraftstoffkosten (Schätzung)|Coût du carburant (estimation)
+559|بازنەی بەنزین و ئینجێکتەر|مدار انژکتور سوخت|Enjektör devresi|Circuito de inyectores|Einspritzdüsen-Stromkreis|Circuit d'injecteurs
+560|بەنزین کەمە|سوخت کم است|Yakıt az|Poco combustible|Wenig Kraftstoff|Carburant faible
+561|بەنزین بەپێی %.1f لیتر/100 کم دەژمێردرێت. دەتوانیت لە بەشی بەنزین بیگۆڕیت.|سوخت با %.1f لیتر در 100 کیلومتر حساب می‌شود. در بخش سوخت می‌توانید تغییر دهید.|Yakıt %.1f L/100 km üzerinden hesaplanır. Yakıt bölümünden değiştirebilirsiniz.|El combustible se calcula a %.1f L/100 km. Puede cambiarlo en Combustible.|Verbrauch wird mit %.1f L/100 km berechnet. Änderbar im Bereich Kraftstoff.|Calcul basé sur %.1f L/100 km. Modifiable dans la section Carburant.
+562|ئاستی بەنزین ئێستا بەردەست نییە.|سطح سوخت فعلاً در دسترس نیست.|Yakıt seviyesi şu an alınamıyor.|El nivel de combustible no está disponible.|Tankstand derzeit nicht verfügbar.|Niveau de carburant indisponible.
+563|خاڵی بەنزین پاشەکەوت کرا.|نقطه سوخت ذخیره شد.|Yakıt noktası kaydedildi.|Punto de combustible guardado.|Tankpunkt gespeichert.|Point de carburant enregistré.
+564|خەرجی بەنزین لە مانگی پێشوو زیاترە|هزینه سوخت از ماه قبل بیشتر شده|Yakıt harcaması geçen aydan fazla|Gasto en combustible mayor que el mes pasado|Mehr Kraftstoffkosten als im Vormonat|Dépense carburant en hausse
+565|سەرفی بەنزین|مصرف سوخت|Yakıt tüketimi|Consumo de combustible|Kraftstoffverbrauch|Consommation de carburant
+566|بەنزینی سەرفکراو (خەمڵاندن)|سوخت مصرف‌شده (برآورد)|Harcanan yakıt (tahmini)|Combustible usado (estimado)|Verbrauchter Kraftstoff (Schätzung)|Carburant consommé (estimation)
+567|بەنزین، سێرڤیس، باتری و گەشتەکان ڕۆژانە کۆپی دەکرێن بۆ Files › On My iPhone › Sayarti IQ › Backups و دەچنە ناو پاشەکەوتی iCloud.|سوخت، سرویس، باتری و سفرها هر روز در Files › On My iPhone › Sayarti IQ › Backups کپی و در پشتیبان iCloud قرار می‌گیرند.|Yakıt, bakım, akü ve yolculuklar her gün Dosyalar › iPhone'umda › Sayarti IQ › Backups'a kopyalanır ve iCloud yedeğine dahil edilir.|Combustible, mantenimiento, batería y viajes se copian a diario en Archivos › En mi iPhone › Sayarti IQ › Backups y entran en la copia de iCloud.|Kraftstoff, Wartung, Batterie und Fahrten werden täglich nach Dateien › Auf meinem iPhone › Sayarti IQ › Backups kopiert und im iCloud-Backup gesichert.|Carburant, entretien, batterie et trajets sont copiés chaque jour dans Fichiers › Sur mon iPhone › Sayarti IQ › Backups, inclus dans la sauvegarde iCloud.
+568|بەنزین، پلەی گەرمی، باتری و هەوای تایە، بەپێی پشتگیری ئۆتۆمبێلەکەت|سوخت، دما، باتری و باد لاستیک، بسته به پشتیبانی خودرو|Aracınızın desteklediği ölçüde yakıt, sıcaklık, akü ve lastik basıncı|Combustible, temperaturas, batería y presión, según su coche|Kraftstoff, Temperaturen, Batterie und Reifendruck, je nach Fahrzeug|Carburant, températures, batterie et pression, selon votre voiture
+569|بەنزین: کاتێک بزوێنەر داگیرسا دەخوێندرێتەوە|سوخت: پس از روشن شدن موتور خوانده می‌شود|Yakıt: motor çalışınca okunur|Combustible: se lee al arrancar el motor|Kraftstoff: wird bei laufendem Motor gelesen|Carburant : lu moteur en marche
+570|بەنزین: {0} (نزیکەی {1} لیتر)|سوخت: {0} (حدود {1} لیتر)|Yakıt: {0} (yaklaşık {1} L)|Combustible: {0} (unos {1} L)|Kraftstoff: {0} (etwa {1} L)|Carburant : {0} (environ {1} L)
+571|پشکنینی تەواوی ESP|عیب‌یابی کامل ESP|Tam ESP tanısı|Diagnóstico completo del ESP|Vollständige ESP-Diagnose|Diagnostic complet de l'ESP
+572|تێچووی پڕکردنی تەواو|هزینه پر کردن کامل|Tam depo maliyeti|Coste de llenado completo|Kosten einer vollen Tankung|Coût d'un plein
+573|پڕە · بە کارەبای دەرەکی|پر · با برق خارجی|Dolu · harici güçle çalışıyor|Llena · con alimentación externa|Voll · externe Stromversorgung|Pleine · sur alimentation externe
+574|گێڕ|دنده|Vites|Marcha|Gang|Rapport
+575|ژمارەی گێڕ|وضعیت دنده|Vites konumu|Posición de la marcha|Gangstellung|Position de la boîte
+576|کۆدی گشتی. بیبە بۆ پشکنین بۆ دیاریکردنی هۆکار.|کد کلی. برای یافتن علت دقیق بررسی شود.|Genel kod. Kesin neden için kontrol ettirin.|Código genérico. Hágalo revisar para saber la causa.|Allgemeiner Code. Zur genauen Ursache prüfen lassen.|Code générique. Faites contrôler pour trouver la cause.
+577|باشە، چەند شتێک پێویستیان بە چاودێرییە|خوب است، چند مورد نیاز به پیگیری دارد|İyi, birkaç şey takip edilmeli|Bien, con algunas cosas pendientes|Gut, ein paar Punkte beobachten|Bon état, quelques points à suivre
+578|باشە.|خوب.|İyi.|Bien.|Gut.|Bon.
+579|GPS بەستراوە|GPS متصل|GPS bağlı|GPS conectado|GPS verbunden|GPS connecté
+580|GPS بەستراوە|GPS روشن|GPS açık|GPS activo|GPS an|GPS actif
+581|دۆخی GPS|وضعیت GPS|GPS durumu|Estado GPS|GPS-Status|État GPS
+582|GPS بەردەست نییە|GPS در دسترس نیست|GPS yok|GPS no disponible|GPS nicht verfügbar|GPS indisponible
+583|داوای مۆڵەت|درخواست مجوز|İzin ver|Conceder permiso|Berechtigung erteilen|Accorder l'autorisation
+584|کاتژمێر|ساعت|sa|||
+585|نیوەی تانکی ئێستا|الان نصف باک|Şimdi yarım depo|Medio depósito ahora|Jetzt halb voll|Demi-réservoir maintenant
+586|فلاشەر|فلاشر|Dörtlüler|Emergencia|Warnblinker|Warnings
+587|چرای بەرز|نور بالا/اصلی|Farlar|Faros|Scheinwerfer|Phares
+588|سەرفی بەنزین بەرزە|مصرف سوخت بالا|Yüksek yakıt tüketimi|Consumo alto|Hoher Verbrauch|Consommation élevée
+589|باری بزوێنەر بەرزە لە کاتی وەستان|بار موتور در حالت درجا بالاست|Rölantide yüksek yük|Carga alta al ralentí|Hohe Last im Leerlauf|Charge élevée au ralenti
+590|RPM بەرزە|دور موتور بالا|Yüksek devir|RPM altas|Hohe Drehzahl|Régime élevé
+591|خێرایی بەرز ئەم هەفتەیە|سرعت بالا در این هفته|Bu hafta yüksek hız|Velocidad alta esta semana|Hohes Tempo diese Woche|Vitesse élevée cette semaine
+592|پلەی گەرمی بەرزە|دمای بالا|Yüksek sıcaklık|Temperatura alta|Hohe Temperatur|Température élevée
+593|پلەی گەرمی بەرزە؛ هەواگۆڕکێ بپشکنە|دمای بالا؛ تهویه را بررسی کنید|Yüksek sıcaklık; havalandırmayı kontrol edin|Temperatura alta; revise la ventilación|Hohe Temperatur; Belüftung prüfen|Température élevée ; vérifiez la ventilation
+594|سەرەکی|خانه|Ana sayfa|Inicio|Start|Accueil
+595|لاسایی لەسەر شاشەی سەرەکی|شبیه‌ساز صفحه اصلی|Ana ekran benzetimi|Simulador en la pantalla de inicio|Startbildschirm-Simulator|Simulateur d'écran d'accueil
+596|دەمیانە|کاپوت|Kaput|Capó|Motorhaube|Capot
+597|دەمیانە کراوەیە|کاپوت باز است|Kaput açık|Capó abierto|Haube offen|Capot ouvert
+598|ناو ئۆتۆمبێل گەرمە|داخل خودرو داغ است|Kabin sıcak|Habitáculo caliente|Heißer Innenraum|Habitacle chaud
+599|هۆتسپۆت چالاکە|هات‌اسپات فعال|Erişim noktası açık|Punto de acceso activo|Hotspot aktiv|Point d'accès actif
+600|ناوی هۆتسپۆت|نام هات‌اسپات|Erişim noktası adı|Nombre del punto de acceso|Hotspot-Name|Nom du point d'accès
+601|هۆتسپۆت کوژاوەیە|هات‌اسپات خاموش|Erişim noktası kapalı|Punto de acceso apagado|Hotspot aus|Point d'accès désactivé
+602|وشەی نهێنی هۆتسپۆت|رمز هات‌اسپات|Erişim noktası şifresi|Contraseña del punto de acceso|Hotspot-Passwort|Mot de passe du point d'accès
+603|بەستەری HTTPS بۆ firmware.bin|نشانی HTTPS فایل firmware.bin|firmware.bin için HTTPS adresi|URL HTTPS de firmware.bin|HTTPS-URL für firmware.bin|Adresse HTTPS de firmware.bin
+604|ڕووناکی شاشەی HUD|روشنایی HUD|HUD parlaklığı|Brillo del HUD|HUD-Helligkeit|Luminosité HUD
+605|شاشەی HUD|نمایشگر HUD|HUD ekranı|Pantalla HUD|HUD-Anzeige|Affichage HUD
+606|سیستەمی هایبرید|سیستم هیبرید|Hibrit sistem|Sistema híbrido|Hybridsystem|Système hybride
+607|تێم نەکردووە|سوخت‌گیری نکردم|Yakıt almadım|No reposté|Nicht getankt|Pas fait le plein
+608|تێدەگەم سڕینەوە لەوانەیە لایتی ئاگاداری کاتی بکوژێنێتەوە|می‌دانم پاک کردن ممکن است چراغ هشدار را موقتاً خاموش کند|Silmenin uyarı lambasını geçici söndürebileceğini anlıyorum|Entiendo que borrar puede apagar la luz temporalmente|Mir ist klar, dass die Warnlampe vorübergehend ausgehen kann|Je comprends que l'effacement peut éteindre le voyant temporairement
+609|ناسێنەر|شناسه|Kimlik|ID|ID|ID
+610|ناسێنەر {0}|شناسه {0}|Kimlik {0}|ID {0}|ID {0}|ID {0}
+611|ئەگەر بە ساردکەرەوەی کوژاوەش دووبارە بووەوە، فلتەری هەوا و ثرۆتڵ بپشکنە.|اگر با کولر خاموش تکرار شد، فیلتر هوا و دریچه گاز را بررسی کنید.|Klima kapalıyken de olursa hava filtresi ve gaz kelebeğini kontrol edin.|Si se repite con el A/C apagado, revise filtro de aire y mariposa.|Tritt es auch ohne Klima auf, Luftfilter und Drosselklappe prüfen.|Si cela se répète clim coupée, vérifiez filtre à air et papillon.
+612|ئەگەر دوای کوژاندنەوە چرا خولەکێک داگیرساو مایەوە، دەرگایەک دوو خولەک کراوە بوو، یان 10 خولەک قفڵ نەکرا.|اگر پس از خاموشی چراغ‌ها یک دقیقه روشن بمانند، دری دو دقیقه باز بماند یا خودرو ۱۰ دقیقه قفل نشود.|Kapattıktan sonra farlar bir dakika açık kalırsa, kapı iki dakika açık kalırsa veya araç 10 dakika kilitlenmezse.|Si las luces siguen un minuto tras apagar, una puerta queda abierta dos minutos o el coche sin cerrar 10 minutos.|Wenn das Licht nach dem Abstellen eine Minute anbleibt, eine Tür zwei Minuten offen oder das Auto 10 Minuten unverriegelt ist.|Si les feux restent allumés une minute après l'arrêt, une porte ouverte deux minutes ou la voiture non verrouillée 10 minutes.
+613|IGN/ACC بەئاگایە — بزوێنەر کوژاوە|IGN/ACC بیدار — موتور خاموش|Kontak/ACC açık — motor kapalı|Contacto/ACC activo — motor apagado|Zündung/ACC an — Motor aus|Contact/ACC actif — moteur éteint
+614|دۆخی سویچ / ACC|وضعیت سوئیچ / ACC|Kontak / ACC durumu|Estado de contacto / ACC|Zündung / ACC-Status|État contact / ACC
+615|سووتان و پلاک (Misfire)|جرقه و احتراق (Misfire)|Ateşleme / tekleme|Encendido / fallo de chispa|Zündung / Fehlzündung|Allumage / ratés
+616|لە ئۆتۆمبێلم ← سێرڤیس، یەک جار بینووسە.|در خودروی من ← سرویس یک بار وارد کنید.|Aracım → Bakım'da bir kez girin.|En Mi coche → Mantenimiento, introdúzcalo una vez.|Unter Mein Auto → Wartung einmal eingeben.|Dans Ma voiture → Entretien, saisissez-le une fois.
+617|لە تانکیدا|در باک|Depoda|En el depósito|Im Tank|Dans le réservoir
+618|لە تانکیدا ئێستا|اکنون در باک|Şu an depoda|Ahora en el depósito|Jetzt im Tank|Actuellement dans le réservoir
+619|ئێستا بەکاردێت: |در حال استفاده: |Kullanılan: |En uso: |In Benutzung: |Utilisé :
+620|تاقیکردنەوەی ناو بەرنامە|آزمایش درون برنامه|Uygulama içi test|Prueba en la app|Test in der App|Test dans l'application
+621|پاراستن لە ئاگاداری هەڵەی کوژانەوە لەکاتی جووڵە و دووبارەبوونەوەی ئاگاداری نزیکبوونەوە زیادکرا.|شامل محافظت در برابر اعلان اشتباه خاموشی در حرکت و اعلان‌های تکراری نزدیکی.|Hareket halinde yanlış motor kapandı ve tekrarlayan yaklaşma bildirimlerine karşı koruma içerir.|Incluye protección contra falsas notificaciones de motor apagado en marcha y avisos repetidos de proximidad.|Schutz vor falschen „Motor aus“-Meldungen während der Fahrt und doppelten Annäherungsmeldungen.|Protège contre les fausses alertes de moteur coupé en roulant et les notifications d'approche répétées.
+622|هەوای تێبکە و ئەگەر زوو دابەزیەوە کونبوون بپشکنە.|باد بزنید و اگر زود کم شد پنچری را بررسی کنید.|Şişirin; hemen düşerse patlak kontrolü yapın.|Ínflelo y revise un pinchazo si vuelve a bajar.|Aufpumpen und bei erneutem Verlust auf Loch prüfen.|Regonflez et cherchez une crevaison si la pression rechute.
+623|زانیاری|اطلاعات|Bilgi|Información|Information|Information
+624|ELM327 ئامادە دەکرێت|راه‌اندازی ELM327|ELM327 başlatılıyor|Iniciando ELM327|ELM327 wird initialisiert|Initialisation ELM327
+625|ناو ئۆتۆمبێل {0}°ە. دەتوانیت لە دوورەوە داگیرسێنیت تا سارد بێتەوە.|داخل خودرو {0}° است. می‌توانید از راه دور روشن کنید تا خنک شود.|Kabin {0}°. Soğutmak için uzaktan çalıştırabilirsiniz.|El habitáculo está a {0}°. Puede arrancar a distancia para enfriarlo.|Innen sind es {0}°. Zum Kühlen können Sie aus der Ferne starten.|Il fait {0}° dans l'habitacle. Démarrez à distance pour rafraîchir.
+626|فێرموێر دابمەزرێنە|نصب فریمور|Yazılımı yükle|Instalar firmware|Firmware installieren|Installer le micrologiciel
+627|ئاگاداری و هۆشداری دەستبەجێ|اعلان و هشدار فوری|Anlık bildirim ve uyarılar|Notificaciones y alertas al instante|Sofortige Meldungen und Warnungen|Notifications et alertes instantanées
+628|دۆخی دیمۆی ناو بەرنامە|حالت نمایشی درون برنامه|Uygulama içi demo modu|Modo demo integrado|Integrierter Demomodus|Mode démo intégré
+629|ڕێکخستنی ڕووکار ناوخۆیی پاشەکەوت دەکرێت و دەمێنێتەوە.|تنظیمات ظاهر روی دستگاه ذخیره و پس از راه‌اندازی مجدد می‌ماند.|Arayüz ayarları yerel olarak saklanır ve yeniden başlatmada kalır.|Los ajustes se guardan en el dispositivo y se mantienen al reiniciar.|Oberflächeneinstellungen werden lokal gespeichert und bleiben erhalten.|Les réglages d'interface sont conservés après redémarrage.
+630|ئینتەرنێت بەستراوە|اینترنت متصل است|İnternet bağlı|Internet conectado|Internet verbunden|Internet connecté
+631|کۆنترۆڵ بە ئینتەرنێت MQTT / 4G|کنترل اینترنتی MQTT / 4G|İnternetten kontrol MQTT / 4G|Control por Internet MQTT / 4G|Steuerung per Internet MQTT / 4G|Contrôle par Internet MQTT / 4G
+632|داتای ئینتەرنێت|داده اینترنت|İnternet verisi|Datos de Internet|Internetdaten|Données Internet
+633|ئینتەرنێت بەستراوە بە MQTT|اینترنت MQTT متصل|İnternet MQTT bağlı|MQTT por Internet conectado|MQTT über Internet verbunden|MQTT Internet connecté
+634|ڕێگەی ئینتەرنێت|مسیر اینترنت|İnternet yolu|Ruta por Internet|Internetweg|Voie Internet
+635|ڕیزبەندی پەیوەندی هەڵەیە|ترتیب اتصال نامعتبر|Geçersiz bağlantı sırası|Orden de conexión no válido|Ungültige Verbindungsreihenfolge|Ordre de connexion invalide
+636|وەڵامی ECU هەڵەیە|پاسخ ECU نامعتبر|Geçersiz ECU yanıtı|Respuesta de ECU no válida|Ungültige ECU-Antwort|Réponse ECU invalide
+637|فایلی BIN فێرموێری ESP32 نییە|فایل BIN فریمور ESP32 نیست|Geçersiz ESP32 yazılım dosyası|BIN de ESP32 no válido|Ungültige ESP32-Firmware|Micrologiciel ESP32 invalide
+638|فایلی نوێکردنەوە یان SHA-256 هەڵەیە|فایل یا SHA-256 نامعتبر|Geçersiz yazılım veya SHA-256|Firmware o SHA-256 no válidos|Ungültige Firmware oder SHA-256|Micrologiciel ou SHA-256 invalide
+639|ژمارەی پۆرت هەڵەیە|شماره پورت نامعتبر|Geçersiz port numarası|Número de puerto no válido|Ungültige Portnummer|Numéro de port invalide
+640|بەستەر هەڵەیە: دەبێت HTTPS و firmware.bin بێت|نشانی نامعتبر: باید HTTPS و مسیر firmware.bin باشد|Geçersiz adres: HTTPS ve firmware.bin gerekli|URL no válida: se requiere HTTPS y firmware.bin|Ungültige URL: HTTPS und firmware.bin nötig|Adresse invalide : HTTPS et firmware.bin requis
+641|VIN هەڵەیە — پشکنین وەستا|VIN نامعتبر — اسکن متوقف شد|Geçersiz VIN — tarama durdu|VIN no válido — escaneo detenido|Ungültige FIN — Scan gestoppt|VIN invalide — lecture arrêtée
+642|ئایفۆن|آیفون||||
+643|Face ID ی ئایفۆن|Face ID آیفون|iPhone Face ID|Face ID del iPhone|iPhone Face ID|Face ID de l'iPhone
+644|کلیلی ئایفۆن|کلید آیفون|iPhone anahtarı|Llave iPhone|iPhone-Schlüssel|Clé iPhone
+645|کلیلی ئایفۆن پشتڕاست کرایەوە|کلید آیفون تأیید شد|iPhone anahtarı onaylandı|Llave iPhone confirmada|iPhone-Schlüssel bestätigt|Clé iPhone confirmée
+646|کلیلی ئایفۆن ڕەتکرایەوە|کلید آیفون رد شد|iPhone anahtarı reddedildi|Llave iPhone rechazada|iPhone-Schlüssel abgelehnt|Clé iPhone refusée
+647|دینار|دینار||||
+648|کاتژمێر 11ی شەوە و ئۆتۆمبێل هێشتا قفڵ نەکراوە.|ساعت ۱۱ شب است و خودرو هنوز قفل نیست.|Saat 23.00 ve araç hâlâ kilitli değil.|Son las 23 h y el coche sigue sin cerrar.|Es ist 23 Uhr und das Auto ist noch unverriegelt.|Il est 23 h et la voiture n'est toujours pas verrouillée.
+649|تێکڕای وەستانی لە %.2f بۆ %.2f ڤۆڵت دابەزیوە لە هەفتەیەکدا.|میانگین حالت توقف در یک هفته از %.2f به %.2f ولت رسیده.|Dinlenme ortalaması bir haftada %.2f V'tan %.2f V'a düştü.|La media en reposo bajó de %.2f a %.2f V en una semana.|Der Ruhedurchschnitt sank in einer Woche von %.2f auf %.2f V.|La moyenne au repos est passée de %.2f à %.2f V en une semaine.
+650|ئۆتۆمبێلی جیڕنی|خودروی جرنی|Journey aracı|Vehículo Journey|Journey-Fahrzeug|Véhicule Journey
+651|جیڕنی، چینی دەرگا و چرا|جرنی، لایه‌های در و چراغ|Journey, kapı ve ışık katmanları|Journey, capas de puertas y luces|Journey, Tür- und Lichtebenen|Journey, calques portes et feux
+652|هەر ئێستا|همین حالا|az önce|ahora mismo|gerade eben|à l'instant
+653|چاودێری بکە و ئەگەر هەر دابەزی پشکنینی بکە.|مراقب باشید و اگر افت ادامه داشت تست کنید.|İzleyin; düşmeye devam ederse test ettirin.|Vigílela y pruébela si sigue bajando.|Beobachten und bei weiterem Absinken testen.|Surveillez et testez si la baisse continue.
+654|بە ئاسایی لێخوڕە؛ یاریدەدەر چاودێری دەکات.|عادی رانندگی کنید؛ دستیار مراقب است.|Normal kullanın; asistan izlemeyi sürdürür.|Siga conduciendo; el asistente sigue vigilando.|Normal weiterfahren; der Assistent beobachtet weiter.|Roulez normalement ; l'assistant continue de surveiller.
+655|ڕیمۆت چالاک دەمێنێتەوە کاتێک ئایفۆن نزیکە|تا آیفون نزدیک است ریموت روشن بماند|iPhone yakındayken kumanda açık kalsın|Mantener el mando activo con el iPhone cerca|Fernbedienung an, solange iPhone nah|Garder la télécommande alimentée près de l'iPhone
+656|ڕیمۆت چالاک دەمێنێتەوە کاتێک تەلەفۆن نزیکە|تا گوشی نزدیک است ریموت روشن بماند|Telefon yakındayken kumanda açık kalsın|Mantener el mando activo con el teléfono cerca|Fernbedienung an, solange Telefon nah|Garder la télécommande alimentée près du téléphone
+657|بەرنامە لە پاشبنەما بەستراو دەهێڵێتەوە تا ئاگاداری بگات. مۆڵەتی شوێنی «هەمیشە» پێویستە و کەمێک باتری دەبات. داخستنی تەواو دەیوەستێنێت.|برنامه را در پس‌زمینه متصل نگه می‌دارد تا اعلان‌ها برسند. به مجوز مکان «همیشه» نیاز دارد و کمی باتری مصرف می‌کند. بستن کامل برنامه آن را متوقف می‌کند.|Bildirimler gelsin diye uygulamayı arka planda bağlı tutar. Konum "Her zaman" izni gerekir, biraz pil harcar. Uygulamayı yukarı kaydırıp kapatmak durdurur.|Mantiene la app conectada en segundo plano para recibir avisos. Requiere ubicación «Siempre» y gasta algo de batería. Si cierra la app, se detiene.|Hält die App im Hintergrund verbunden, damit Meldungen ankommen. Braucht Standort „Immer“ und etwas Akku. Wegwischen beendet es.|Garde l'app connectée en arrière-plan pour les notifications. Nécessite la position « Toujours » et un peu de batterie. Fermer l'app l'arrête.
+658|کلیل|کلید|Anahtar|Llave|Schlüssel|Clé
+659|زانیاری کلیل|جزئیات کلید|Anahtar bilgileri|Detalles de la llave|Schlüsseldetails|Détails de la clé
+660|کلیل چالاکە|کلید فعال است|Anahtar etkin|Llave activada|Schlüssel aktiv|Clé activée
+661|کۆپی Keychain پاشەکەوت کرا — ویدجێت تاقی بکەرەوە|نسخه Keychain ذخیره شد — ویجت را آزمایش کنید|Keychain yedeği kaydedildi — widget'ı deneyin|Copia en Keychain guardada — pruebe el widget|Keychain-Kopie gespeichert — Widget testen|Copie dans le trousseau — testez le widget
+662|کۆپی Keychain ئامادە نییە|جایگزین Keychain آماده نیست|Keychain yedeği hazır değil|Respaldo en Keychain no listo|Keychain-Ersatz nicht bereit|Trousseau de secours non prêt
+663|چوونەژوورەوەی بێ کلیل|ورود بدون کلید|Anahtarsız giriş|Acceso sin llave|Keyless-Zugang|Accès sans clé
+664|چوونەژوورەوەی زیرەک بە نزیکی تەلەفۆن و NFC|ورود هوشمند با نزدیکی گوشی و NFC|Telefon yakınlığı ve NFC ile anahtarsız giriş|Acceso sin llave por proximidad del teléfono y NFC|Keyless per Telefonnähe und NFC|Accès sans clé par proximité et NFC
+665|کیلۆمەترەکان|کیلومتر|Kilometre|Kilómetros|Kilometer|Kilomètres
+666|کم|کیلومتر||||
+667|کم/کاتژمێر|کیلومتر/ساعت|km/sa|||
+668|KONNWEI بەستراوە — چاوەڕێی CAN|KONNWEI متصل — منتظر CAN|KONNWEI bağlı — CAN bekleniyor|KONNWEI conectado — esperando CAN|KONNWEI verbunden — warte auf CAN|KONNWEI connecté — attente du CAN
+669|KONNWEI بەستراوە • CAN نووستووە|KONNWEI متصل • CAN خواب|KONNWEI bağlı • CAN uykuda|KONNWEI conectado • CAN dormido|KONNWEI verbunden • CAN schläft|KONNWEI connecté • CAN en veille
+670|KONNWEI پارچەی سەرەکییە|KONNWEI آداپتور اصلی است|Ana adaptör KONNWEI|KONNWEI es el adaptador principal|KONNWEI ist der Hauptadapter|KONNWEI est l'adaptateur principal
+671|لیتر|لیتر||||
+672|لیتر/100کم|لیتر/۱۰۰کیلومتر||||
+673|زمان|زبان|Dil|Idioma|Sprache|Langue
+674|گەورە|بزرگ|Büyük|Grande|Groß|Grand
+675|دوایین جار |آخرین بار |son |última vez |zuletzt |dernière fois
+676|دوایین 7 ڕۆژ|۷ روز اخیر|Son 7 gün|Últimos 7 días|Letzte 7 Tage|7 derniers jours
+677|دوایین کۆپی: |آخرین نسخه: |Son kopya: |Última copia: |Letzte Kopie: |Dernière copie :
+678|دوایین جار کرا|آخرین انجام|Son yapılma|Última vez hecho|Zuletzt erledigt|Dernière réalisation
+679|دوایین جار: بەروار |آخرین بار: تاریخ |Son: tarih |Última: fecha |Zuletzt: Datum |Dernière : date
+680|دوایین جار: کیلۆمەترپێو|آخرین بار: کیلومتر|Son: kilometre|Última: cuentakilómetros|Zuletzt: Kilometerstand|Dernière : kilométrage
+681|دوایین ڕووداو|آخرین رویداد|Son olay|Último evento|Letztes Ereignis|Dernier événement
+682|دوایین داگیرساندنەوە: دابەزینی کارەبا (brownout)؛ ئەمە کێشەی گەرمی ناسەلمێنێت.|آخرین ریست: افت تغذیه (Brownout)؛ نشانه خرابی حرارتی نیست.|Son sıfırlama: voltaj düşmesi; bu ısı arızası kanıtlamaz.|Último reinicio: caída de tensión; no prueba un fallo térmico.|Letzter Neustart: Unterspannung; kein Beweis für einen Hitzefehler.|Dernier redémarrage : baisse de tension ; ne prouve pas un défaut thermique.
+683|دوایین وەڵام|آخرین پاسخ|Son yanıt|Última respuesta|Letzte Antwort|Dernière réponse
+684|دوایین پشکنین: |آخرین اسکن: |Son tarama: |Último escaneo: |Letzter Scan: |Dernière lecture :
+685|دوایین پشکنین: هیچ کۆدێک نییە.|آخرین اسکن: بدون کد.|Son tarama: kod yok.|Último escaneo: sin códigos.|Letzter Scan: keine Codes.|Dernière lecture : aucun code.
+686|دوایین هاوکاتکردن لەگەڵ ئۆتۆمبێل|آخرین همگام‌سازی با خودرو|Araçla son eşitleme|Última sincronización con el coche|Letzter Abgleich mit dem Auto|Dernière synchro avec la voiture
+687|دوایین نوێکردنەوە|آخرین به‌روزرسانی|Son güncelleme|Última actualización|Letzte Aktualisierung|Dernière mise à jour
+688|دوایین داتا وەرگیرا. ڕاپۆرتەکە کۆپی بکە و بینێرە.|آخرین داده‌ها ثبت شد. گزارش را کپی و ارسال کنید.|Son veriler alındı. Paylaşmak için raporu kopyalayın.|Datos más recientes capturados. Copie el informe.|Neueste Daten erfasst. Bericht zum Teilen kopieren.|Dernières données capturées. Copiez le rapport.
+689|دوور کەوتیتەوە — تەلەفۆن لە دەرەوەی مەودایە|دور شدید — گوشی خارج از برد|Uzaklaşıldı — telefon menzil dışında|Alejándose — teléfono fuera de alcance|Entfernt — Telefon außer Reichweite|Éloignement — téléphone hors de portée
+690|دوور کەوتیتەوە — ئۆتۆمبێل قفڵ کرا|دور شدید — خودرو قفل شد|Uzaklaşıldı — araç kilitlendi|Alejándose — vehículo cerrado|Entfernt — Fahrzeug verriegelt|Éloignement — véhicule verrouillé
+691|سیگناڵی چەپ|راهنمای چپ|Sol sinyal|Intermitente izquierdo|Blinker links|Clignotant gauche
+692|سیگناڵی چەپ|راهنمای چپ|Sola dönüş|Giro izquierdo|Links abbiegen|Virage à gauche
+693|سیگناڵی چەپ چالاکە|راهنمای چپ فعال|Sol sinyal açık|Intermitente izquierdo activo|Linker Blinker aktiv|Clignotant gauche actif
+694|ئاست|سطح|Seviye|Nivel|Stand|Niveau
+695|سندوق|صندوق عقب|Bagaj kapağı|Portón|Heckklappe|Hayon
+696|ڕوون|روشن|Açık|Claro|Hell|Clair
+697|چراکان|چراغ‌ها|Farlar|Luces|Licht|Feux
+698|چرا و سیگناڵ|چراغ‌ها و راهنماها|Farlar ve sinyaller|Luces e intermitentes|Licht und Blinker|Feux et clignotants
+699|چرا کوژایەوە|چراغ‌ها خاموش شد|Farlar kapandı|Luces apagadas|Licht aus|Feux éteints
+700|چرا داگیرسا|چراغ‌ها روشن شد|Farlar açıldı|Luces encendidas|Licht an|Feux allumés
+701|چرا، پرۆجێکتەر و سیگناڵ|چراغ‌ها، پروژکتور و راهنما|Farlar, projektörler ve sinyaller|Luces, proyectores e intermitentes|Licht, Scheinwerfer und Blinker|Feux, projecteurs et clignotants
+702|بەستراو بەم تەلەفۆنە / پاشەکەوتکراو|متصل به این گوشی / ذخیره‌شده|Bu telefona bağlı / kayıtlı|Vinculado a este teléfono / guardado|Mit diesem Telefon verknüpft / gespeichert|Lié à ce téléphone / enregistré
+703|لیتر|لیتر|Litre|Litros|Liter|Litres
+704|ڕاستەوخۆ|زنده|Canlı|En vivo|Live|En direct
+705|شوێنی ڕاستەوخۆ|موقعیت زنده|Canlı konum|Ubicación en vivo|Live-Standort|Position en direct
+706|OBDی ڕاستەوخۆ|OBD زنده|Canlı OBD|OBD en vivo|Live-OBD|OBD en direct
+707|OBDی ڕاستەوخۆ • بزوێنەر کار دەکات|OBD زنده • موتور روشن|Canlı OBD • motor çalışıyor|OBD en vivo • motor en marcha|Live-OBD • Motor läuft|OBD direct • moteur en marche
+708|OBDی ڕاستەوخۆ • IGN/ACC|OBD زنده • IGN/ACC|Canlı OBD • Kontak/ACC|OBD en vivo • Contacto/ACC|Live-OBD • Zündung/ACC|OBD direct • Contact/ACC
+709|نوێکردنەوەی ڕاستەوخۆ لە ڕێگەی سێرڤەر|به‌روزرسانی زنده از طریق سرور|Sunucu üzerinden canlı takip|Seguimiento en vivo por el servidor|Live-Updates über den Server|Suivi en direct via le serveur
+710|زانیاری ڕاستەوخۆی ئۆتۆمبێل|اطلاعات زنده خودرو|Canlı araç bilgileri|Información del vehículo en vivo|Live-Fahrzeugdaten|Informations véhicule en direct
+711|دۆخی ڕاستەوخۆی ئۆتۆمبێل لەسەر شاشەی قفڵ|وضعیت زنده خودرو روی صفحه قفل|Kilit ekranında canlı araç durumu|Estado en vivo en la pantalla bloqueada|Live-Status auf dem Sperrbildschirm|État en direct sur l'écran verrouillé
+712|باری بزوێنەر {0}% لەکاتی وەستان. لەوانەیە ساردکەرەوە، چرا یان فلتەری گیراو بێت.|بار موتور {0}٪ در توقف. شاید کولر، چراغ‌ها یا فیلتر هوای گرفته باشد.|Dururken yük %{0}. Klima, farlar veya tıkalı hava filtresi olabilir.|Carga {0} % parado. Puede ser el A/C, las luces o el filtro de aire.|Last {0} % im Stand. Evtl. Klima, Licht oder verstopfter Luftfilter.|Charge {0} % à l'arrêt. Clim, feux ou filtre à air bouché.
+713|باتری بە ئامێر تاقی بکەرەوە؛ ئەگەر لە 3 ساڵ زیاترە بیر لە گۆڕینی بکەرەوە.|باتری را تست کنید؛ اگر بیش از ۳ سال دارد تعویض را در نظر بگیرید.|Aküyü yük testine sokun; 3 yaşından büyükse değiştirmeyi düşünün.|Haga una prueba de carga; si tiene más de 3 años, considere cambiarla.|Batterie testen; älter als 3 Jahre ggf. ersetzen.|Testez la batterie ; au-delà de 3 ans, envisagez de la remplacer.
+714|پشکنینی ناوخۆیی بۆرد|عیب‌یابی محلی برد|Yerel kart tanısı|Diagnóstico local de la placa|Lokale Platinendiagnose|Diagnostic local de la carte
+715|کۆنترۆڵی ناوخۆیی بە بلوتووس؛ ئینتەرنێت بە سیمی ESP.|کنترل محلی با بلوتوث؛ اینترنت با سیم‌کارت ESP.|Yerelde Bluetooth ile kontrol; internet ESP SIM'i üzerinden.|Control local por Bluetooth; Internet por la SIM del ESP.|Lokal per Bluetooth; Internet über die ESP-SIM.|Contrôle local en Bluetooth ; Internet par la SIM de l'ESP.
+716|شوێن|موقعیت|Konum|Ubicación|Standort|Position
+717|قفڵ بکە|قفل کن|Kilitle|Cerrar|Verriegeln|Verrouiller
+718|قفڵ ؟|قفل ؟|Kilit ?|¿Cierre?|Schloss ?|Verrou ?
+719|قفڵ و کردنەوە|قفل و باز کردن|Kilitle ve aç|Cerrar y abrir|Ver- und entriegeln|Verrouiller et déverrouiller
+720|دواکەوتنی قفڵ دوای دوورکەوتنەوە|تأخیر قفل پس از دور شدن|Uzaklaşınca kilit gecikmesi|Retardo de cierre al alejarse|Verriegelungsverzögerung|Délai de verrouillage après éloignement
+721|دووری قفڵ|فاصله قفل|Kilitleme mesafesi|Distancia de cierre|Verriegelungsabstand|Distance de verrouillage
+722|دووری قفڵ {0} م یان زیاتر دانرا بۆ ڕێگری لە قفڵ و کردنەوەی خێرا.|فاصله قفل {0} متر یا بیشتر تنظیم شد تا سریع قفل و باز نشود.|Hızlı kilitle-aç olmasın diye kilit mesafesi {0} m veya üzeri.|Distancia de cierre fijada en {0} m o más para evitar cierres repetidos.|Verriegelungsabstand auf {0} m oder mehr gesetzt, um ständiges Schalten zu vermeiden.|Distance de verrouillage fixée à {0} m ou plus pour éviter les bascules.
+723|قفڵ لەسەر %.1f م یان زیاتر دانراوە تا خێرا قفڵ و کراوە نەبێت.|قفل روی %.1f متر یا بیشتر تنظیم است تا سریع تغییر نکند.|Hızlı değişmesin diye kilit %.1f m veya üzerine ayarlı.|El cierre está en %.1f m o más para no alternar rápido.|Verriegelung bei %.1f m oder mehr, damit sie nicht flattert.|Verrouillage réglé à %.1f m ou plus pour éviter les bascules.
+724|خاڵی قفڵ|نقطه قفل|Kilit noktası|Punto de cierre|Verriegelungspunkt|Point de verrouillage
+725|خاڵی قفڵ زۆر نزیک بوو لە خاڵی کردنەوە؛ کرا بە {0}.|نقطه قفل خیلی نزدیک به نقطه باز شدن بود؛ روی {0} تنظیم شد.|Kilit noktası açma noktasına çok yakındı; {0} yapıldı.|El punto de cierre estaba muy cerca del de apertura; fijado en {0}.|Verriegelungspunkt zu nah am Entriegelungspunkt; auf {0} gesetzt.|Point de verrouillage trop proche ; réglé à {0}.
+726|قەبارەی شاشەی قفڵ|چیدمان صفحه قفل|Kilit ekranı düzeni|Diseño en pantalla bloqueada|Sperrbildschirm-Layout|Disposition écran verrouillé
+727|دۆخی قفڵ نەزانراوە|وضعیت قفل نامشخص|Kilit durumu bilinmiyor|Estado del cierre desconocido|Verriegelungsstatus unbekannt|État du verrou inconnu
+728|قفڵکردنی ئۆتۆمبێل|قفل خودرو|Aracı kilitle|Cerrar vehículo|Fahrzeug verriegeln|Verrouiller le véhicule
+729|قفڵە|قفل|Kilitli|Cerrado|Verriegelt|Verrouillé

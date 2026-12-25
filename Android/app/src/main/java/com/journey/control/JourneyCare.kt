@@ -286,15 +286,15 @@ object CarCare {
             MaintItem("transmission", 60000.0, 0, 0.0, now), MaintItem("coolant", 0.0, 24, 0.0, now), MaintItem("battery", 0.0, 36, 0.0, now))
     }
     fun maintTitle(en: Boolean, id: String) = when (id) {
-        "oil" -> if (en) "Engine oil" else "دهن المحرك"
-        "oil_filter" -> if (en) "Oil filter" else "فلتر الدهن"
-        "air_filter" -> if (en) "Air filter" else "فلتر الهواء"
-        "ac_filter" -> if (en) "Cabin (A/C) filter" else "فلتر المبردة"
-        "spark_plugs" -> if (en) "Spark plugs" else "البواجي"
-        "brakes" -> if (en) "Brakes and pads" else "فحص الفرامل والصفايح"
-        "transmission" -> if (en) "Transmission fluid" else "زيت الگير"
-        "coolant" -> if (en) "Coolant" else "ماي الراديتر (كولنت)"
-        "battery" -> if (en) "Car battery" else "بطارية السيارة"
+        "oil" -> if (en) JourneyI18n.t("Engine oil") else "دهن المحرك"
+        "oil_filter" -> if (en) JourneyI18n.t("Oil filter") else "فلتر الدهن"
+        "air_filter" -> if (en) JourneyI18n.t("Air filter") else "فلتر الهواء"
+        "ac_filter" -> if (en) JourneyI18n.t("Cabin (A/C) filter") else "فلتر المبردة"
+        "spark_plugs" -> if (en) JourneyI18n.t("Spark plugs") else "البواجي"
+        "brakes" -> if (en) JourneyI18n.t("Brakes and pads") else "فحص الفرامل والصفايح"
+        "transmission" -> if (en) JourneyI18n.t("Transmission fluid") else "زيت الگير"
+        "coolant" -> if (en) JourneyI18n.t("Coolant") else "ماي الراديتر (كولنت)"
+        "battery" -> if (en) JourneyI18n.t("Car battery") else "بطارية السيارة"
         else -> id
     }
     fun odometer(): Double? = if (odoKm > 0) odoKm + (totalKm - odoAtTotal) else null
@@ -331,8 +331,8 @@ object CarCare {
             if (usage(m).fraction >= 1 && !p.getBoolean(key, false)) {
                 p.edit().putBoolean(key, true).apply()
                 val en = CareText.en(c)
-                CareNotify.show(c, 7720 + m.id.hashCode() % 50, if (en) "Maintenance due" else "موعد صيانة",
-                    (if (en) "Time for: " else "جاء موعد: ") + maintTitle(en, m.id))
+                CareNotify.show(c, 7720 + m.id.hashCode() % 50, if (en) JourneyI18n.t("Maintenance due") else "موعد صيانة",
+                    (if (en) JourneyI18n.t("Time for: ") else "جاء موعد: ") + maintTitle(en, m.id))
             }
         }
     }
@@ -401,7 +401,7 @@ object CarCare {
         if (m.km < 1 && m.liters < 1) return
         val text = if (en) "%.0f km, %d trips, fuel %.0f L (%s)%s".format(Locale.US, m.km, m.trips, m.liters, money(c, m.cost), if (m.overdue.isEmpty()) "" else ". Due: " + m.overdue.joinToString())
         else "%.0f كم، %d مشوار، بانزين %.0f لتر (%s)%s".format(Locale.US, m.km, m.trips, m.liters, money(c, m.cost), if (m.overdue.isEmpty()) "" else ". صيانة متأخرة: " + m.overdue.joinToString("، "))
-        CareNotify.show(c, 7730, (if (en) "Monthly report: " else "تقرير شهر ") + m.label, text)
+        CareNotify.show(c, 7730, (if (en) JourneyI18n.t("Monthly report: ") else "تقرير شهر ") + m.label, text)
     }
 
     fun money(c: Context?, iqd: Double): String {
@@ -412,8 +412,8 @@ object CarCare {
 }
 
 object CareText {
-    fun en(c: Context) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getBoolean("english", false)
-    fun t(c: Context, ar: String, en: String) = if (en(c)) en else ar
+    fun en(c: Context) = JourneyI18n.code(c) != "ar"
+    fun t(c: Context, ar: String, en: String) = JourneyI18n.pick(c, ar, en)
     fun flag(c: Context, key: String, def: Boolean) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getBoolean("settings.$key", def)
     fun setFlag(c: Context, key: String, v: Boolean) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).edit().putBoolean("settings.$key", v).apply()
 }
@@ -471,16 +471,16 @@ object VehicleEvents {
     private val seen = LinkedHashSet<String>()
     private val lastByType = HashMap<String, Long>()
     fun label(en: Boolean, type: String): String? = when (type) {
-        "engine_started_obd" -> if (en) "Engine started" else "تم تشغيل السيارة"
-        "engine_stopped_obd" -> if (en) "Engine stopped" else "تم إطفاء السيارة"
-        "coolant_high" -> if (en) "Warning: high engine temperature" else "تحذير: حرارة المحرك مرتفعة"
-        "battery_low" -> if (en) "Warning: low car battery voltage" else "تحذير: فولت بطارية السيارة منخفض"
-        "theft_door_open" -> if (en) "Alert: a door opened while the car is locked" else "تنبيه: انفتح باب والسيارة مقفولة"
-        "theft_engine_start" -> if (en) "Alert: the engine started without your phone nearby" else "تنبيه: السيارة اشتغلت وتلفونك مو قريب"
-        "theft_moved" -> if (en) "Alert: the car moved while switched off" else "تنبيه: السيارة تحركت وهي طافية"
-        "keyless_unlock" -> if (en) "Approaching vehicle — unlocked" else "اقتربت من السيارة — تم فتح السيارة"
-        "keyless_lock", "keyless_lock_departure" -> if (en) "Leaving vehicle — locked" else "ابتعدت عن السيارة — تم قفل السيارة"
-        "esp_temperature_high" -> if (en) "Warning: high ESP chip temperature" else "تنبيه: حرارة شريحة ESP مرتفعة"
+        "engine_started_obd" -> if (en) JourneyI18n.t("Engine started") else "تم تشغيل السيارة"
+        "engine_stopped_obd" -> if (en) JourneyI18n.t("Engine stopped") else "تم إطفاء السيارة"
+        "coolant_high" -> if (en) JourneyI18n.t("Warning: high engine temperature") else "تحذير: حرارة المحرك مرتفعة"
+        "battery_low" -> if (en) JourneyI18n.t("Warning: low car battery voltage") else "تحذير: فولت بطارية السيارة منخفض"
+        "theft_door_open" -> if (en) JourneyI18n.t("Alert: a door opened while the car is locked") else "تنبيه: انفتح باب والسيارة مقفولة"
+        "theft_engine_start" -> if (en) JourneyI18n.t("Alert: the engine started without your phone nearby") else "تنبيه: السيارة اشتغلت وتلفونك مو قريب"
+        "theft_moved" -> if (en) JourneyI18n.t("Alert: the car moved while switched off") else "تنبيه: السيارة تحركت وهي طافية"
+        "keyless_unlock" -> if (en) JourneyI18n.t("Approaching vehicle — unlocked") else "اقتربت من السيارة — تم فتح السيارة"
+        "keyless_lock", "keyless_lock_departure" -> if (en) JourneyI18n.t("Leaving vehicle — locked") else "ابتعدت عن السيارة — تم قفل السيارة"
+        "esp_temperature_high" -> if (en) JourneyI18n.t("Warning: high ESP chip temperature") else "تنبيه: حرارة شريحة ESP مرتفعة"
         else -> null
     }
     /** Returns true when shown (or deliberately skipped), so the ESP may drop it. */
@@ -496,7 +496,7 @@ object VehicleEvents {
             val low = nums.getOrNull(1) ?: 0.0
             if (rest > 0) StartLog.add(c, rest, low)
             if (!(low > 0 && low < 9.6)) return true
-            CareNotify.show(c, 7790, "Sayarti IQ", if (CareText.en(c)) "Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested." else text + ". التشغيل ضعيف، افحص البطارية.")
+            CareNotify.show(c, 7790, "Sayarti IQ", if (CareText.en(c)) JourneyI18n.t("Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested.") else text + ". التشغيل ضعيف، افحص البطارية.")
             return true
         }
         val now = System.currentTimeMillis()
@@ -545,12 +545,12 @@ object CarWatch {
             if (!staleSent && CareText.flag(c, "notifyOffline", true)) {
                 staleSent = true
                 val m = stateAge / 60_000
-                CareNotify.show(c, 7770, if (en) "📡 Car not responding" else "📡 السيارة ما ترد",
-                    if (en) "The car unit has not reported for $m minutes. It may have lost power or signal." else "القطعة ما ترسل من $m دقيقة. ممكن انقطعت الكهرباء عنها أو الشبكة.", urgent = true)
+                CareNotify.show(c, 7770, if (en) JourneyI18n.t("📡 Car not responding") else "📡 السيارة ما ترد",
+                    if (en) JourneyI18n.t("The car unit has not reported for $m minutes. It may have lost power or signal.") else "القطعة ما ترسل من $m دقيقة. ممكن انقطعت الكهرباء عنها أو الشبكة.", urgent = true)
             }
         } else if (stateAge < 120_000 && staleSent) {
             staleSent = false
-            CareNotify.show(c, 7770, if (en) "✅ Car is back online" else "✅ السيارة رجعت ترد", if (en) "The car unit is reporting again." else "القطعة رجعت ترسل طبيعي.")
+            CareNotify.show(c, 7770, if (en) JourneyI18n.t("✅ Car is back online") else "✅ السيارة رجعت ترد", if (en) JourneyI18n.t("The car unit is reporting again.") else "القطعة رجعت ترسل طبيعي.")
         }
         // Once a night at 11 pm: engine off and not locked.
         val cal = java.util.Calendar.getInstance()
@@ -562,8 +562,8 @@ object CarWatch {
         if (!CareText.flag(c, "notifyLeave", true)) return
         val locked = if (s.canLockValid) s.canLocked else s.locked
         if (!locked && !s.engineRunning)
-            CareNotify.show(c, 7771, if (en) "🔓 Car not locked" else "🔓 السيارة مو مقفولة",
-                if (en) "It is 11 pm and the car is still unlocked." else "صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", actions = listOf("lock"))
+            CareNotify.show(c, 7771, if (en) JourneyI18n.t("🔓 Car not locked") else "🔓 السيارة مو مقفولة",
+                if (en) JourneyI18n.t("It is 11 pm and the car is still unlocked.") else "صارت الساعة 11 بالليل والسيارة بعدها مو مقفولة.", actions = listOf("lock"))
     }
 }
 
@@ -600,30 +600,30 @@ object TroubleCodes {
         val code = raw.trim().uppercase()
         known[code]?.let { return Entry(code, if (en) it.en else it.ar, if (en) it.aEn else it.aAr, it.sev) }
         if (code.startsWith("P030")) return Entry(code,
-            if (en) "Misfire in cylinder ${code.last()}" else "تقطيع (Misfire) بسلندر ${code.last()}",
-            if (en) "Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes." else "افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)
-        return Entry(code, system(en, code), if (en) "General code. Have it checked to find the exact cause." else "كود عام. اعرضه على الفحص حتى يحدد السبب بالضبط.", 1)
+            if (en) JourneyI18n.t("Misfire in cylinder ${code.last()}") else "تقطيع (Misfire) بسلندر ${code.last()}",
+            if (en) JourneyI18n.t("Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes.") else "افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)
+        return Entry(code, system(en, code), if (en) JourneyI18n.t("General code. Have it checked to find the exact cause.") else "كود عام. اعرضه على الفحص حتى يحدد السبب بالضبط.", 1)
     }
     private fun system(en: Boolean, code: String): String {
-        if (code.length != 5) return if (en) "Unknown code" else "كود غير معروف"
+        if (code.length != 5) return if (en) JourneyI18n.t("Unknown code") else "كود غير معروف"
         val maker = code[1] != '0' && code[1] != '2'
-        val mt = if (!maker) "" else if (en) " (manufacturer)" else " (خاص بالشركة)"
+        val mt = if (!maker) "" else if (en) JourneyI18n.t(" (manufacturer)") else " (خاص بالشركة)"
         when (code[0]) {
-            'B' -> return (if (en) "Body fault (doors, seats, airbags…)" else "عطل بالبدي (أبواب، كراسي، أكياس هواء…)") + mt
-            'C' -> return (if (en) "Chassis fault (ABS, steering, suspension…)" else "عطل بالشاصي (ABS، ستيرن، تعليق…)") + mt
-            'U' -> return (if (en) "Communication fault between vehicle modules" else "عطل اتصال بين كمبيوترات السيارة") + mt
+            'B' -> return (if (en) JourneyI18n.t("Body fault (doors, seats, airbags…)") else "عطل بالبدي (أبواب، كراسي، أكياس هواء…)") + mt
+            'C' -> return (if (en) JourneyI18n.t("Chassis fault (ABS, steering, suspension…)") else "عطل بالشاصي (ABS، ستيرن، تعليق…)") + mt
+            'U' -> return (if (en) JourneyI18n.t("Communication fault between vehicle modules") else "عطل اتصال بين كمبيوترات السيارة") + mt
         }
         val sys = when (code[2]) {
-            '0', '1' -> if (en) "Fuel and air metering" else "قياس الهواء والوقود"
-            '2' -> if (en) "Fuel injector circuit" else "دائرة البخاخات والوقود"
-            '3' -> if (en) "Ignition / misfire" else "الاحتراق والبواجي (Misfire)"
-            '4' -> if (en) "Emission controls" else "نظام العوادم والانبعاثات"
-            '5' -> if (en) "Speed and idle control" else "السرعة والسلانسي (Idle)"
-            '6' -> if (en) "Engine computer and circuits" else "كمبيوتر المحرك ودوائره"
-            '7', '8', '9' -> if (en) "Transmission" else "الگير (ناقل الحركة)"
-            else -> if (en) "Engine" else "المحرك"
+            '0', '1' -> if (en) JourneyI18n.t("Fuel and air metering") else "قياس الهواء والوقود"
+            '2' -> if (en) JourneyI18n.t("Fuel injector circuit") else "دائرة البخاخات والوقود"
+            '3' -> if (en) JourneyI18n.t("Ignition / misfire") else "الاحتراق والبواجي (Misfire)"
+            '4' -> if (en) JourneyI18n.t("Emission controls") else "نظام العوادم والانبعاثات"
+            '5' -> if (en) JourneyI18n.t("Speed and idle control") else "السرعة والسلانسي (Idle)"
+            '6' -> if (en) JourneyI18n.t("Engine computer and circuits") else "كمبيوتر المحرك ودوائره"
+            '7', '8', '9' -> if (en) JourneyI18n.t("Transmission") else "الگير (ناقل الحركة)"
+            else -> if (en) JourneyI18n.t("Engine") else "المحرك"
         }
-        return (if (en) "Fault in: " else "عطل بنظام: ") + sys + mt
+        return (if (en) JourneyI18n.t("Fault in: ") else "عطل بنظام: ") + sys + mt
     }
     private val known: Map<String, K> = mapOf(
         "P0016" to K("توقيت الكرنك والكام غير متطابق", "Crank/cam position correlation", "غالباً سلسلة التايمن أو حساس الكام. افحصها قريباً.", "Often the timing chain or cam sensor. Check soon.", 2),

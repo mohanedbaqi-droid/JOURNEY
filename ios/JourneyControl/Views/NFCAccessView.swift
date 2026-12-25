@@ -307,7 +307,7 @@ private struct EditNFCCredentialView: View {
                 }
 
                 Section {
-                    Label(JL("إلغاء الإطفاء والقفل بالتمرير الثاني حسب الاتفاق الحالي.", "Second-tap shutdown and locking are disabled in the current configuration."), systemImage: "info.circle")
+                    Label(JL("إلغاء الإطفاء والقفل بالتمرير الثاني.", "Second-tap shutdown and locking are disabled."), systemImage: "info.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

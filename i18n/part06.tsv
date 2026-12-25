@@ -1,0 +1,203 @@
+897|داواکارییە چاوەڕوانەکان — چاوەڕێی ڕووداوی ESP GATT|درخواست‌های در انتظار رویداد ESP GATT|Bekleyen istekler — ESP GATT olayı bekleniyor|Solicitudes pendientes — esperando evento GATT del ESP|Offene Anfragen — warte auf ESP-GATT-Ereignis|Demandes en attente — événement GATT de l'ESP attendu
+898|هەمیشەیی|دائمی|kalıcı|permanentes|dauerhaft|permanents
+899|کۆدە هەمیشەییەکان (تەنها دوای چاککردن دەسڕێنەوە)|کدهای دائمی (فقط پس از تعمیر پاک می‌شوند)|Kalıcı kodlar (ancak onarımdan sonra silinir)|Códigos permanentes (se borran solo tras reparar)|Permanente Codes (verschwinden erst nach Reparatur)|Codes permanents (effacés seulement après réparation)
+900|دەسەڵاتەکان|مجوزها|İzinler|Permisos|Berechtigungen|Autorisations
+901|وێنە|عکس|Fotoğraf|Foto|Foto|Photo
+902|وێنەکە پاشەکەوت کرا|عکس ذخیره شد|Fotoğraf kaydedildi|Foto guardada|Foto gespeichert|Photo enregistrée
+903|وێنەکە بە پاشبنەماکەیەوە پاشەکەوت کرا؛ بڕین ئێستا بەردەست نییە|عکس با پس‌زمینه ذخیره شد؛ برش فعلاً ممکن نیست|Fotoğraf arka planıyla kaydedildi; kırpma şu an yok|Foto guardada con fondo; el recorte no está disponible|Foto mit Hintergrund gespeichert; Freistellen derzeit nicht verfügbar|Photo enregistrée avec son fond ; détourage indisponible
+904|پشکنینی PID|اسکن PID|PID taraması|Escaneo PID|PID-Scan|Lecture PID
+905|پۆرت|پورت|Port|Puerto|Port|Port
+906|پاشەکەوتی وزە|صرفه‌جویی انرژی|Güç tasarrufu|Ahorro de energía|Energiesparen|Économie d'énergie
+907|دۆخی پاشەکەوتی وزە پاشەکەوت کرا|حالت صرفه‌جویی ذخیره شد|Güç tasarrufu modu kaydedildi|Modo de ahorro guardado|Energiesparmodus gespeichert|Mode économie enregistré
+908|باشترکراو|سوپر|Süper|Premium|Premium|Premium
+909|پاشبنەما ئامادە دەکرێت…|در حال آماده‌سازی پس‌زمینه…|Arka plan hazırlanıyor…|Preparando fondo…|Hintergrund wird vorbereitet…|Préparation du fond…
+910|ڕێگری لە خوێندنەوەی دووبارە|جلوگیری از خواندن تکراری|Tekrarlı okumayı engelle|Evitar lecturas repetidas|Doppeltes Lesen verhindern|Éviter les lectures répétées
+911|نرخی لیتر|قیمت هر لیتر|Litre fiyatı|Precio por litro|Preis pro Liter|Prix au litre
+912|نرخی لیتر (دینار)|قیمت هر لیتر (دینار)|Litre fiyatı (IQD)|Precio por litro (IQD)|Preis pro Liter (IQD)|Prix au litre (IQD)
+913|سەرەکی|اصلی|Birincil|Principal|Primär|Principal
+914|نیوەتیرە|شعاع|Yarıçap|Radio|Radius|Rayon
+915|مەودا (بەرنامە)|برد (برنامه)|Menzil (uygulama)|Autonomía (app)|Reichweite (App)|Autonomie (app)
+916|مەودا (تابلۆ)|برد (جلوآمپر)|Menzil (gösterge)|Autonomía (cuadro)|Reichweite (Kombiinstrument)|Autonomie (tableau)
+917|مەودا نزیکەی|برد حدود|Menzil yaklaşık|Autonomía aprox.|Reichweite ca.|Autonomie env.
+918|خوێندنەوەی خاو|مقدار خام|Ham değer|Lectura en bruto|Rohwert|Valeur brute
+919|هەر 15 خولەک لە کۆمپیوتەری ئۆتۆمبێل دەخوێندرێتەوە کاتێک بزوێنەر کار دەکات؛ دوایین خوێندنەوە لەسەر شاشە دەمێنێتەوە.|هر ۱۵ دقیقه با موتور روشن از کامپیوتر خودرو خوانده می‌شود؛ آخرین مقدار روی صفحه می‌ماند.|Motor çalışırken 15 dakikada bir araç beyninden okunur; son değer ekranda kalır.|Se lee de la centralita cada 15 minutos con el motor en marcha; la última lectura queda en pantalla.|Wird bei laufendem Motor alle 15 Minuten ausgelesen; der letzte Wert bleibt stehen.|Lu toutes les 15 minutes moteur en marche ; la dernière valeur reste affichée.
+920|کاتێک بزوێنەر داگیرسا دەخوێندرێتەوە|پس از روشن شدن موتور خوانده می‌شود|Motor çalışınca okunur|Se lee al arrancar el motor|Wird bei laufendem Motor gelesen|Lu dès que le moteur tourne
+921|کۆدەکان لە ئۆتۆمبێل دەخوێندرێنەوە…|در حال خواندن کدها از خودرو…|Araçtan kodlar okunuyor…|Leyendo códigos del coche…|Codes werden aus dem Auto gelesen…|Lecture des codes…
+922|داتای ئۆتۆمبێل دەخوێندرێتەوە|در حال خواندن داده‌های خودرو|Araç verileri okunuyor|Leyendo datos del vehículo|Fahrzeugdaten werden gelesen|Lecture des données du véhicule
+923|VIN دەخوێندرێتەوە|در حال خواندن VIN|VIN okunuyor|Leyendo VIN|FIN wird gelesen|Lecture du VIN
+924|پشتی شۆفێر|عقب راننده|Sürücü arkası|Trasera del conductor|Hinten Fahrerseite|Arrière conducteur
+925|دواوە چ|عقب چ|Arka sol|Tras. izq.|HL|AR G
+926|دواوە چەپ|عقب چپ|arka sol|trasero izquierdo|hinten links|arrière gauche
+927|دواوە چەپ|عقب چپ|Arka sol|Trasero izquierdo|Hinten links|Arrière gauche
+928|پشتی سەرنشین|عقب سرنشین|Yolcu arkası|Trasera del acompañante|Hinten Beifahrerseite|Arrière passager
+929|دواوە ڕ|عقب ر|Arka sağ|Tras. der.|HR|AR D
+930|دواوە ڕاست|عقب راست|arka sağ|trasero derecho|hinten rechts|arrière droit
+931|دواوە ڕاست|عقب راست|Arka sağ|Trasero derecho|Hinten rechts|Arrière droit
+932|پشکنین وەردەگیرێت|در حال دریافت عیب‌یابی|Tanı alınıyor|Recibiendo diagnóstico|Diagnose wird empfangen|Réception du diagnostic
+933|دوایین چالاکی|فعالیت اخیر|Son etkinlik|Actividad reciente|Letzte Aktivität|Activité récente
+934|دووبارە پەیوەستبوون|اتصال دوباره|Yeniden bağlan|Reconectar|Neu verbinden|Reconnecter
+935|تۆمار بکە|ثبت|Kaydet|Registrar|Aufzeichnen|Enregistrer
+936|دووری تۆمارکراو|مسافت ثبت‌شده|Kaydedilen mesafe|Distancia registrada|Erfasste Strecke|Distance enregistrée
+937|خاڵە تۆمارکراوەکانی GPS|نقاط GPS ثبت‌شده|Kaydedilen GPS noktaları|Puntos GPS registrados|Erfasste GPS-Punkte|Points GPS enregistrés
+938|ناوچەی سوور خوار 12 ڤۆڵتە. ئاسایی 12.4–12.8 لە وەستان و 13.5–14.7 لەکاتی کارکردن.|ناحیه قرمز زیر ۱۲ ولت است. عادی: ۱۲٫۴ تا ۱۲٫۸ در توقف و ۱۳٫۵ تا ۱۴٫۷ روشن.|Kırmızı alan 12 V altıdır. Normal: dururken 12,4–12,8, çalışırken 13,5–14,7.|La zona roja es menos de 12 V. Normal: 12,4–12,8 en reposo y 13,5–14,7 en marcha.|Roter Bereich unter 12 V. Normal: 12,4–12,8 im Stand, 13,5–14,7 laufend.|La zone rouge est sous 12 V. Normal : 12,4–12,8 au repos, 13,5–14,7 en marche.
+939|دۆخی خاوەن نوێ بکەرەوە|به‌روزرسانی وضعیت مالک|Sahip durumunu yenile|Actualizar estado de propietarios|Besitzerstatus aktualisieren|Actualiser l'état des propriétaires
+940|ویدجێتەکان نوێ بکەرەوە|به‌روزرسانی ویجت‌ها|Widget'ları yenile|Actualizar widgets|Widgets aktualisieren|Actualiser les widgets
+941|بەنزین تێکردن|سوخت‌گیری|Yakıt alımı|Repostaje|Tanken|Plein
+942|تۆماری بەنزین تێکردن|سابقه سوخت‌گیری|Yakıt kaydı|Registro de repostajes|Tankbuch|Journal des pleins
+943|بەنزین تێکردنەکان|سوخت‌گیری‌ها|Yakıt alımları|Repostajes|Tankvorgänge|Pleins
+944|کاتێک تانکی 7% یان زیاتر بەرز دەبێتەوە خۆکارانە تۆمار دەکرێت.|وقتی باک ۷٪ یا بیشتر بالا برود خودکار ثبت می‌شود.|Depo %7 veya daha fazla yükselince otomatik kaydedilir.|Se registran solos cuando el depósito sube un 7 % o más.|Wird automatisch erfasst, wenn der Tank um 7 % oder mehr steigt.|Enregistré automatiquement quand le réservoir monte de 7 % ou plus.
+945|تۆمارکردنی ئامێری خاوەن|ثبت دستگاه مالک|Sahip cihazını kaydet|Registrar dispositivo del propietario|Besitzergerät registrieren|Enregistrer l'appareil propriétaire
+946|یەکەم بەڕێوەبەر بە ADMIN_OPEN لە ڕێگەی USB تۆمار بکە|مدیر اول را با ADMIN_OPEN از USB ثبت کنید|İlk yöneticiyi USB üzerinden ADMIN_OPEN ile kaydedin|Registre el primer administrador con ADMIN_OPEN por USB|Ersten Admin per ADMIN_OPEN über USB registrieren|Enregistrez le premier administrateur avec ADMIN_OPEN via USB
+947|ئەم ئایفۆنە وەک بەڕێوەبەر تۆمار بکە|این آیفون را مدیر کنید|Bu iPhone'u yönetici olarak kaydet|Registrar este iPhone como administrador|Dieses iPhone als Admin registrieren|Enregistrer cet iPhone comme administrateur
+948|ئەم تەلەفۆنە وەک بەڕێوەبەر تۆمار بکە|این گوشی را مدیر کنید|Bu telefonu yönetici olarak kaydet|Registrar este teléfono como administrador|Dieses Telefon als Admin registrieren|Enregistrer ce téléphone comme administrateur
+949|تۆمارکراوە|ثبت شده|Kayıtlı|Registrado|Registriert|Enregistré
+950|لە تۆڕ تۆمارکراوە|در شبکه ثبت شده|Ağa kayıtlı|Registrado en la red|Im Netz registriert|Enregistré sur le réseau
+951|خاوەنی تۆمارکراو: {0} / 10 · ئایفۆنی بەستراو: {1} / 3|مالکان ثبت‌شده: {0} / ۱۰ · آیفون‌های متصل: {1} / ۳|Kayıtlı sahip: {0} / 10 · Bağlı iPhone: {1} / 3|Propietarios: {0} / 10 · iPhones conectados: {1} / 3|Besitzer: {0} / 10 · Verbundene iPhones: {1} / 3|Propriétaires : {0} / 10 · iPhone connectés : {1} / 3
+952|ئاسایی|معمولی|Normal|Normal|Normal|Ordinaire
+953|ڕەتکردنەوە|رد|Reddet|Rechazar|Ablehnen|Refuser
+954|ڕەتکردنەوەی ئامێری خاوەن|رد دستگاه مالک|Sahip cihazını reddet|Rechazar dispositivo|Besitzergerät ablehnen|Refuser l'appareil
+955|بیرخستنەوە دوای کوژاندنەوە|یادآوری پس از خاموش کردن|Kapattıktan sonra hatırlat|Recordatorio al apagar|Erinnerung nach dem Abstellen|Rappel après arrêt
+956|بیرخستنەوە دوای کوژاندنەوە (چرا، دەرگا، قفڵ)|یادآوری پس از خاموشی (چراغ، در، قفل)|Kapattıktan sonra hatırlatmalar (far, kapı, kilit)|Recordatorios al apagar (luces, puerta, cierre)|Erinnerungen nach dem Abstellen (Licht, Tür, Schloss)|Rappels après arrêt (feux, porte, verrou)
+957|دەستگەیشتن لە دوورەوە|دسترسی از راه دور|Uzaktan erişim|Acceso remoto|Fernzugriff|Accès à distance
+958|پاڵنانی دوگمەی ڕیمۆت|پالس دکمه ریموت|Kumanda düğmesi darbesi|Pulso del botón del mando|Tastenimpuls der Fernbedienung|Impulsion bouton télécommande
+959|قفڵ، کردنەوە، داگیرساندن و ئاگادارکەرەوە لە دوورەوە|قفل، باز کردن، استارت و آژیر از راه دور|Uzaktan kilitleme, açma, çalıştırma ve alarm|Cierre, apertura, arranque y alarma a distancia|Ver-/Entriegeln, Start und Alarm aus der Ferne|Verrouillage, ouverture, démarrage et alarme à distance
+960|کارەبای ڕیمۆت|برق ریموت|Kumanda gücü|Alimentación del mando|Fernbedienungsstrom|Alimentation télécommande
+961|کوژاندنەوەی کارەبای ڕیمۆت دوای کرداری|قطع برق ریموت پس از عملیات|İşlemden sonra kumanda gücünü kes|Apagar el mando tras la acción|Fernbedienung nach Aktion abschalten|Couper la télécommande après l'action
+962|دواکەوتنی کوژاندنەوەی ڕیمۆت|تأخیر قطع برق ریموت|Kumanda güç kesme gecikmesi|Retardo de apagado del mando|Abschaltverzögerung Fernbedienung|Délai de coupure télécommande
+963|داگیرساندنی کارەبای ڕیمۆت|وصل برق ریموت|Kumanda gücünü aç|Alimentar el mando|Fernbedienung einschalten|Alimenter la télécommande
+964|دواکەوتنی هەڵسانی ڕیمۆت|تأخیر بیدار شدن ریموت|Kumanda uyanma gecikmesi|Retardo de activación del mando|Aufweckverzögerung Fernbedienung|Délai de réveil télécommande
+965|ڕیمۆت، NFC، OBD، بەدواداچوون و شیکاری زیرەک لە یەک سیستەم.|ریموت، NFC، OBD، ردیابی و تحلیل هوشمند در یک سیستم.|Kumanda, NFC, OBD, takip ve akıllı analiz tek sistemde.|Mando, NFC, OBD, seguimiento y análisis inteligente en un sistema.|Fernbedienung, NFC, OBD, Ortung und smarte Analyse in einem System.|Télécommande, NFC, OBD, suivi et analyse intelligente en un système.
+966|لابردن|حذف|Kaldır|Quitar|Entfernen|Retirer
+967|هەموو ئامێرەکانی تر لاببە|حذف همه دستگاه‌های دیگر|Diğer tüm cihazları kaldır|Quitar los demás dispositivos|Alle anderen Geräte entfernen|Retirer tous les autres appareils
+968|ئامێرەکە لاببەیت؟|دستگاه حذف شود؟|Cihaz kaldırılsın mı?|¿Quitar dispositivo?|Gerät entfernen?|Retirer l'appareil ?
+969|لابردنی ئامێری خاوەن|حذف دستگاه مالک|Sahip cihazını kaldır|Quitar dispositivo del propietario|Besitzergerät entfernen|Retirer l'appareil propriétaire
+970|وێنە لاببە|حذف عکس|Fotoğrafı kaldır|Quitar foto|Foto entfernen|Retirer la photo
+971|پاشبنەما لادەبرێت…|در حال حذف پس‌زمینه…|Arka plan kaldırılıyor…|Quitando el fondo…|Hintergrund wird entfernt…|Suppression du fond…
+972|ناو گۆڕین|تغییر نام|Yeniden adlandır|Renombrar|Umbenennen|Renommer
+973|ڕاپۆرت: |گزارش: |Rapor: |Informe: |Bericht: |Rapport :
+974|داوای پەسەندکردنی بەڕێوەبەر|درخواست تأیید مدیر|Yönetici onayı iste|Pedir aprobación del administrador|Admin-Freigabe anfordern|Demander l'approbation de l'administrateur
+975|داوای جووتکردنی ئامێر|درخواست جفت‌سازی دستگاه|Cihaz eşleştirme iste|Solicitar emparejamiento|Gerätekopplung anfordern|Demander l'appairage
+976|داوای جووتکردن|درخواست جفت‌سازی|Eşleştirme iste|Solicitar emparejamiento|Kopplung anfordern|Demander l'appairage
+977|داواکاری نێردرا؛ لە ئایفۆن پەسەندی بکە (ئامێرەکانی خاوەن).|درخواست ارسال شد؛ روی آیفون تأیید کنید (دستگاه‌های مالک).|İstek gönderildi; iPhone'dan onaylayın (Sahip cihazları).|Solicitud enviada; apruébela en el iPhone (Dispositivos del propietario).|Anfrage gesendet; am iPhone bestätigen (Besitzergeräte).|Demande envoyée ; approuvez-la sur l'iPhone (Appareils propriétaires).
+978|داواکاری نێردرا؛ دۆخ لە خوێندنەوەی ئۆتۆمبێلەوە دێت|درخواست ارسال شد؛ وضعیت از داده خودرو می‌آید|İstek gönderildi; durum araç verilerinden gelir|Solicitud enviada; el estado llega de las lecturas del coche|Anfrage gesendet; Status kommt aus den Fahrzeugwerten|Demande envoyée ; l'état vient des mesures du véhicule
+979|پێویستە|لازم|Gerekli|Requerido|Erforderlich|Requis
+980|فێرموێری پێویست|فریمور لازم|Gerekli yazılım|Firmware requerido|Benötigte Firmware|Micrologiciel requis
+981|وەڵام لە چرکەدا|پاسخ در ثانیه|Saniyedeki yanıt|Respuestas por segundo|Antworten pro Sekunde|Réponses par seconde
+982|وەڵام/چرکە|پاسخ/ثانیه|Yanıt/sn|Respuestas/s|Antworten/s|Réponses/s
+983|گەڕاندنەوە|بازیابی|Geri yükle|Restaurar|Wiederherstellen|Restaurer
+984|گەڕاندنەوە لە پاشەکەوتی یەدەگ|بازیابی از پشتیبان|Yedekten geri yükle|Restaurar desde una copia|Aus Sicherung wiederherstellen|Restaurer depuis une sauvegarde
+985|پاشبنەمای ئەسڵی بگەڕێنەرەوە|بازگرداندن پس‌زمینه اصلی|Orijinal arka planı geri yükle|Restaurar fondo original|Originalhintergrund wiederherstellen|Rétablir le fond d'origine
+986|پاشەکەوتی {0} گەڕێنرایەوە.|پشتیبان {0} بازیابی شد.|{0} tarihli yedek geri yüklendi.|Copia de {0} restaurada.|Sicherung vom {0} wiederhergestellt.|Sauvegarde du {0} restaurée.
+987|پارچە ونبووەکانی پشکنین دووبارە داوا دەکرێنەوە|در حال تلاش دوباره برای بخش‌های ناقص|Eksik tanı parçaları yeniden isteniyor|Reintentando fragmentos faltantes|Fehlende Diagnoseteile werden erneut angefordert|Nouvelle tentative pour les fragments manquants
+988|گەڕانەوە بۆ دۆخی ڕاستەوخۆ|بازگشت به حالت زنده|Canlı moda dön|Volver al modo en vivo|Zurück zum Live-Modus|Revenir au mode direct
+989|گەڕانەوە بۆ KONNWEIی سەرەکی|بازگشت به KONNWEI اصلی|Ana KONNWEI'ye dön|Volver al KONNWEI principal|Zurück zum Haupt-KONNWEI|Revenir au KONNWEI principal
+990|گەڕایەوە بۆ KONNWEIی سەرەکی.|به KONNWEI اصلی برگشت.|Ana KONNWEI'ye dönüldü.|Se volvió al KONNWEI principal.|Zum Haupt-KONNWEI zurückgekehrt.|Retour au KONNWEI principal.
+991|سیگناڵی ڕاست|راهنمای راست|Sağ sinyal|Intermitente derecho|Blinker rechts|Clignotant droit
+992|سیگناڵی ڕاست|راهنمای راست|Sağa dönüş|Giro derecho|Rechts abbiegen|Virage à droite
+993|سیگناڵی ڕاست چالاکە|راهنمای راست فعال|Sağ sinyal açık|Intermitente derecho activo|Rechter Blinker aktiv|Clignotant droit actif
+994|RPM سەرووی|دور موتور بالاتر از|RPM üstü|RPM por encima de|Drehzahl über|Régime au-dessus de
+995|سنووری RPM: {0}|آستانه RPM: {0}|RPM eşiği: {0}|Umbral de RPM: {0}|Drehzahlschwelle: {0}|Seuil de régime : {0}
+996|RPM، پلەی ئاو، دەرگا، چرا، سیگناڵ، خێرایی و بەنزین لە پەیامەکانی CAN بە ڕێگەی OBD دێن؛ بەنزین دوای ڕێکخستن.|دور، دما، درها، چراغ‌ها، راهنما، سرعت و سوخت از پیام‌های CAN از طریق OBD می‌آیند؛ سوخت پس از کالیبره.|Devir, su, kapılar, farlar, sinyaller, hız ve yakıt OBD üzerinden CAN'den gelir; yakıt kalibrasyondan sonra.|RPM, refrigerante, puertas, luces, intermitentes, velocidad y combustible vienen del CAN por OBD; combustible tras calibrar.|Drehzahl, Kühlmittel, Türen, Licht, Blinker, Tempo und Kraftstoff kommen per OBD aus dem CAN; Kraftstoff nach Kalibrierung.|Régime, liquide, portes, feux, clignotants, vitesse et carburant viennent du CAN via OBD ; carburant après calibrage.
+997|کار دەکات|روشن|Çalışıyor|En marcha|Läuft|En marche
+998|لەسەر باتری کار دەکات|با باتری کار می‌کند|Pille çalışıyor|Funcionando con batería|Läuft auf Akku|Sur batterie
+999|شە|شنبه|Ct|Sá|Sa|Sa
+1000|لاساییکردنەوەی سەلامەت|شبیه‌سازی امن|Güvenli benzetim|Simulación segura|Sichere Simulation|Simulation sûre
+1001|سەلامەتی و چاودێری|ایمنی و پایش|Güvenlik ve izleme|Seguridad y vigilancia|Sicherheit und Überwachung|Sécurité et surveillance
+1002|هەمان ناونیشان و پۆرتی سەرەوە، بە بەکارهێنەری تایبەتی ESP. تەنها بە بلوتووس دەنێردرێتە ئامێر، تەنها لەلایەن خاوەنەوە.|همان نشانی و پورت بالا، با کاربر خود ESP. فقط با بلوتوث و فقط توسط مالک به دستگاه ارسال می‌شود.|Yukarıdaki adres ve port, ESP'nin kendi kullanıcısıyla. Yalnız Bluetooth ile ve yalnız sahip tarafından cihaza gönderilir.|La misma dirección y puerto, con el usuario propio del ESP. Solo se envía por Bluetooth y solo el propietario.|Gleiche Adresse und Port, mit eigenem ESP-Benutzer. Wird nur per Bluetooth und nur vom Besitzer gesendet.|Même adresse et port, avec l'utilisateur propre à l'ESP. Envoyé uniquement en Bluetooth par le propriétaire.
+1003|شەممە|شنبه|Cmt|Sáb|Sa|Sam
+1004|پاشەکەوت|ذخیره|Kaydet|Guardar|Speichern|Enregistrer
+1005|پاشەکەوت و پەیوەستبوون|ذخیره و اتصال|Kaydet ve bağlan|Guardar y conectar|Speichern und verbinden|Enregistrer et connecter
+1006|پاشەکەوت و پەیوەستبوون بە ئینتەرنێت|ذخیره و اتصال با اینترنت|Kaydet ve internetten bağlan|Guardar y conectar por Internet|Speichern und per Internet verbinden|Enregistrer et connecter par Internet
+1007|پاشەکەوت و داگیرساندنی سیم|ذخیره و فعال‌سازی سیم|Kaydet ve SIM'i aç|Guardar y activar SIM|Speichern und SIM aktivieren|Enregistrer et activer la SIM
+1008|پاشەکەوت و ناردن|ذخیره و ارسال|Kaydet ve gönder|Guardar y enviar|Speichern und senden|Enregistrer et envoyer
+1009|دەسەڵاتەکانی ئامێر پاشەکەوت بکە|ذخیره مجوزهای دستگاه|Cihaz izinlerini kaydet|Guardar permisos del dispositivo|Geräteberechtigungen speichern|Enregistrer les autorisations
+1010|پاشەکەوتی بکە (iCloud Drive یان هەر شوێنێک)|ذخیره کنید (iCloud Drive یا هر جا)|Kaydedin (iCloud Drive veya istediğiniz yer)|Guárdela (iCloud Drive o donde quiera)|Speichern (iCloud Drive oder anderswo)|Enregistrez-la (iCloud Drive ou ailleurs)
+1011|پارچەی OBD پاشەکەوت بکە|ذخیره آداپتور OBD|OBD adaptörünü kaydet|Guardar adaptador OBD|OBD-Adapter speichern|Enregistrer l'adaptateur OBD
+1012|دۆخی وزە پاشەکەوت بکە|ذخیره حالت انرژی|Güç modunu kaydet|Guardar modo de energía|Energiemodus speichern|Enregistrer le mode d'énergie
+1013|ڕیزبەندی پێشینە پاشەکەوت بکە|ذخیره ترتیب اولویت|Öncelik sırasını kaydet|Guardar orden de prioridad|Prioritätsreihenfolge speichern|Enregistrer l'ordre de priorité
+1014|ڕێکخستنەکان لە ESP پاشەکەوت بکە|ذخیره تنظیمات در ESP|Ayarları ESP'ye kaydet|Guardar ajustes en el ESP|Einstellungen auf ESP speichern|Enregistrer les réglages sur l'ESP
+1015|شوێنی ئێستای ئۆتۆمبێل پاشەکەوت بکە|ذخیره مکان فعلی خودرو|Aracın yerini şimdi kaydet|Guardar ahora el lugar del coche|Standort des Autos jetzt speichern|Enregistrer l'emplacement actuel
+1016|سنووری ئاگاداری لە ESP پاشەکەوت بکە|ذخیره آستانه هشدار در ESP|Uyarı eşiğini ESP'ye kaydet|Guardar umbral en el ESP|Warnschwelle auf ESP speichern|Enregistrer le seuil sur l'ESP
+1017|پاشەکەوت کرا|ذخیره شد|Kaydedildi|Guardado|Gespeichert|Enregistré
+1018|ئامێرە پاشەکەوتکراوەکان|دستگاه‌های ذخیره‌شده|Kayıtlı cihazlar|Dispositivos guardados|Gespeicherte Geräte|Appareils enregistrés
+1019|شوێنی پاشەکەوتکراو|مکان ذخیره‌شده|Kayıtlı yer|Lugar guardado|Gespeicherter Ort|Lieu enregistré
+1020|سنووری ئاگاداری پاشەکەوتکراو|آستانه ذخیره‌شده|Kayıtlı uyarı eşiği|Umbral guardado|Gespeicherte Warnschwelle|Seuil enregistré
+1021|پاشەکەوت کرا. کاتێک ئۆتۆمبێل دەردەچێت یان دەگەڕێتەوە ئاگادار دەکرێیتەوە.|ذخیره شد. هنگام خروج یا بازگشت خودرو خبر می‌دهد.|Kaydedildi. Araç ayrılınca veya dönünce bildirilir.|Guardado. Se le avisará cuando el coche salga o vuelva.|Gespeichert. Sie werden beim Verlassen und Zurückkehren benachrichtigt.|Enregistré. Vous serez averti au départ et au retour.
+1022|SAYARTI IQ|||||
+1023|Sayarti IQ یەکەم بەرنامەیە لە جۆری خۆی لە عێراق و جیهان کە کۆنترۆڵ، چاودێری و پشکنینی ئۆتۆمبێل لە یەک شوێن کۆدەکاتەوە، لەگەڵ ئۆتۆمبێلەکەت بە ڕێگەی پارچەیەکی زیرەکی بچووک. لە تەلەفۆنەکەتەوە دۆخی ئۆتۆمبێل دەبینیت و کۆنترۆڵی دەکەیت، نزیک بیت یان دوور.|Sayarti IQ اولین برنامه در نوع خود در عراق و جهان است که کنترل، پایش و عیب‌یابی خودرو را یک‌جا جمع می‌کند و با خودروی شما از طریق یک ماژول هوشمند کوچک کار می‌کند. از گوشی، دور یا نزدیک، وضعیت خودرو را می‌بینید و کنترلش می‌کنید.|Sayarti IQ; araç kontrolü, izleme ve arıza teşhisini tek yerde toplayan, mevcut aracınızla küçük bir akıllı modül üzerinden çalışan, Irak'ta ve dünyada türünün ilk uygulamasıdır. Yakında veya uzakta, aracınızın durumunu telefondan görüp kontrol edebilirsiniz.|Sayarti IQ es la primera app de su tipo en Irak y el mundo que reúne control, vigilancia y diagnóstico del coche en un solo lugar, con el coche que ya tiene mediante un pequeño módulo inteligente. Desde el teléfono ve cómo está y lo controla, cerca o lejos.|Sayarti IQ ist die erste App ihrer Art im Irak und weltweit, die Steuerung, Überwachung und Diagnose an einem Ort vereint – mit Ihrem vorhandenen Auto über ein kleines smartes Modul. Vom Telefon sehen und steuern Sie Ihr Auto, nah oder fern.|Sayarti IQ est la première application de ce genre en Irak et dans le monde à réunir commande, surveillance et diagnostic du véhicule, avec votre voiture actuelle grâce à un petit module intelligent. Depuis le téléphone, vous voyez son état et la contrôlez, de près ou de loin.
+1024|ڕێکخستنەکانی Sayarti IQ|تنظیمات Sayarti IQ|Sayarti IQ ayarları|Ajustes de Sayarti IQ|Sayarti-IQ-Einstellungen|Réglages Sayarti IQ
+1025|وەستاندنی Sayarti IQ|توقف Sayarti IQ|Sayarti IQ durdur|Parar Sayarti IQ|Sayarti IQ stoppen|Arrêter Sayarti IQ
+1026|پشکنینی هەڵەکان|اسکن خطاها|Arızaları tara|Escanear fallos|Fehler scannen|Lire les défauts
+1027|پشکنینی کۆدەکانی OBD|اسکن کدهای خطای OBD|OBD arıza kodlarını tara|Escanear códigos OBD|OBD-Fehlercodes lesen|Lire les codes OBD
+1028|ئێستا کۆدەکان بپشکنە|اکنون کدها را اسکن کن|Şimdi kodları tara|Escanear códigos ahora|Codes jetzt lesen|Lire les codes maintenant
+1029|هەموو ئامێرە نزیکەکانی BLE دەگەڕێن…|در حال اسکن همه دستگاه‌های BLE…|Yakındaki tüm BLE cihazları aranıyor…|Buscando dispositivos BLE cercanos…|Suche alle BLE-Geräte in der Nähe…|Recherche des appareils BLE…
+1030|کۆدە چاوەڕوانەکان دەپشکنرێن|اسکن کدهای معلق|Bekleyen kodlar taranıyor|Escaneando códigos pendientes|Vorläufige Codes werden gelesen|Lecture des codes en attente
+1031|کۆدە هەمیشەییەکان دەپشکنرێن|اسکن کدهای دائمی|Kalıcı kodlar taranıyor|Escaneando códigos permanentes|Permanente Codes werden gelesen|Lecture des codes permanents
+1032|کۆدە پاشەکەوتکراوەکان دەپشکنرێن|اسکن کدهای ذخیره‌شده|Kayıtlı kodlar taranıyor|Escaneando códigos almacenados|Gespeicherte Codes werden gelesen|Lecture des codes mémorisés
+1033|PIDە پشتگیریکراوەکان دەپشکنرێن|اسکن PIDهای پشتیبانی‌شده|Desteklenen PID'ler taranıyor|Escaneando PID admitidos|Unterstützte PIDs werden gelesen|Lecture des PID pris en charge
+1034|دەپشکنرێت…|در حال اسکن…|Taranıyor…|Escaneando…|Suche läuft…|Recherche…
+1035|خشتە|زمان‌بندی|Zamanlama|Programar|Zeitplan|Programmer
+1036|داگیرساندنی کاتدار|استارت زمان‌بندی‌شده|Zamanlı çalıştırma|Arranque programado|Geplanter Start|Démarrage programmé
+1037|پاشبنەمای شاشە|پس‌زمینه صفحه|Ekran arka planı|Fondo de pantalla|Bildschirmhintergrund|Fond d'écran
+1038|گەڕان بە بلوتووس|جستجوی بلوتوث|Bluetooth ile ara|Buscar Bluetooth|Bluetooth durchsuchen|Rechercher en Bluetooth
+1039|فەرمانی گەڕان نێردرا بۆ ESP|فرمان جستجو به ESP ارسال شد|Arama komutu ESP'ye gönderildi|Orden de búsqueda enviada al ESP|Suchbefehl an ESP gesendet|Commande de recherche envoyée
+1040|گەڕان بۆ ئامێر|جستجوی دستگاه‌ها|Cihaz ara|Buscar dispositivos|Geräte suchen|Rechercher des appareils
+1041|گەڕان سەرکەوتوو نەبوو|جستجو ناموفق|Arama başarısız|Falló la búsqueda|Suche fehlgeschlagen|Échec de la recherche
+1042|بە بلوتووس بگەڕێ بۆ بۆردی نزیک تا لێرە دەرکەوێت.|برد نزدیک را با بلوتوث جستجو کنید تا اینجا دیده شود.|Yakındaki kartı burada görmek için Bluetooth ile arayın.|Busque la placa cercana por Bluetooth para verla aquí.|Nahe Platine per Bluetooth suchen, dann erscheint sie hier.|Recherchez la carte proche en Bluetooth pour l'afficher ici.
+1043|گەڕان تەنها بە دەستییە و بەردەوام نییە. ئەمە تێکچوونی Wi-Fi لەگەڵ BLE کەم دەکاتەوە.|جستجو فقط دستی است و پیوسته نیست. این تداخل Wi-Fi با BLE را کم می‌کند.|Arama yalnız elle yapılır, sürekli değildir. Bu, Wi-Fi'nin BLE'ye karışmasını azaltır.|La búsqueda es solo manual, sin escaneo continuo. Reduce interferencias Wi-Fi con BLE.|Suche nur manuell, kein Dauerscan. Das verringert WLAN-Störungen für BLE.|Recherche manuelle uniquement. Cela réduit les interférences Wi-Fi avec le BLE.
+1044|گەڕان بۆ تۆڕ|جستجوی شبکه‌ها|Ağ ara|Buscar redes|Netze suchen|Rechercher des réseaux
+1045|گەڕان بۆ پارچەی OBD|جستجوی آداپتور OBD|OBD adaptörü ara|Buscar adaptador OBD|OBD-Adapter suchen|Rechercher l'adaptateur OBD
+1046|گەڕان بۆ تۆڕی Wi-Fi|جستجوی شبکه Wi-Fi|Wi-Fi ağı ara|Buscar redes Wi-Fi|WLAN-Netze suchen|Rechercher des réseaux Wi-Fi
+1047|دەگەڕێت|در حال جستجو|Aranıyor|Buscando|Suche läuft|Recherche
+1048|بۆ بۆرد دەگەڕێت…|در جستجوی بردها…|Kartlar aranıyor…|Buscando placas…|Suche Platinen…|Recherche de cartes…
+1049|بۆ ESP دەگەڕێت|در جستجوی ESP|ESP aranıyor|Buscando ESP|Suche ESP|Recherche de l'ESP
+1050|دەگەڕێت…|در حال جستجو…|Aranıyor…|Buscando…|Suche…|Recherche…
+1051|کوژاندنەوە و قفڵکردن بە دەستلێدانی دووەم ناچالاکە.|خاموشی و قفل با لمس دوم غیرفعال است.|İkinci dokunuşla kapatma ve kilitleme kapalı.|Apagar y cerrar con un segundo toque está desactivado.|Abstellen und Verriegeln per zweitem Tippen ist aus.|L'arrêt et le verrouillage au second appui sont désactivés.
+1052|بەش|بخش|Bölüm|Sección|Bereich|Section
+1053|پاراستن|امنیت|Güvenlik|Seguridad|Sicherheit|Sécurité
+1054|پاراستن و وزە|امنیت و انرژی|Güvenlik ve güç|Seguridad y energía|Sicherheit und Energie|Sécurité et énergie
+1055|ئاماری «ئۆتۆمبێلم» ببینە بۆ زانینی دوورییەکان.|آمار «خودروی من» را برای مسافت‌ها ببینید.|Mesafenin nereye gittiğini Aracım → İstatistik'te görün.|Vea en Estadísticas de Mi coche adónde fue la distancia.|Unter Mein Auto → Statistik sehen Sie die Strecken.|Voyez les statistiques de Ma voiture pour la distance.
+1056|تۆڕێک هەڵبژێرە|یک شبکه انتخاب کنید|Bir ağ seçin|Elija una red|Netz wählen|Choisissez un réseau
+1057|سەرەتا تۆڕێک هەڵبژێرە|ابتدا شبکه را انتخاب کنید|Önce bir ağ seçin|Elija primero una red|Zuerst ein Netz wählen|Choisissez d'abord un réseau
+1058|ئۆتۆمبێلێکی دروست هەڵبژێرە بۆ وەرگرتنی داتای MQTT|برای دریافت داده MQTT خودروی معتبر انتخاب کنید|MQTT verisi için geçerli bir araç seçin|Elija un vehículo válido para recibir datos MQTT|Für MQTT-Daten ein gültiges Fahrzeug wählen|Choisissez un véhicule valide pour les données MQTT
+1059|فایلی فێرموێری ESP (.bin) هەڵبژێرە|فایل فریمور ESP (.bin) را انتخاب کنید|ESP yazılım dosyası (.bin) seçin|Elija un archivo .bin de firmware|ESP-Firmwaredatei (.bin) wählen|Choisissez un fichier .bin
+1060|firmware.bin هەڵبژێرە|انتخاب firmware.bin|firmware.bin seç|Elegir firmware.bin|firmware.bin wählen|Choisir firmware.bin
+1061|تۆڕ هەڵبژێرە|انتخاب شبکه|Ağ seç|Elegir red|Netz wählen|Choisir le réseau
+1062|هەڵبژێرە و پاشەکەوت و پەیوەست|انتخاب، ذخیره و اتصال|Seç, kaydet ve bağlan|Elegir, guardar y conectar|Wählen, speichern und verbinden|Choisir, enregistrer et connecter
+1063|فایلی هەڵبژێردراو فێرموێری ESP32 نییە|فایل انتخابی فریمور ESP32 نیست|Seçilen dosya ESP32 yazılımı değil|El archivo no es un firmware ESP32|Datei ist keine ESP32-Firmware|Le fichier n'est pas un micrologiciel ESP32
+1064|ئۆتۆمبێلی هەڵبژێردراو گۆڕا؛ ویدجێت نوێ بکەرەوە|خودروی انتخابی تغییر کرد؛ ویجت را تازه کنید|Seçili araç değişti; widget'ı yenileyin|Cambió el vehículo; actualice el widget|Fahrzeug geändert; Widget aktualisieren|Véhicule changé ; actualisez le widget
+1065|فەرمان بنێرە|ارسال فرمان|Komut gönder|Enviar orden|Befehl senden|Envoyer la commande
+1066|فایل بە MQTTی ئینتەرنێت بنێرە|ارسال فایل با MQTT اینترنتی|Dosyayı internet MQTT ile gönder|Enviar archivo por MQTT|Datei per Internet-MQTT senden|Envoyer le fichier par MQTT
+1067|فەرمانی قفڵ بنێرە|ارسال فرمان قفل|Kilitleme komutu gönder|Enviar orden de cierre|Verriegelungsbefehl senden|Envoyer le verrouillage
+1068|ڕێکخستنی سێرڤەر بنێرە بۆ ئامێر|ارسال تنظیمات سرور به دستگاه|Sunucu ayarlarını cihaza gönder|Enviar ajustes del servidor al dispositivo|Servereinstellungen ans Gerät senden|Envoyer les réglages serveur à l'appareil
+1069|فەرمانی داگیرساندن بنێرە|ارسال فرمان استارت|Çalıştırma komutu gönder|Enviar orden de arranque|Startbefehl senden|Envoyer le démarrage
+1070|فەرمانی کردنەوە بنێرە|ارسال فرمان باز کردن|Açma komutu gönder|Enviar orden de apertura|Entriegelungsbefehl senden|Envoyer le déverrouillage
+1071|فێرموێر دەنێردرێت|در حال ارسال فریمور|Yazılım gönderiliyor|Enviando firmware|Firmware wird gesendet|Envoi du micrologiciel
+1072|بەستەری Google Maps و Apple Maps بۆ هەر کەسێک دەنێرێت.|پیوند Google Maps و Apple Maps را برای هر کسی می‌فرستد.|Herkese Google ve Apple Haritalar bağlantısı gönderir.|Envía un enlace de Google Maps y Apple Maps a cualquiera.|Sendet jedem einen Google- und Apple-Karten-Link.|Envoie un lien Google Maps et Plans à qui vous voulez.
+1073|بە بلوتووس نێردرا. ئامێرەکە پاشەکەوتی دەکات و لە چەند چرکەیەکدا دەبەسترێتەوە.|با بلوتوث ارسال شد. دستگاه ذخیره و ظرف چند ثانیه وصل می‌شود.|Bluetooth ile gönderildi. Cihaz kaydedip saniyeler içinde bağlanır.|Enviado por Bluetooth. El equipo lo guarda y conecta en segundos.|Per Bluetooth gesendet. Das Gerät speichert und verbindet in Sekunden.|Envoyé en Bluetooth. L'appareil enregistre et se connecte en quelques secondes.
+1074|نێردرا؛ چاوەڕێی ESP|ارسال شد؛ منتظر ESP|Gönderildi; ESP bekleniyor|Enviado; esperando al ESP|Gesendet; warte auf ESP|Envoyé ; en attente de l'ESP
+1075|نێردرا؛ چاوەڕێی دڵنیاکردنەوەی ESP|ارسال شد؛ منتظر تأیید ESP|Gönderildi; ESP onayı bekleniyor|Enviado; esperando confirmación del ESP|Gesendet; warte auf ESP-Bestätigung|Envoyé ; en attente de confirmation
+1076|ناونیشانی سێرڤەر|نشانی سرور|Sunucu adresi|Dirección del servidor|Serveradresse|Adresse du serveur
+1077|ڕێکخستنەکانی سێرڤەر|تنظیمات سرور|Sunucu ayarları|Ajustes del servidor|Servereinstellungen|Réglages serveur
+1078|سێرڤیس|سرویس|Bakım|Mantenimiento|Wartung|Entretien
+1079|سێرڤیسێک نزیکە|سرویس نزدیک است|Bakım yaklaşıyor|Mantenimiento próximo|Wartung steht bevor|Entretien bientôt
+1080|سێرڤیس دواکەوتووە|سرویس عقب افتاده|Bakım gecikti|Mantenimiento vencido|Wartung überfällig|Entretien en retard
+1081|تۆ دیاریت کردووە|تنظیم شما|sizin ayarınız|fijado por usted|von Ihnen festgelegt|défini par vous
+1082|ڕێکخستنەکان|تنظیمات|Ayarlar|Ajustes|Einstellungen|Réglages
+1083|ڕێکخستنەکان لە ESP پاشەکەوت دەکرێن و دوای کوژانەوە دەمێنن. کۆمپیوتەر پێویست نییە.|تنظیمات در ESP ذخیره و پس از قطع برق می‌ماند. رایانه لازم نیست.|Ayarlar ESP'de saklanır ve güç kesilince kalır. Bilgisayar gerekmez.|Los ajustes se guardan en el ESP y se conservan sin corriente. No hace falta ordenador.|Einstellungen liegen auf dem ESP und bleiben bei Stromausfall. Kein Computer nötig.|Les réglages restent sur l'ESP même sans courant. Aucun ordinateur requis.
+1084|ڕێکخستنەکان لە ESP پاشەکەوت کران|تنظیمات در ESP ذخیره شد|Ayarlar ESP'ye kaydedildi|Ajustes guardados en el ESP|Einstellungen auf ESP gespeichert|Réglages enregistrés sur l'ESP
+1085|ڕێکخستنەکان نێردران بۆ ESP|تنظیمات به ESP ارسال شد|Ayarlar ESP'ye gönderildi|Ajustes enviados al ESP|Einstellungen an ESP gesendet|Réglages envoyés à l'ESP
+1086|ڕێکخستنەکان نێردران بۆ ESP.|تنظیمات به ESP ارسال شد.|Ayarlar ESP'ye gönderildi.|Ajustes enviados al ESP.|Einstellungen an den ESP gesendet.|Réglages envoyés à l'ESP.
+1087|چەند ئۆتۆمبێل لە یەک بەرنامە|چند خودرو در یک برنامه|Tek uygulamada birkaç araç|Varios coches en una app|Mehrere Autos in einer App|Plusieurs voitures dans une app
+1088|چەند شتێک پێویستیان بە چاودێرییە|چند مورد نیاز به توجه دارد|Birkaç şey dikkat istiyor|Varias cosas requieren atención|Mehrere Punkte brauchen Aufmerksamkeit|Plusieurs points à surveiller
+1089|هاوبەشکردنی شوێنی ئۆتۆمبێل|اشتراک موقعیت خودرو|Araç konumunu paylaş|Compartir ubicación del coche|Fahrzeugstandort teilen|Partager la position
+1090|ئینتەرنێتی سیم وەک هۆتسپۆت هاوبەش بکە|اشتراک اینترنت سیم‌کارت به‌صورت هات‌اسپات|Mobil interneti erişim noktası olarak paylaş|Compartir datos móviles como punto de acceso|Mobildaten als Hotspot teilen|Partager la 4G en point d'accès
+1091|هاوبەشکردنی پشکنین|اشتراک عیب‌یابی|Tanıyı paylaş|Compartir diagnóstico|Diagnose teilen|Partager le diagnostic
+1092|هاوبەشکردنی شوێن|اشتراک موقعیت|Konumu paylaş|Compartir ubicación|Standort teilen|Partager la position
+1093|هاوبەشکردنی شوێنی ئۆتۆمبێل|اشتراک مکان خودرو|Aracın konumunu paylaş|Compartir la ubicación del coche|Standort des Autos teilen|Partager la position de la voiture
+1094|لەسەر نەخشە پیشانی بدە|نمایش روی نقشه|Haritada göster|Ver en el mapa|Auf Karte zeigen|Voir sur la carte
+1095|دەستبەجێ RPM پیشان بدە|نمایش فوری دور موتور|Devri hemen göster|Mostrar RPM ya|Drehzahl sofort zeigen|Afficher le régime
+1096|دەستبەجێ پلەی گەرمی پیشان بدە|نمایش فوری دما|Sıcaklığı hemen göster|Mostrar temperatura ya|Temperatur sofort zeigen|Afficher la température
+1097|پەنجەرەیەکی تاقیکاری جیا بۆ دەرگا و چرا و بزوێنەر پیشان دەدات. هیچ فەرمانێک نانێرێت.|پنل آزمایشی جدا برای درها، چراغ‌ها و موتور نشان می‌دهد. هیچ فرمانی نمی‌فرستد.|Kapılar, farlar ve motor için ayrı test paneli gösterir. ESP'ye veya araca komut göndermez.|Muestra un panel de prueba aislado. Nunca envía órdenes al ESP ni al coche.|Zeigt ein isoliertes Testfeld. Sendet nie Befehle an ESP oder Fahrzeug.|Affiche un panneau de test isolé. N'envoie jamais de commande.
+1098|خوێندنەوەکانی OBD ئێستا بە بلوتووس پیشان دەدات.|مقادیر فعلی OBD را با بلوتوث نشان می‌دهد.|Güncel OBD değerlerini Bluetooth ile gösterir.|Muestra las lecturas OBD actuales por Bluetooth.|Zeigt aktuelle OBD-Werte per Bluetooth.|Affiche les valeurs OBD actuelles en Bluetooth.
+1099|نیشانەی لاوازی باتری یان پیسی سەرەکان.|نشانه ضعف باتری یا کثیف بودن سر باتری.|Zayıf akü veya kirli kutup belirtisi.|Señal de batería débil o bornes sucios.|Hinweis auf schwache Batterie oder schmutzige Pole.|Signe de batterie faible ou de cosses sales.

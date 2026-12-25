@@ -42,7 +42,7 @@ struct ContentView: View {
     @AppStorage("journey.settings.speedUnit") private var appSpeedUnit = "kmh"
     @AppStorage("journey.settings.temperatureUnit") private var appTemperatureUnit = "c"
 
-    private func appText(_ ar: String, _ en: String) -> String { appLanguage == "en" ? en : ar }
+    private func appText(_ ar: String, _ en: String) -> String { JL(ar, en) }
 
     private var preferredScheme: ColorScheme? {
         switch appAppearance {
@@ -274,8 +274,8 @@ struct ContentView: View {
         }
         .preferredColorScheme(preferredScheme)
         .dynamicTypeSize(preferredDynamicType)
-        .environment(\.layoutDirection, appLanguage == "en" ? .leftToRight : .rightToLeft)
-        .environment(\.locale, Locale(identifier: appLanguage == "en" ? "en" : "ar"))
+        .environment(\.layoutDirection, JourneyI18n.isRTL(appLanguage) ? .rightToLeft : .leftToRight)
+        .environment(\.locale, Locale(identifier: appLanguage))
         .tint(JourneyTheme.accent)
     }
 
@@ -324,7 +324,7 @@ struct ContentView: View {
     // is mirrored here for Arabic so the visual layout stays as before
     // (Map … Home … About in Arabic, About … Home … Map in English).
     private var tabBarOrder: [Int] {
-        appLanguage == "en" ? [4, 3, 0, 1, 2] : [2, 1, 0, 3, 4]
+        !JourneyI18n.isRTL(appLanguage) ? [4, 3, 0, 1, 2] : [2, 1, 0, 3, 4]
     }
 
     // الدائرة بالنص، وقطرة زجاج سائل تتحرك بين الأزرار وتنسحب بالإصبع.
@@ -435,7 +435,7 @@ struct ContentView: View {
         return Button { selectedTab = 0 } label: {
             VStack(spacing: 2) {
                 Image(systemName: "house.fill").font(.system(size: 26, weight: .bold))
-                Text(appText(JL("الرئيسية", "Home"), "Home"))
+                Text(JL("الرئيسية", "Home"))
                     .font(.system(size: 11, weight: .black))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -702,7 +702,7 @@ struct ContentView: View {
                     .frame(width: 42, height: 42)
                     .background(.cyan.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(appText(JL("الدخول الذكي", "Smart entry"), "Keyless"))
+                    Text(JL("الدخول الذكي", "Smart entry"))
                         .font(.subheadline.bold())
                     Text(JL("فتح عند الاقتراب وقفل عند الابتعاد — BLE", "Unlock nearby and lock on departure — BLE"))
                         .font(.caption)
@@ -1018,15 +1018,15 @@ struct ContentView: View {
     private func telemetryCard(_ state: VehicleState) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Text(appText(JL("بيانات السيارة", "Vehicle data"), "Vehicle data")).font(.headline)
+                Text(JL("بيانات السيارة", "Vehicle data")).font(.headline)
                 Spacer()
                 Text(vehicleStatusText(state)).font(.caption).foregroundStyle(.cyan.opacity(0.75))
             }
             Divider().overlay(JourneyTheme.ink.opacity(0.08))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 13) {
                 if CarPresence.shows(.rpm) { metric("RPM", value: state.rpmValid ? "\(state.rpm)" : "0") }
-                if CarPresence.shows(.speed) { metric(appText(JL("السرعة", "Speed"), "Speed"), value: appSpeedUnit == "mph" ? "\(Int((Double((state.speedValid ? state.speedKph : 0)) * 0.621371).rounded())) mph" : "\(state.speedValid ? state.speedKph : 0) km/h") }
-                if CarPresence.shows(.coolant) { metric(appText(JL("الحرارة", "Temperature"), "Temperature"), value: coolantText(state)) }
+                if CarPresence.shows(.speed) { metric(JL("السرعة", "Speed"), value: appSpeedUnit == "mph" ? "\(Int((Double((state.speedValid ? state.speedKph : 0)) * 0.621371).rounded())) mph" : "\(state.speedValid ? state.speedKph : 0) km/h") }
+                if CarPresence.shows(.coolant) { metric(JL("الحرارة", "Temperature"), value: coolantText(state)) }
                 if state.batteryVoltage > 0 { metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—") }
                 if CarPresence.shows(.fuel) { metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—") }
                 metric(JL("الكير", "Gear"), value: state.gearSelectorValid && !state.gearSelector.isEmpty ? state.gearSelector : "P")
@@ -2787,7 +2787,7 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.developerMode") private var developerMode = false
     @AppStorage("journey.demo.enabled") private var demoEnabled = false
 
-    private func tr(_ ar: String, _ en: String) -> String { language == "en" ? en : ar }
+    private func tr(_ ar: String, _ en: String) -> String { JL(ar, en) }
 
     private var selectedDeviceID: String? { devices.selectedDevice?.deviceID }
     private var vehicle: VehicleState {
@@ -2798,23 +2798,29 @@ private struct MQTTSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(tr(JL("المظهر", "Appearance"), "Appearance"), selection: $appearance) {
-                        Text(tr(JL("داكن", "Dark"), "Dark")).tag("dark")
-                        Text(tr(JL("فاتح", "Light"), "Light")).tag("light")
-                        Text(tr(JL("حسب النظام", "System"), "System")).tag("system")
+                    Picker(JL("المظهر", "Appearance"), selection: $appearance) {
+                        Text(JL("داكن", "Dark")).tag("dark")
+                        Text(JL("فاتح", "Light")).tag("light")
+                        Text(JL("حسب النظام", "System")).tag("system")
                     }
-                    Picker(tr(JL("حجم الخط", "Text size"), "Text size"), selection: $textSize) {
-                        Text(tr(JL("صغير", "Small"), "Small")).tag("small")
-                        Text(tr(JL("عادي", "Normal"), "Normal")).tag("normal")
-                        Text(tr(JL("كبير", "Large"), "Large")).tag("large")
-                        Text(tr(JL("أكبر", "Extra large"), "Extra large")).tag("xlarge")
+                    Picker(JL("حجم الخط", "Text size"), selection: $textSize) {
+                        Text(JL("صغير", "Small")).tag("small")
+                        Text(JL("عادي", "Normal")).tag("normal")
+                        Text(JL("كبير", "Large")).tag("large")
+                        Text(JL("أكبر", "Extra large")).tag("xlarge")
                     }
-                    Picker(tr(JL("اللغة", "Language"), "Language"), selection: $language) {
-                        Text(tr(JL("العربية", "العربية"), "Arabic")).tag("ar")
+                    Picker(JL("اللغة", "Language"), selection: $language) {
+                        Text(JL("العربية", "العربية")).tag("ar")
                         Text("English").tag("en")
+                        Text("کوردی").tag("ckb")
+                        Text("فارسی").tag("fa")
+                        Text("Türkçe").tag("tr")
+                        Text("Español").tag("es")
+                        Text("Deutsch").tag("de")
+                        Text("Français").tag("fr")
                     }
                 } header: {
-                    Label(tr(JL("المظهر واللغة", "Appearance and language"), "Appearance & Language"), systemImage: "paintbrush.pointed.fill")
+                    Label(JL("المظهر واللغة", "Appearance and language"), systemImage: "paintbrush.pointed.fill")
                 }
 
                 Section {
@@ -2831,11 +2837,11 @@ private struct MQTTSettingsView: View {
                 JourneyWidgetSettingsSection()
 
                 Section {
-                    Picker(tr(JL("وحدة السرعة", "Speed unit"), "Speed unit"), selection: $speedUnit) {
+                    Picker(JL("وحدة السرعة", "Speed unit"), selection: $speedUnit) {
                         Text("km/h").tag("kmh")
                         Text("mph").tag("mph")
                     }
-                    Picker(tr(JL("درجة الحرارة", "Temperature"), "Temperature"), selection: $temperatureUnit) {
+                    Picker(JL("درجة الحرارة", "Temperature"), selection: $temperatureUnit) {
                         Text("°C").tag("c")
                         Text("°F").tag("f")
                     }
@@ -2843,7 +2849,7 @@ private struct MQTTSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Label(tr(JL("السيارة والقراءات", "Vehicle and readings"), "Vehicle & Readings"), systemImage: "car.fill")
+                    Label(JL("السيارة والقراءات", "Vehicle and readings"), systemImage: "car.fill")
                 }
 
                 Section {
@@ -2858,10 +2864,10 @@ private struct MQTTSettingsView: View {
                     } label: {
                         Label(JL("نسخ سجل الخلفية", "Copy background log"), systemImage: "doc.on.doc")
                     }
-                    Toggle(tr(JL("تشغيل وإطفاء المحرك", "Engine start and stop"), "Engine start/stop"), isOn: $notifyEngine)
-                    Toggle(tr(JL("الاقتراب والابتعاد", "Approach and departure"), "Approach/departure"), isOn: $notifyKeyless)
-                    Toggle(tr(JL("القفل والفتح", "Lock and unlock"), "Lock/unlock"), isOn: $notifyLocks)
-                    Toggle(tr(JL("حالة OBD", "OBD status"), "OBD status"), isOn: $notifyOBD)
+                    Toggle(JL("تشغيل وإطفاء المحرك", "Engine start and stop"), isOn: $notifyEngine)
+                    Toggle(JL("الاقتراب والابتعاد", "Approach and departure"), isOn: $notifyKeyless)
+                    Toggle(JL("القفل والفتح", "Lock and unlock"), isOn: $notifyLocks)
+                    Toggle(JL("حالة OBD", "OBD status"), isOn: $notifyOBD)
                     Toggle(JL("تنبيه السرقة", "Theft alerts"), isOn: $notifyTheft)
                     Text(JL("ينبهك إذا انفتح باب والسيارة مقفولة، أو اشتغلت وتلفونك مو قريب، أو تحركت أكثر من 200 متر وهي طافية.",
                             "Alerts you if a door opens while locked, the engine starts without your phone nearby, or the car moves over 200 m while off."))
@@ -2878,7 +2884,7 @@ private struct MQTTSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.green)
                 } header: {
-                    Label(tr(JL("الإشعارات", "Notifications"), "Notifications"), systemImage: "bell.badge.fill")
+                    Label(JL("الإشعارات", "Notifications"), systemImage: "bell.badge.fill")
                 }
 
                 Section {
@@ -2996,7 +3002,7 @@ private struct MQTTSettingsView: View {
                 }
 
                 Section {
-                    Toggle(tr(JL("وضع المطور", "Developer mode"), "Developer Mode"), isOn: $developerMode)
+                    Toggle(JL("وضع المطور", "Developer mode"), isOn: $developerMode)
                     if developerMode {
                         LabeledContent(JL("حالة BLE", "BLE status"), value: JLStored(mqtt.bluetoothStatus))
                         LabeledContent("MQTT", value: mqtt.connection.title)

@@ -36,24 +36,24 @@ class MainActivity:FragmentActivity(){
    val selected=pendingAction
    if(selected!=null){
     AlertDialog(onDismissRequest={pendingAction=null},
-     title={Text(if(selected=="start")"تأكيد تشغيل السيارة"else "تأكيد الأمر")},
+     title={Text(if(selected=="start")JourneyI18n.pick(this@MainActivity,"تأكيد تشغيل السيارة","Confirm engine start") else JourneyI18n.pick(this@MainActivity,"تأكيد الأمر","Confirm command"))},
      text={Text(if(selected=="start")
-      "هل تريد تشغيل محرك السيارة عن بعد؟"
-      else "هل تريد تنفيذ ${if(selected=="lock")"قفل" else "فتح"} على السيارة المختارة؟")},
+      JourneyI18n.pick(this@MainActivity,"هل تريد تشغيل محرك السيارة عن بعد؟","Start the engine remotely?")
+      else if(selected=="lock")JourneyI18n.pick(this@MainActivity,"هل تريد تنفيذ قفل على السيارة المختارة؟","Lock the selected car?") else JourneyI18n.pick(this@MainActivity,"هل تريد تنفيذ فتح على السيارة المختارة؟","Unlock the selected car?"))},
      confirmButton={
       TextButton(onClick={
        pendingAction=null
        if(selected=="start"){
-        if(!vm.authorizedStart())Toast.makeText(this,"تعذر تنفيذ التشغيل؛ تأكد من اتصال ESP",Toast.LENGTH_LONG).show()
+        if(!vm.authorizedStart())Toast.makeText(this,JourneyI18n.pick(this@MainActivity,"تعذر تنفيذ التشغيل؛ تأكد من اتصال ESP","Could not start; check the ESP connection"),Toast.LENGTH_LONG).show()
        }
        else if(vm.demoEnabled.value)vm.setDemoLocked(selected=="lock")
        else {
         val ok=vm.send(selected)
-        if(!ok)Toast.makeText(this,"السيارة غير متصلة؛ لم يُرسل الأمر",Toast.LENGTH_SHORT).show()
+        if(!ok)Toast.makeText(this,JourneyI18n.pick(this@MainActivity,"السيارة غير متصلة؛ لم يُرسل الأمر","Car not connected; command not sent"),Toast.LENGTH_SHORT).show()
        }
-      }){Text("تأكيد")}
+      }){Text(JourneyI18n.pick(this@MainActivity,"تأكيد","Confirm"))}
      },
-     dismissButton={TextButton(onClick={pendingAction=null}){Text("إلغاء")}}
+     dismissButton={TextButton(onClick={pendingAction=null}){Text(JourneyI18n.pick(this@MainActivity,"إلغاء","Cancel"))}}
     )
    }
   }

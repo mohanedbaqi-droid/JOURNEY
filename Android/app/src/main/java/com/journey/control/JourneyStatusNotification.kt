@@ -38,12 +38,12 @@ object JourneyStatusNotification {
     }
    )
 
-  val title=if(demo)"Sayarti IQ • DEMO"else if(s.online)"Sayarti IQ • متصل"else "Sayarti IQ • غير متصل"
+  val title=if(demo)"Sayarti IQ • DEMO"else if(s.online)JourneyI18n.pick(context,"Sayarti IQ • متصل","Sayarti IQ • Connected") else JourneyI18n.pick(context,"Sayarti IQ • غير متصل","Sayarti IQ • Not connected")
   val doors=if(s.online&&s.doorsValid)listOf(2,4,8,16,32,64).count{s.doorOpen(it)}.toString()else "—"
-  val motor=if(s.online&&s.rpmValid)if(s.engineRunning)"شغال"else "مطفأ"else "—"
-  val lock=if(s.online)if(s.locked)"مقفلة"else "مفتوحة"else "—"
+  val motor=if(s.online&&s.rpmValid)if(s.engineRunning)JourneyI18n.pick(context,"شغال","Running") else JourneyI18n.pick(context,"مطفأ","Off") else "—"
+  val lock=if(s.online)if(s.locked)JourneyI18n.pick(context,"مقفلة","Locked") else JourneyI18n.pick(context,"مفتوحة","Unlocked") else "—"
   val rpm=if(s.online&&s.rpmValid)s.rpm.toString()else "—"
-  val summary="القفل: $lock • المحرك: $motor • أبواب: $doors • RPM: $rpm"
+  val summary=JourneyI18n.pick(context,"القفل: ","Lock: ")+lock+" • "+JourneyI18n.pick(context,"المحرك: ","Engine: ")+motor+" • "+JourneyI18n.pick(context,"أبواب: ","Doors: ")+doors+" • RPM: "+rpm
   val flags=PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
   fun action(name:String,code:Int)=PendingIntent.getActivity(context,code,
    Intent(context,MainActivity::class.java)
@@ -56,10 +56,10 @@ object JourneyStatusNotification {
    .setContentTitle(title)
    .setContentText(summary)
    .setStyle(Notification.BigTextStyle().bigText(summary+
-    if(demo)" • محاكاة فقط" else " • آخر قراءة وصلتها للتطبيق"))
+    " • "+if(demo)JourneyI18n.pick(context,"محاكاة فقط","Simulation only") else JourneyI18n.pick(context,"آخر قراءة وصلتها للتطبيق","Last reading received by the app")))
    .setContentIntent(action("open",8400))
-   .addAction(android.R.drawable.ic_menu_view,"فتح",action("unlock",8401))
-   .addAction(android.R.drawable.ic_lock_lock,"قفل",action("lock",8402))
+   .addAction(android.R.drawable.ic_menu_view,JourneyI18n.pick(context,"فتح","Unlock"),action("unlock",8401))
+   .addAction(android.R.drawable.ic_lock_lock,JourneyI18n.pick(context,"قفل","Lock"),action("lock",8402))
    .setVisibility(Notification.VISIBILITY_PRIVATE)
    .setAutoCancel(false)
    .setOngoing(false)

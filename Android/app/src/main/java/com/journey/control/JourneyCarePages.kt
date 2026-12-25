@@ -55,7 +55,7 @@ data class CarReport(val score: Int, val summary: String, val insights: List<Ins
 
 object CarAnalysis {
     fun report(c: Context, en: Boolean, s: VehicleState): CarReport {
-        fun t(ar: String, e: String) = if (en) e else ar
+        fun t(ar: String, e: String) = if (en) JourneyI18n.t(e) else ar
         val out = mutableListOf<Insight>()
         val now = System.currentTimeMillis()
         val live = s.online
@@ -150,7 +150,7 @@ fun carShareText(en: Boolean, s: VehicleState, ctx: Context): String? {
         lat = last.lat; lon = last.lon
     }
     val p = String.format(Locale.US, "%.6f,%.6f", lat, lon)
-    return (if (en) "My car Sayarti IQ is here:\n" else "موقع سيارتي Sayarti IQ:\n") +
+    return (if (en) JourneyI18n.t("My car Sayarti IQ is here:\n") else "موقع سيارتي Sayarti IQ:\n") +
         "https://maps.google.com/?q=$p\nhttps://maps.apple.com/?ll=$p&q=Sayarti IQ"
 }
 
@@ -429,7 +429,7 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
         Row2(L("المشاوير", "Trips"), "${m.trips}")
         Row2(L("البانزين", "Fuel"), f0(m.liters) + L(" لتر • ", " L • ") + CarCare.money(ctx, m.cost) + if (m.estimated) L(" (تقدير)", " (estimate)") else "")
         Row2(L("أقل فولتية للبطارية", "Lowest battery"), m.minBattery?.let { f1(it) + " V" } ?: "—")
-        if (m.overdue.isNotEmpty()) Note(L("صيانة متأخرة: ", "Overdue service: ") + m.overdue.joinToString(if (en) ", " else "، "))
+        if (m.overdue.isNotEmpty()) Note(L("صيانة متأخرة: ", "Overdue service: ") + m.overdue.joinToString(if (en) JourneyI18n.t(", ") else "، "))
     }
 }
 

@@ -1,0 +1,185 @@
+0|\nدوایین پاشەکەوت: |\nآخرین پشتیبان: |\nSon yedek: |\nÚltima copia: |\nLetzte Sicherung: |\nDernière sauvegarde :
+1|\nدوایین نوێکردنەوە: |\nبه‌روزرسانی: |\nGüncellendi: |\nActualizado: |\nAktualisiert: |\nMis à jour :
+2| (%.0f کم ماوە)| (%.0f کیلومتر مانده)| (%.0f km kaldı)| (quedan %.0f km)| (noch %.0f km)| (reste %.0f km)
+3| (خەمڵاندن)| (تخمینی)| (tah.)| (est.)| (gesch.)| (est.)
+4| (خەمڵاندن)| (برآورد)| (tahmini)| (estimación)| (Schätzung)| (estimation)
+5| (لە بەنزین تێکردنەکان)| (از سوخت‌گیری‌ها)| (yakıt alımlarından)| (según repostajes)| (aus Tankvorgängen)| (d'après les pleins)
+6| (لە تانکییەوە)| (از باک)| (depodan)| (según el depósito)| (aus dem Tank)| (d'après le réservoir)
+7| (کۆمپانیا)| (مخصوص سازنده)| (üreticiye özel)| (del fabricante)| (herstellerspezifisch)| (constructeur)
+8| (ئاسایی)| (معمول)| (tipik)| (típico)| (typisch)| (typique)
+9| (تۆ نووسیوتە)| (وارد شده توسط شما)| (sizin)| (suyo)| (eigener)| (le vôtre)
+10| ({0}/لیتر)| ({0}/لیتر)||||
+11| دینار| دینار| IQD| IQD| IQD| IQD
+12| کم| کیلومتر| km| km| km| km
+13| کم/کاتژمێر| کیلومتر/ساعت| km/sa| km/h| km/h| km/h
+14| لیتر × | لیتر × ||||
+15| لیتر • | لیتر • ||||
+16| م| متر||||
+17| مانگ| ماه| ay| meses| Monate| mois
+18| یان | یا | veya | o | oder | ou
+19| چرکە| ث| sn|||
+20| • هەر | • هر | • her | • cada | • alle | • tous les
+21| • دوایین جار | • آخرین بار | • son | • última vez | • zuletzt | • dernière fois
+22| • کەمترین باتری %.1fV| • کمترین باتری %.1fV| • en düşük akü %.1fV| • batería mínima %.1fV| • niedrigste Batterie %.1fV| • batterie au plus bas %.1fV
+23| • بەنزین تێکردن: | • سوخت‌گیری: | • yakıt alımı: | • repostajes: | • Tankvorgänge: | • pleins :
+24| • سێرڤیس: | • سرویس: | • bakım: | • mantenimiento: | • Wartung: | • entretien :
+25| • تانکی: | • باک: | • depo: | • depósito: | • Tank: | • réservoir :
+26|«{0}» دەبێتە بەڕێوەبەر. ئەم ئایفۆنە وەک خاوەنی ئاسایی دەمێنێتەوە.|«{0}» مدیر می‌شود. این آیفون مالک عادی باقی می‌ماند.|"{0}" yönetici olacak. Bu iPhone normal sahip olarak kalacak.|«{0}» pasará a ser el administrador. Este iPhone seguirá como propietario normal.|„{0}“ wird Administrator. Dieses iPhone bleibt normaler Besitzer.|« {0} » devient l'administrateur. Cet iPhone reste un propriétaire ordinaire.
+27|«{0}» دەبێتە بەڕێوەبەر. ئەم تەلەفۆنە وەک خاوەنی ئاسایی دەمێنێتەوە.|«{0}» مدیر می‌شود. این گوشی مالک عادی باقی می‌ماند.|"{0}" yönetici olacak. Bu telefon normal sahip olarak kalacak.|«{0}» pasará a ser el administrador. Este teléfono seguirá como propietario normal.|„{0}“ wird Administrator. Dieses Telefon bleibt normaler Besitzer.|« {0} » devient l'administrateur. Ce téléphone reste un propriétaire ordinaire.
+28|%.0f کم|%.0f کیلومتر||||
+29|%.0f کم لە %d گەشتدا • بەنزین %@|%.0f کیلومتر در %d سفر • سوخت %@|%.0f km, %d yolculukta • yakıt %@|%.0f km en %d viajes • combustible %@|%.0f km in %d Fahrten • Kraftstoff %@|%.0f km en %d trajets • carburant %@
+30|%.0f کم ماوە|%.0f کیلومتر مانده|%.0f km kaldı|quedan %.0f km|noch %.0f km|reste %.0f km
+31|%.0f کم تێپەڕیوە|%.0f کیلومتر گذشته|%.0f km geçti|%.0f km de más|%.0f km überfällig|dépassé de %.0f km
+32|%.0f کم/کاتژمێر|%.0f کیلومتر/ساعت|%.0f km/sa|||
+33|%.0f م|%.0f متر||||
+34|%.0f PSI جیاوازی لەنێوان بەرزترین و نزمترین تایە.|%.0f PSI اختلاف بین بیشترین و کمترین لاستیک.|En yüksek ve en düşük lastik arasında %.0f PSI fark var.|%.0f PSI de diferencia entre el neumático más alto y el más bajo.|%.0f PSI Unterschied zwischen höchstem und niedrigstem Reifen.|%.0f PSI d'écart entre le pneu le plus gonflé et le moins gonflé.
+35|%.1f کاتژمێر|%.1f ساعت|%.1f sa|||
+36|%.1f کم|%.1f کیلومتر||||
+37|%.1f لیتر|%.1f لیتر||||
+38|%.1f لیتر/100 کم|%.1f لیتر در 100 کیلومتر||||
+39|%.1f ڤۆڵت لەکاتی کارکردنی بزوێنەر. ئاسایی 13.6–14.6.|%.1f ولت با موتور روشن. مقدار عادی 13.6 تا 14.6.|Motor çalışırken %.1f V. Normal 13,6–14,6.|%.1f V con el motor en marcha. Lo normal es 13,6–14,6.|%.1f V bei laufendem Motor. Normal sind 13,6–14,6.|%.1f V moteur en marche. La normale est 13,6–14,6.
+40|%.1f ڤۆڵت. بارکردنی زیاد زیان بە باتری دەگەیەنێت.|%.1f ولت. شارژ بیش از حد به باتری آسیب می‌زند.|%.1f V. Aşırı şarj aküye zarar verir.|%.1f V. La sobrecarga daña la batería.|%.1f V. Überladen schadet der Batterie.|%.1f V. La surcharge abîme la batterie.
+41|%d%% ماوە (%.0f لیتر)، نزیکەی %.0f کم.|%d%% باقی مانده (%.0f لیتر)، حدود %.0f کیلومتر.|%d%% kaldı (%.0f L), yaklaşık %.0f km.|Queda %d%% (%.0f L), unos %.0f km.|Noch %d%% (%.0f L), etwa %.0f km.|Reste %d%% (%.0f L), environ %.0f km.
+42|، |، ||||
+43|. جیڕنی پێویستی بە نزیکەی 35 PSI هەیە.|. جرنی حدود 35 PSI لازم دارد.|. Journey için yaklaşık 35 PSI gerekir.|. Un Journey necesita unos 35 PSI.|. Ein Journey braucht etwa 35 PSI.|. Un Journey demande environ 35 PSI.
+44|ڕۆژانە کۆپییەک دەپارێزرێت (دوایین 7). دەتوانیت هەناردەی بکەیت و لە تەلەفۆنێکی تر بیگەڕێنیتەوە.|هر روز یک نسخه نگه داشته می‌شود (۷ مورد آخر). می‌توانید آن را خروجی بگیرید و روی گوشی دیگر بازیابی کنید.|Günlük bir kopya saklanır (son 7). Dışa aktarıp başka bir telefonda geri yükleyebilirsiniz.|Se guarda una copia diaria (las últimas 7). Expórtela y restáurela en otro teléfono.|Täglich wird eine Kopie gespeichert (die letzten 7). Exportieren und auf einem anderen Telefon wiederherstellen.|Une copie quotidienne est conservée (7 dernières). Exportez-en une et restaurez-la sur un autre téléphone.
+45|ناردنی نوێکردنەوەیەک ئێستا بەردەوامە|یک انتقال فریمور در حال انجام است|Bir yazılım aktarımı zaten sürüyor|Ya hay una transferencia de firmware en curso|Eine Firmware-Übertragung läuft bereits|Un transfert de micrologiciel est déjà en cours
+46|پڕکردنی تەواوی تانکی نزیکەی %@.|پر کردن کامل باک حدود %@ هزینه دارد.|Deponun tamamını doldurmak yaklaşık %@.|Llenar el depósito cuesta unos %@.|Volltanken kostet etwa %@.|Un plein coûte environ %@.
+47|هەفتەی جارێک گەشتێکی 20 خولەکی درێژتر بۆ هەردووکیان باشە.|هفته‌ای یک بار رانندگی ۲۰ دقیقه‌ای به هر دو کمک می‌کند.|Haftada bir 20 dakikalık daha uzun bir sürüş ikisine de iyi gelir.|Un trayecto de 20 minutos una vez por semana ayuda a ambos.|Eine längere 20-Minuten-Fahrt pro Woche hilft beiden.|Un trajet de 20 minutes une fois par semaine aide les deux.
+48|کاتێک ئۆتۆمبێل لەنێوان دوو گەشتدا زیاتر لە 5 خولەک دەوەستێت، وەستانەکە تۆمار دەکرێت.|اگر خودرو بین دو سفر بیش از ۵ دقیقه پارک شود، توقف ثبت می‌شود.|İki yolculuk arasında araç 5 dakikadan uzun park ederse duraklama kaydedilir.|Se registra una parada cuando el coche está aparcado más de 5 minutos entre dos viajes.|Ein Halt wird erfasst, wenn das Auto zwischen zwei Fahrten über 5 Minuten parkt.|Un arrêt est enregistré si la voiture reste garée plus de 5 minutes entre deux trajets.
+49|دەربارە|درباره|Hakkında|Acerca de|Info|À propos
+50|نزیکەی %.0f لیتر|حدود %.0f لیتر|yaklaşık %.0f L|unos %.0f L|etwa %.0f L|environ %.0f L
+51|دەربارەی بەرنامە|درباره برنامه|Uygulama hakkında|Acerca de la aplicación|Über die App|À propos de l'application
+52|نزیکەی {0} لیتر زیادکرا. کام بەنزین؟ ئاگادارییەکە ڕابکێشە خوارەوە: ئاسایی {1}، باشترکراو {2}، یان تێم نەکردووە.|حدود {0} لیتر اضافه شد. کدام بنزین؟ اعلان را پایین بکشید: معمولی {1}، سوپر {2}، یا سوخت‌گیری نکردم.|Yaklaşık {0} L eklendi. Hangi benzin? Bildirimi aşağı çekin: normal {1}, süper {2} veya yakıt almadım.|Se añadieron unos {0} L. ¿Qué gasolina? Despliegue la notificación: normal {1}, premium {2} o no reposté.|Etwa {0} L getankt. Welches Benzin? Mitteilung herunterziehen: Normal {1}, Premium {2} oder nicht getankt.|Environ {0} L ajoutés. Quelle essence ? Déroulez la notification : ordinaire {1}, premium {2}, ou je n'ai pas fait le plein.
+53|لە سەرووی 120 سەرفی بەنزین بە ئاشکرا زیاد دەبێت.|بالای ۱۲۰ مصرف سوخت به‌شدت زیاد می‌شود.|120'nin üzerinde yakıt tüketimi belirgin artar.|Por encima de 120 el consumo sube mucho.|Über 120 steigt der Verbrauch deutlich.|Au-delà de 120, la consommation grimpe fortement.
+54|پارچە|آداپتور|Adaptör|Adaptador|Adapter|Adaptateur
+55|پارچەکە نەدۆزرایەوە|آداپتور پیدا نشد|Adaptör bulunamadı|Adaptador no encontrado|Adapter nicht gefunden|Adaptateur introuvable
+56|پارچەکە وەڵام ناداتەوە — دووبارە پەیوەستبوون|آداپتور پاسخ نمی‌دهد — اتصال دوباره|Adaptör yanıt vermiyor — yeniden bağlanılıyor|El adaptador dejó de responder — reconectando|Adapter antwortet nicht — neu verbinden|L'adaptateur ne répond plus — reconnexion
+57|زیادکردن|افزودن|Ekle|Añadir|Hinzufügen|Ajouter
+58|ئۆتۆمبێلێک زیاد بکە|افزودن خودرو|Araç ekle|Añadir coche|Auto hinzufügen|Ajouter une voiture
+59|بە دەستی بەنزین تێکردن زیاد بکە|افزودن دستی سوخت‌گیری|Yakıt alımını elle ekle|Añadir repostaje manualmente|Tankvorgang manuell hinzufügen|Ajouter un plein manuellement
+60|کلیلێکی NFC بۆ تاقیکردنەوە زیاد بکە|افزودن کلید NFC آزمایشی|Test NFC anahtarı ekle|Añadir llave NFC de prueba|Test-NFC-Schlüssel hinzufügen|Ajouter une clé NFC de test
+61|سەرەتا ئامێری ئۆتۆمبێل زیاد بکە بۆ ئەوەی ئەم کورتەڕێیە کار بکات.|برای استفاده از این میان‌بر ابتدا دستگاه خودرو را اضافه کنید.|Bu kestirmeyi kullanmak için önce araç cihazı ekleyin.|Añada primero un dispositivo del vehículo para usar este atajo.|Fügen Sie zuerst ein Fahrzeuggerät hinzu, um diesen Kurzbefehl zu nutzen.|Ajoutez d'abord un appareil véhicule pour utiliser ce raccourci.
+62|ئامێر زیاد بکە|افزودن دستگاه|Cihaz ekle|Añadir dispositivo|Gerät hinzufügen|Ajouter un appareil
+63|کارتی NFC زیاد بکە|افزودن کارت NFC|NFC kartı ekle|Añadir tarjeta NFC|NFC-Karte hinzufügen|Ajouter une carte NFC
+64|ئێستا کارتی NFC زیاد بکە|اکنون کارت NFC اضافه کنید|Şimdi NFC kartı ekle|Añadir tarjeta NFC ahora|NFC-Karte jetzt hinzufügen|Ajouter une carte NFC maintenant
+65|کلیلی NFC زیاد بکە|افزودن کلید NFC|NFC anahtarı ekle|Añadir llave NFC|NFC-Schlüssel hinzufügen|Ajouter une clé NFC
+66|داواکاری زیادکردنی خاوەن: {0}|درخواست افزودن مالک: {0}|Sahip ekleme isteği: {0}|Solicitud de nuevo propietario: {0}|Anfrage für neuen Besitzer: {0}|Demande d'ajout de propriétaire : {0}
+67|بەنزین تێکردن زیاد بکە|افزودن سوخت‌گیری|Yakıt alımı ekle|Añadir repostaje|Tankvorgang hinzufügen|Ajouter un plein
+68|Sayarti IQ یان Sayarti IQ Large لە ویدجێتی شاشەی سەرەکی زیاد بکە. لە دیمۆدا قفڵ و کردنەوە ڕاستەوخۆ کار دەکەن؛ کۆنترۆڵی ڕاستەقینە بەرنامە دەکاتەوە بۆ دڵنیاکردنەوە.|Sayarti IQ یا Sayarti IQ Large را از گالری ویجت صفحه اصلی اضافه کنید. در حالت نمایشی قفل و باز کردن مستقیم کار می‌کند؛ کنترل واقعی برنامه را برای تأیید باز می‌کند.|Ana ekran widget galerisinden Sayarti IQ veya Sayarti IQ Large ekleyin. Demo kilitleme doğrudan çalışır; gerçek kontroller onay için uygulamayı açar.|Añada Sayarti IQ o Sayarti IQ Large desde la galería de widgets. El bloqueo de demostración funciona directo; los controles reales abren la app para confirmar.|Fügen Sie Sayarti IQ oder Sayarti IQ Large aus der Widget-Galerie hinzu. Demo-Verriegeln funktioniert direkt; echte Befehle öffnen die App zur Bestätigung.|Ajoutez Sayarti IQ ou Sayarti IQ Large depuis la galerie de widgets. Le verrouillage de démo fonctionne directement ; les commandes réelles ouvrent l'application pour confirmation.
+69|کارتی تاقیکردنەوە زیاد بکە|افزودن کارت آزمایشی|Test kartı ekle|Añadir tarjeta de prueba|Testkarte hinzufügen|Ajouter une carte de test
+70|زیادکردن لە ڕێگەی بلوتووس|افزودن با بلوتوث|Bluetooth ile ekle|Añadir por Bluetooth|Über Bluetooth hinzufügen|Ajouter via Bluetooth
+71|ئۆتۆمبێلەکەت زیاد بکە|خودروی خود را اضافه کنید|Aracınızı ekleyin|Añada su coche|Auto hinzufügen|Ajoutez votre voiture
+72|سەرەتا ئۆتۆمبێلەکەت زیاد بکە|ابتدا خودروی خود را اضافه کنید|Önce aracınızı ekleyin|Primero añada su coche|Fügen Sie zuerst Ihr Auto hinzu|Ajoutez d'abord votre voiture
+73|سەرەتا ئۆتۆمبێلەکەت زیاد بکە.|ابتدا خودروی خود را اضافه کنید.|Önce aracınızı ekleyin.|Primero añada su coche.|Fügen Sie zuerst Ihr Auto hinzu.|Ajoutez d'abord votre voiture.
+74|ئۆتۆمبێلەکەت بە ناو و Device ID زیاد بکە.|خودروی خود را با نام و Device ID اضافه کنید.|Aracınızı bir ad ve Device ID ile ekleyin.|Añada su coche con un nombre y el Device ID.|Fügen Sie Ihr Auto mit Name und Device ID hinzu.|Ajoutez votre voiture avec un nom et le Device ID.
+75|یەکەم ئامێرت زیاد بکە|اولین دستگاه خود را اضافه کنید|İlk cihazınızı ekleyin|Añada su primer dispositivo|Fügen Sie Ihr erstes Gerät hinzu|Ajoutez votre premier appareil
+76|زیادکرا|اضافه شد|Eklendi|Añadido|Hinzugefügt|Ajouté
+77|زیادکردنی کارت ئێستا تاقیکردنەوەیە. تۆماری ڕاستەقینە پێویستی بە PN532 هەیە کە بە ESP بەسترابێت.|افزودن کارت فعلاً آزمایشی است. ثبت واقعی به PN532 متصل به ESP نیاز دارد.|Kart ekleme şu an testtir. Gerçek kayıt için ESP'ye bağlı PN532 gerekir.|Añadir tarjetas es por ahora una prueba. El alta real requiere un PN532 conectado al ESP.|Karten hinzufügen ist derzeit ein Test. Echte Registrierung braucht einen PN532 am ESP.|L'ajout de cartes est un test pour le moment. L'enregistrement réel nécessite un PN532 relié à l'ESP.
+78|بەڕێوەبەر|مدیر|Yönetici|Administrador|Admin|Administrateur
+79|دووبارە ڕاگەیاندن|بازیابی انتشار سیگنال|Yayın kurtarma|Recuperación de anuncio|Sichtbarkeit wiederherstellen|Relance de l'annonce
+80|دوای 20 خولەک تەنها {0}°ە. زۆربەی کات تێرمۆستات کراوە ماوەتەوە.|بعد از ۲۰ دقیقه فقط {0}° است. معمولاً ترموستات باز مانده.|20 dakika sonra sadece {0}°. Genelde termostat açık kalmıştır.|Tras 20 minutos solo {0}°. Suele ser un termostato atascado abierto.|Nach 20 Minuten erst {0}°. Oft klemmt der Thermostat offen.|Après 20 minutes, seulement {0}°. Souvent un thermostat bloqué ouvert.
+81|دوای ئەنجامدانی، لە پەڕەی سێرڤیس «ئێستا کرا» دابگرە.|پس از انجام، در صفحه سرویس «انجام شد» را بزنید.|Yaptıktan sonra Bakım'da "Şimdi yapıldı"ya dokunun.|Después, toque «Hecho ahora» en Mantenimiento.|Danach unter Wartung auf „Jetzt erledigt“ tippen.|Ensuite, touchez « Fait maintenant » dans Entretien.
+82|فلتەری هەوا|فیلتر هوا|Hava filtresi|Filtro de aire|Luftfilter|Filtre à air
+83|ئاگادارکەرەوە|آژیر|Alarm|Alarma|Alarm|Alarme
+84|ئاگادارکەرەوە کار دەکات|آژیر فعال است|Alarm çalıyor|Alarma activa|Alarm aktiv|Alarme active
+85|ئاگادارکەرەوە ئامادەیە|آژیر آماده است|Alarm hazır|Alarma lista|Alarm bereit|Alarme prête
+86|ئاگاداری: دەرگایەک کرایەوە لەکاتێکدا ئۆتۆمبێل قفڵە|هشدار: در حالی که خودرو قفل است دری باز شد|Uyarı: araç kilitliyken bir kapı açıldı|Alerta: se abrió una puerta con el coche cerrado|Warnung: Tür geöffnet, obwohl das Auto verriegelt ist|Alerte : une porte s'est ouverte alors que la voiture est verrouillée
+87|ئاگاداری: ئۆتۆمبێل جووڵا لەکاتێکدا کوژاوەیە|هشدار: خودرو خاموش جابه‌جا شد|Uyarı: araç kapalıyken hareket etti|Alerta: el coche se movió estando apagado|Warnung: Auto bewegte sich im ausgeschalteten Zustand|Alerte : la voiture a bougé moteur éteint
+88|ئاگاداری: بزوێنەر داگیرسا بەبێ ئەوەی تەلەفۆنت نزیک بێت|هشدار: موتور بدون حضور گوشی شما روشن شد|Uyarı: telefonunuz yakında değilken motor çalıştı|Alerta: el motor arrancó sin su teléfono cerca|Warnung: Motor gestartet, ohne dass Ihr Telefon in der Nähe ist|Alerte : le moteur a démarré sans votre téléphone à proximité
+89|ئاگادارییەکان|هشدارها|Uyarılar|Alertas|Warnungen|Alertes
+90|ئاگاداری و داگیرساندنی کاتدار|هشدارها و استارت زمان‌بندی‌شده|Uyarılar ve zamanlı çalıştırma|Alertas y arranque programado|Warnungen und geplanter Start|Alertes et démarrage programmé
+91|ئاگادارییەکان دەگەن کاتێک بەرنامە کار دەکات یان لە پاشبنەمایە.|هشدارها وقتی برنامه باز یا در پس‌زمینه است می‌رسند.|Uygulama açıkken veya arka plandayken uyarılar gelir.|Las alertas llegan con la app abierta o en segundo plano.|Warnungen kommen, solange die App läuft oder im Hintergrund ist.|Les alertes arrivent quand l'application est ouverte ou en arrière-plan.
+92|ئاگادارکردنەوە کاتێک بەنزین لە 15% کەمتر دەبێت، ئۆتۆمبێل لە سنوور خێراتر دەڕوات، لە شوێنی پاشەکەوتکراو (وەک ماڵ) دەردەچێت یان دەگەڕێتەوە، یان ناو ئۆتۆمبێل گەرم دەبێت.|هشدار وقتی سوخت زیر ۱۵٪ برود، خودرو از حد سرعت بگذرد، از مکان ذخیره‌شده (مثل خانه) خارج یا به آن برگردد، یا داخل خودروی خاموش داغ شود.|Yakıt %15'in altına düşünce, hız sınırı aşılınca, araç kayıtlı yerden (ev gibi) ayrılınca veya dönünce ya da kapalı aracın içi ısınınca uyarır.|Avisa cuando el combustible baja del 15 %, el coche supera el límite, sale o vuelve al lugar guardado (como casa) o el habitáculo se calienta estando apagado.|Warnt, wenn der Tank unter 15 % fällt, das Auto zu schnell ist, den gespeicherten Ort (z. B. Zuhause) verlässt oder erreicht oder der Innenraum heiß wird.|Alerte quand le carburant passe sous 15 %, la voiture dépasse la limite, quitte ou rejoint le lieu enregistré (maison) ou que l'habitacle chauffe moteur éteint.
+93|ئاگادارت دەکاتەوە ئەگەر دەرگایەک بکرێتەوە لەکاتی قفڵبوون، بزوێنەر بەبێ تەلەفۆنت داگیرسێت، یان ئۆتۆمبێلی کوژاوە زیاتر لە 200 م بجووڵێت.|هشدار می‌دهد اگر دری هنگام قفل باز شود، موتور بدون گوشی شما روشن شود، یا خودروی خاموش بیش از ۲۰۰ متر جابه‌جا شود.|Kilitliyken kapı açılırsa, telefonunuz yakında değilken motor çalışırsa veya kapalı araç 200 m'den fazla hareket ederse uyarır.|Avisa si se abre una puerta estando cerrado, el motor arranca sin su teléfono cerca o el coche se mueve más de 200 m apagado.|Warnt, wenn bei Verriegelung eine Tür aufgeht, der Motor ohne Ihr Telefon startet oder das Auto ausgeschaltet über 200 m bewegt wird.|Alerte si une porte s'ouvre verrouillée, si le moteur démarre sans votre téléphone ou si la voiture bouge de plus de 200 m à l'arrêt.
+94|هەموو دوگمەکان تەنها ناوخۆیین — هیچ فەرمانێک بۆ ESP نانێردرێت.|همه دکمه‌ها فقط محلی‌اند — هیچ فرمانی به ESP ارسال نمی‌شود.|Tüm düğmeler yalnızca yereldir — ESP'ye komut gönderilmez.|Todos los botones son solo locales — no se envían órdenes al ESP.|Alle Tasten wirken nur lokal — es werden keine ESP-Befehle gesendet.|Tous les boutons sont locaux — aucune commande n'est envoyée à l'ESP.
+95|هەموو شتێک ئاساییە|همه چیز عادی است|Her şey normal görünüyor|Todo parece normal|Alles sieht normal aus|Tout semble normal
+96|هەموو دەسەڵاتەکان|همه مجوزها|Tüm izinler|Todos los permisos|Alle Berechtigungen|Toutes les autorisations
+97|لە ڕێکخستنی بەرنامە ڕێگە بە بلوتووس بدە|بلوتوث را در تنظیمات برنامه مجاز کنید|Uygulama ayarlarında Bluetooth'a izin verin|Permita Bluetooth en los ajustes de la app|Bluetooth in den App-Einstellungen erlauben|Autorisez le Bluetooth dans les réglages de l'application
+98|ڕێگە بە داگیرساندن لە دوورەوە دەدات|اجازه استارت از راه دور|Uzaktan çalıştırmaya izin ver|Permitir arranque remoto|Fernstart erlauben|Autoriser le démarrage à distance
+99|دینەمۆ بە باشی بارگاوی ناکات|دینام خوب شارژ نمی‌کند|Alternatör zayıf şarj ediyor|El alternador carga poco|Lichtmaschine lädt schwach|L'alternateur charge mal
+100|دینەمۆ بە باشی بارگاوی دەکات|دینام خوب شارژ می‌کند|Alternatör iyi şarj ediyor|El alternador carga bien|Lichtmaschine lädt gut|L'alternateur charge bien
+101|گەشەپێدەرێکی عێراقی لە بەسرە کە هەم بەرنامەکە و هەم ئەلیکترۆنیاتەکەی دیزاین و دروستکرد، بیرۆکەیەکی بۆ ئۆتۆمبێلی خۆی کردە سیستەمێک بۆ هەموو خاوەن ئۆتۆمبێلێک.|برنامه‌نویسی عراقی از بصره که برنامه و قطعه الکترونیکی آن را خودش طراحی و ساخت و ایده‌ای برای خودروی شخصی را به سیستمی برای هر صاحب خودرو تبدیل کرد.|Basralı Iraklı bir geliştirici; hem uygulamayı hem elektroniğini kendisi tasarlayıp yaptı ve kişisel aracı için bir fikri her araç sahibine yönelik bir sisteme dönüştürdü.|Un desarrollador iraquí de Basora que diseñó y construyó la app y su electrónica, convirtiendo una idea para su propio coche en un sistema para todo propietario.|Ein irakischer Entwickler aus Basra, der App und Elektronik selbst entworfen und gebaut hat und aus einer Idee fürs eigene Auto ein System für alle Autobesitzer machte.|Un développeur irakien de Bassora qui a conçu et réalisé l'application et son électronique, faisant d'une idée pour sa voiture un système pour tous les conducteurs.
+102|تەنها شیکاری و ڕوونکردنەوە — بێ کۆنترۆڵ و بێ سڕینەوەی کۆد|فقط تحلیل و توضیح — بدون کنترل و بدون پاک کردن کد|Yalnızca analiz ve açıklama — kontrol veya kod silme yok|Solo análisis y explicación — sin controlar salidas ni borrar códigos|Nur Analyse und Erklärung — keine Steuerung, kein Codelöschen|Analyse et explication uniquement — aucune commande ni effacement de codes
+103|ئەندرۆید قەبارەی ئاگاداری شاشەی قفڵ دیاری دەکات. ئەگەر بەرنامە داتا وەرنەگرێت خوێندنەوەی نوێ پیشان نادات.|اندروید اندازه اعلان صفحه قفل را تعیین می‌کند. وقتی برنامه داده نگیرد، مقدار تازه نشان نمی‌دهد.|Kilit ekranı bildirim boyutunu Android belirler. Uygulama veri almayı bırakırsa yeni değer göstermez.|Android controla el tamaño de la notificación. No muestra lecturas nuevas si la app deja de recibirlas.|Android bestimmt die Größe der Sperrbildschirm-Mitteilung. Ohne Empfang werden keine neuen Werte angezeigt.|Android décide de la taille de la notification. Aucune nouvelle valeur si l'application n'en reçoit plus.
+104|تەلەفۆنی ئەندرۆید HCE|گوشی اندروید HCE|Android HCE telefon|Teléfono Android HCE|Android-HCE-Telefon|Téléphone Android HCE
+105|مۆدێلی لاتەنیشتی ئۆتۆمبێل|مدل زاویه‌دار خودرو|Açılı araç modeli|Modelo de coche en ángulo|Schräges Fahrzeugmodell|Modèle de voiture de trois quarts
+106|جیڕنی لە لاوە، دەرگای شۆفێر و چراکان|جرنی از زاویه، در راننده و چراغ‌ها|Açılı Journey, sürücü kapısı ve farlar|Journey en ángulo, puerta del conductor y luces|Journey schräg, Fahrertür und Licht|Journey de trois quarts, porte conducteur et feux
+107|لاتەنیشت — دەرگای شۆفێر و چراکان|زاویه‌دار — در راننده و چراغ‌ها|Açılı — sürücü kapısı ve farlar|En ángulo — puerta del conductor y luces|Schräg — Fahrertür und Licht|De trois quarts — porte conducteur et feux
+108|هەر وەستانێک 3 خولەک یان زیاتر لێرە دەردەکەوێت.|هر توقف ۳ دقیقه یا بیشتر اینجا دیده می‌شود.|3 dakika ve üzeri her duraklama burada görünür.|Aquí aparece cualquier parada de 3 minutos o más.|Jeder Halt ab 3 Minuten erscheint hier.|Tout arrêt de 3 minutes ou plus apparaît ici.
+109|وشەی نهێنی APN — ئارەزوومەندانە|رمز APN — اختیاری|APN şifresi — isteğe bağlı|Contraseña APN — opcional|APN-Passwort — optional|Mot de passe APN — facultatif
+110|ناوی بەکارهێنەری APN — ئارەزوومەندانە|نام کاربری APN — اختیاری|APN kullanıcı adı — isteğe bağlı|Usuario APN — opcional|APN-Benutzername — optional|Identifiant APN — facultatif
+111|بەرنامە|برنامه|Uygulama|Aplicación|App|Application
+112|App Group بەردەست نییە؛ Keychain دەپشکنین|کانتینر App Group در دسترس نیست؛ بررسی Keychain|App Group kapsayıcısı yok; Keychain deneniyor|Contenedor App Group no disponible; probando Keychain|App-Group-Container nicht verfügbar; Keychain wird geprüft|Conteneur App Group indisponible ; vérification du trousseau
+113|هاوبەشی App Group بەردەستە|اشتراک App Group در دسترس است|App Group paylaşımı kullanılabilir|Uso compartido de App Group disponible|App-Group-Freigabe verfügbar|Partage App Group disponible
+114|ڕێکخستنی بەرنامە|تنظیمات برنامه|Uygulama ayarları|Ajustes de la app|App-Einstellungen|Réglages de l'application
+115|وەشانی بەرنامە|نسخه برنامه|Uygulama sürümü|Versión de la app|App-Version|Version de l'application
+116|پاشەکەوتی ناو بەرنامە گەیشتنی ویدجێت ناسەلمێنێت. ئەگەر خوێندنەوەکان لەسەر ویدجێت دەرکەوتن، هاوبەشی سەرکەوتووە.|ذخیره داخل برنامه دسترسی ویجت را ثابت نمی‌کند. اگر مقادیر روی ویجت دیده شوند، اشتراک موفق است.|Uygulama içi kayıt, uzantı erişimini kanıtlamaz. Değerler widget'ta görünüyorsa paylaşım çalışıyor.|Guardar en la app no demuestra el acceso del widget. Si las lecturas aparecen en el widget, funciona.|Speichern in der App beweist den Zugriff nicht. Erscheinen die Werte im Widget, klappt die Freigabe.|L'enregistrement dans l'app ne prouve pas l'accès du widget. Si les valeurs s'y affichent, le partage fonctionne.
+117|ڕووکار|ظاهر|Görünüm|Apariencia|Darstellung|Apparence
+118|ڕووکار و زمان|ظاهر و زبان|Görünüm ve dil|Apariencia e idioma|Darstellung und Sprache|Apparence et langue
+119|نزیکبوونەوە و دوورکەوتنەوە|نزدیک شدن و دور شدن|Yaklaşma ve uzaklaşma|Acercamiento y alejamiento|Annähern und Entfernen|Approche et éloignement
+120|نزیک بوویتەوە — تەلەفۆن دۆزرایەوە|نزدیک خودرو شدید — گوشی شناسایی شد|Araca yaklaşıyorsunuz — telefon algılandı|Acercándose al vehículo — teléfono detectado|Annäherung — Telefon erkannt|Approche du véhicule — téléphone détecté
+121|نزیک بوویتەوە — ئۆتۆمبێل کرایەوە|نزدیک خودرو شدید — قفل باز شد|Araca yaklaşıyorsunuz — kilit açıldı|Acercándose — vehículo abierto|Annäherung — Fahrzeug entriegelt|Approche — véhicule déverrouillé
+122|پەسەندکردن|تأیید|Onayla|Aprobar|Genehmigen|Approuver
+123|پەسەندکردنی خاوەنی نوێی Sayarti IQ|تأیید مالک جدید Sayarti IQ|Yeni Sayarti IQ sahibini onayla|Aprobar nuevo propietario de Sayarti IQ|Neuen Sayarti-IQ-Besitzer genehmigen|Approuver un nouveau propriétaire Sayarti IQ
+124|پەسەندکردنی ئامێری خاوەن|تأیید دستگاه مالک|Sahip cihazını onayla|Aprobar dispositivo del propietario|Besitzergerät genehmigen|Approuver l'appareil du propriétaire
+125|پەسەندکردن بە Face ID|تأیید با Face ID|Face ID ile onayla|Aprobar con Face ID|Mit Face ID genehmigen|Approuver avec Face ID
+126|دوورییە نزیکەییەکان|فاصله‌های تقریبی|Yaklaşık mesafeler|Distancias aproximadas|Ungefähre Entfernungen|Distances approximatives
+127|نووستووە / چاوەڕێی هەڵسان|خواب / منتظر بیدار شدن|Uykuda / uyanması bekleniyor|Dormido / esperando activación|Schläft / wartet aufs Aufwachen|En veille / en attente de réveil
+128|پارچەی OBDی دیاریکراو|آداپتور OBD اختصاصی|Atanan OBD adaptörü|Adaptador OBD asignado|Zugewiesener OBD-Adapter|Adaptateur OBD attribué
+129|یاریدەدەر|دستیار|Asistan|Asistente|Assistent|Assistant
+130|لەسەر کیلۆمەترپێو|در کیلومتر|Kilometre sayacında|En el cuentakilómetros|Bei Kilometerstand|Au compteur
+131|سەرەتای هەموو مانگێک: دووری، گەشت، بەنزین، باتری و سێرڤیسی مانگی پێشوو.|اول هر ماه: مسافت، سفرها، سوخت، باتری و سرویس ماه قبل.|Her ayın başında: geçen ayın mesafesi, yolculukları, yakıtı, aküsü ve bakımı.|Al inicio de cada mes: distancia, viajes, combustible, batería y mantenimiento del mes anterior.|Zum Monatsanfang: Strecke, Fahrten, Kraftstoff, Batterie und Wartung des Vormonats.|Au début de chaque mois : distance, trajets, carburant, batterie et entretien du mois écoulé.
+132|خۆکار|خودکار|Otomatik|Automático|Auto|Auto
+133|خۆکار|خودکار|OTO|AUTO|AUTO|AUTO
+134|خۆکار|خودکار|Otomatik|Automático|Automatisch|Automatique
+135|کیلێسی خۆکار لە وەشانی تاقیکاری FRESH ناچالاکە|ورود بدون کلید خودکار در فریمور آزمایشی FRESH غیرفعال است|FRESH test yazılımında otomatik anahtarsız giriş kapalı|La entrada sin llave está desactivada en el firmware FRESH de pruebas|Keyless ist in der FRESH-Testfirmware deaktiviert|L'accès sans clé est désactivé dans le micrologiciel de test FRESH
+136|ڕیزبەندی دۆخی خۆکار|ترتیب حالت خودکار|Otomatik mod sırası|Orden del modo automático|Reihenfolge im Automatikmodus|Ordre du mode automatique
+137|بەردەستە|موجود|Mevcut|Disponible|Verfügbar|Disponible
+138|خوێندنەوە بەردەستەکان لە سنووری ئاگاداری تێنەپەڕیون.|مقادیر موجود از آستانه‌های هشدار عبور نکرده‌اند.|Mevcut değerler uyarı eşiklerini aşmıyor.|Las lecturas no superan los umbrales de alerta.|Die Werte überschreiten keine Warnschwellen.|Les valeurs ne dépassent pas les seuils d'alerte.
+139|تێکڕا لەکاتی وەستان|میانگین هنگام توقف|Dururken ortalama|Media en reposo|Ruhedurchschnitt|Moyenne au repos
+140|تێکڕای بارکردن|میانگین شارژ|Ortalama şarj|Carga media|Durchschnittliches Laden|Charge moyenne
+141|تێکڕای خێرایی|سرعت متوسط|Ortalama hız|Velocidad media|Durchschnittstempo|Vitesse moyenne
+142|تێکڕا |میانگین |ort. |media |Ø |moy.
+143|بەئاگایە|بیدار|Uyanık|Activo|Wach|Actif
+144|دوور لە ئۆتۆمبێل — بەستراوە لە ڕێگەی سێرڤەر|دور از خودرو — متصل از طریق سرور|Araçtan uzakta — sunucu üzerinden bağlı|Lejos del coche — conectado por servidor|Nicht beim Auto — über Server verbunden|Loin de la voiture — connecté via le serveur
+145|تاریککردنی پاشبنەما|تیرگی پس‌زمینه|Arka plan karartma|Atenuación del fondo|Hintergrund abdunkeln|Assombrissement du fond
+146|پاشەکەوتی یەدەگ|پشتیبان‌گیری|Yedekleme|Copia de seguridad|Sicherung|Sauvegarde
+147|باتری|باتری|Akü|Batería|Batterie|Batterie
+148|باتری لەکاتی وەستاندا دادەبەزێت|باتری هنگام پارک افت می‌کند|Park halinde akü düşüyor|La batería baja aparcado|Batterie sinkt im Stand|La batterie baisse à l'arrêt
+149|باتری نایابە|باتری عالی|Akü mükemmel|Batería excelente|Batterie ausgezeichnet|Batterie excellente
+150|باتری مامناوەندە|باتری متوسط|Akü orta|Batería regular|Batterie mäßig|Batterie moyenne
+151|باتری لاواز دەبێت|باتری ضعیف‌تر می‌شود|Akü zayıflıyor|La batería se debilita|Batterie wird schwächer|La batterie faiblit
+152|باتری باشە|باتری خوب|Akü iyi|Batería buena|Batterie gut|Batterie bonne
+153|باتری کەمە — ئۆتۆمبێل داگیرسێنە یان باریبکە|باتری کم است — خودرو را روشن کنید یا شارژ کنید|Akü düşük — aracı çalıştırın veya şarj edin|Batería baja — arranque el coche o cárguela|Batterie schwach — Auto starten oder laden|Batterie faible — démarrez ou rechargez
+154|ڤۆڵتی باتری|ولتاژ باتری|Akü voltajı|Voltaje de batería|Batteriespannung|Tension batterie
+155|ڤۆڵتی باتری نزمە|ولتاژ باتری پایین است|Akü voltajı düşük|Voltaje de batería bajo|Batteriespannung niedrig|Tension batterie faible
+156|ڤۆڵتی باتری خۆکارانە لە ESP دەخوێندرێتەوە. هیچ سویچێکی ناوخۆیی نییە.|ولتاژ باتری را ESP خودکار می‌خواند. کلید محلی شبیه‌سازی وجود ندارد.|Akü voltajı ESP tarafından otomatik okunur. Yerel bir sahte anahtar yoktur.|El ESP lee el voltaje automáticamente. No hay interruptor local simulado.|Die Spannung wird automatisch vom ESP gelesen. Es gibt keinen simulierten Schalter.|La tension est lue automatiquement par l'ESP. Aucun interrupteur simulé.
+157|ڤۆڵتی باتری زۆر نزمە|ولتاژ باتری بسیار پایین است|Akü voltajı çok düşük|Voltaje de batería muy bajo|Batteriespannung sehr niedrig|Tension batterie très faible
+158|پێش داگیرساندن ← نزمترین لەکاتی سلف. باتری ساغ لە سەرووی 10 ڤۆڵت دەمێنێتەوە. لە خوار 9.6 ئاگادار دەکرێیتەوە.|قبل از استارت ← کمترین هنگام استارت. باتری سالم بالای ۱۰ ولت می‌ماند. زیر ۹٫۶ ولت هشدار می‌گیرید.|Çalıştırma öncesi → marş anındaki en düşük. Sağlıklı akü 10 V üstünde kalır. 9,6 V altında uyarılırsınız.|Antes de arrancar → mínimo al arrancar. Una batería sana se mantiene sobre 10 V. Bajo 9,6 V recibe alerta.|Vor dem Start → Tiefstwert beim Anlassen. Gesunde Batterien bleiben über 10 V. Unter 9,6 V gibt es eine Warnung.|Avant démarrage → minimum au lancement. Une batterie saine reste au-dessus de 10 V. Sous 9,6 V, alerte.
+159|دۆخی پشکنین: دەرچەکانی ڕیمۆت ناچالاکن|حالت تست: خروجی‌های ریموت غیرفعال|Test modu: kumanda çıkışları kapalı|Modo de banco: salidas del mando desactivadas|Testmodus: Fernbedienungsausgänge aus|Mode banc : sorties télécommande désactivées
+160|تایبەتمەندی فەرمانی BLE بەردەست نییە|مشخصه فرمان BLE در دسترس نیست|BLE komut özelliği yok|Característica de órdenes BLE no disponible|BLE-Befehlsmerkmal nicht verfügbar|Caractéristique de commande BLE indisponible
+161|فەرمانی BLE پشتڕاست کرایەوە|فرمان BLE تأیید شد|BLE komutu onaylandı|Orden BLE confirmada|BLE-Befehl bestätigt|Commande BLE confirmée
+162|فەرمانی BLE سەرکەوتوو نەبوو: {0}|فرمان BLE ناموفق بود: {0}|BLE komutu başarısız: {0}|Falló la orden BLE: {0}|BLE-Befehl fehlgeschlagen: {0}|Échec de la commande BLE : {0}
+163|BLE بەستراوە|BLE متصل است|BLE bağlı|BLE conectado|BLE verbunden|BLE connecté
+164|BLE بەستراوە {0} dBm|BLE متصل {0} dBm|BLE bağlı {0} dBm|BLE conectado {0} dBm|BLE verbunden {0} dBm|BLE connecté {0} dBm
+165|BLE بەستراوە — هاوکاتکردن|BLE متصل — همگام‌سازی|BLE bağlı — eşitleniyor|BLE conectado — sincronizando|BLE verbunden — Abgleich|BLE connecté — synchronisation
+166|پەیوەندی BLE سەرکەوتوو نەبوو|اتصال BLE ناموفق|BLE bağlantısı başarısız|Falló la conexión BLE|BLE-Verbindung fehlgeschlagen|Échec de connexion BLE
+167|BLE پچڕا — دووبارە پەیوەستبوون|BLE قطع شد — اتصال دوباره|BLE koptu — yeniden bağlanılıyor|BLE desconectado — reconectando|BLE getrennt — neu verbinden|BLE déconnecté — reconnexion
+168|BLE پچڕا — قفڵی ئۆتۆمبێل دووبارە پشتڕاست کرایەوە|BLE قطع شد — قفل خودرو دوباره تأیید شد|BLE koptu — araç kilidi yeniden onaylandı|BLE desconectado — bloqueo confirmado de nuevo|BLE getrennt — Verriegelung erneut bestätigt|BLE déconnecté — verrouillage reconfirmé
+169|پچڕانەکانی BLE|قطعی‌های BLE|BLE kopmaları|Desconexiones BLE|BLE-Abbrüche|Déconnexions BLE
+170|گەڕانی BLE نێردرا بۆ ESP. 20 چرکە چاوەڕێ بکە. ئامێرە بێناوەکانیش پیشان دەدرێن.|جستجوی BLE به ESP ارسال شد. ۲۰ ثانیه صبر کنید. دستگاه‌های بی‌نام هم نمایش داده می‌شوند.|ESP'ye BLE araması gönderildi. 20 saniye bekleyin. Adsız cihazlar da gösterilir.|Búsqueda BLE enviada al ESP. Espere 20 segundos. También se muestran dispositivos sin nombre.|BLE-Suche an ESP gesendet. 20 Sekunden warten. Geräte ohne Namen werden auch angezeigt.|Recherche BLE envoyée à l'ESP. Patientez 20 s. Les appareils sans nom sont aussi affichés.
+171|دۆخی BLE|وضعیت BLE|BLE durumu|Estado BLE|BLE-Status|État BLE
+172|BLE لە دۆخی دیمۆ وەستاوە|BLE در حالت نمایشی متوقف است|Demo modunda BLE askıda|BLE suspendido en modo demo|BLE im Demomodus pausiert|BLE suspendu en mode démo
+173|شین|آبی|Mavi|Azul|Blau|Bleu
+174|ناوی پارچەی بلوتووس، نموونە V-LINK|نام آداپتور بلوتوث، مثلاً V-LINK|Bluetooth adaptör adı, ör. V-LINK|Nombre del adaptador Bluetooth, p. ej. V-LINK|Name des Bluetooth-Adapters, z. B. V-LINK|Nom de l'adaptateur Bluetooth, ex. V-LINK
+175|بۆردی بلوتووس|برد بلوتوث|Bluetooth kartı|Placa Bluetooth|Bluetooth-Platine|Carte Bluetooth
+176|بلوتووس کوژاوەیە. دایگیرسێنە و دووبارە بگەڕێ.|بلوتوث خاموش است. روشن کنید و دوباره جستجو کنید.|Bluetooth kapalı. Açıp yeniden arayın.|Bluetooth está apagado. Actívelo y busque otra vez.|Bluetooth ist aus. Einschalten und erneut suchen.|Le Bluetooth est désactivé. Activez-le et relancez.
+177|پلەی گەرمی بۆردی بلوتووس|دمای برد بلوتوث|Bluetooth kartı sıcaklığı|Temperatura de la placa Bluetooth|Temperatur der Bluetooth-Platine|Température de la carte Bluetooth
+178|بە بلوتووس بەستراوە، بەڵام هێشتا ڕێگەپێدراو نییە.|با بلوتوث جفت شده ولی هنوز مجاز به کنترل نیست.|Bluetooth eşleşti ama henüz kontrole yetkili değil.|Emparejado por Bluetooth, pero aún sin permiso de control.|Per Bluetooth gekoppelt, aber noch nicht zur Steuerung freigegeben.|Appairé en Bluetooth, mais pas encore autorisé à commander.
+179|بلوتووس ئامادەیە|بلوتوث آماده است|Bluetooth hazır|Bluetooth listo|Bluetooth bereit|Bluetooth prêt
+180|کێشەی بۆدی (دەرگا، کورسی، ئێرباگ…)|ایراد بدنه (درها، صندلی‌ها، کیسه هوا…)|Gövde arızası (kapılar, koltuklar, hava yastığı…)|Avería de carrocería (puertas, asientos, airbags…)|Karosseriefehler (Türen, Sitze, Airbags…)|Défaut carrosserie (portes, sièges, airbags…)
+181|هەردوو سیگناڵ چالاکن|هر دو راهنما فعال|İki sinyal de açık|Ambos intermitentes activos|Beide Blinker aktiv|Les deux clignotants actifs
+182|برێک و پاد|ترمز و لنت|Fren ve balatalar|Frenos y pastillas|Bremsen und Beläge|Freins et plaquettes
+183|ڕووناکی|روشنایی|Parlaklık|Brillo|Helligkeit|Luminosité
+184|وشەی نهێنی سێرڤەر|رمز سرور|Sunucu şifresi|Contraseña del servidor|Broker-Passwort|Mot de passe du serveur

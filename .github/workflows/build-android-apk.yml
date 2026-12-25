@@ -41,12 +41,12 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -4
-          cp "$APK" Sayarti-IQ-Android-2.4.195-183.apk
+          cp "$APK" Sayarti-IQ-Android-2.4.196-184.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Sayarti-IQ-Android-2.4.195-183-APK
+          name: Sayarti-IQ-Android-2.4.196-184-APK
           path: |
-            Sayarti-IQ-Android-2.4.195-183.apk
+            Sayarti-IQ-Android-2.4.196-184.apk
             Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Sayarti-IQ-Android-2.4.195-183-APK
+          name: Sayarti-IQ-Android-2.4.196-184-APK
           path: packages
       - name: Enable KVM
         run: |

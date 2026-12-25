@@ -6,8 +6,8 @@ import UIKit
     private static var busy = false
     static func run(_ action: String, deviceID: String) async {
         let devices = DeviceStore()
-        let english = UserDefaults.standard.string(forKey: "journey.settings.language") == "en"
-        func text(_ ar: String, _ en: String) -> String { english ? en : ar }
+        let english = JourneyI18n.code != "ar"
+        func text(_ ar: String, _ en: String) -> String { JL(ar, en) }
         let demo = UserDefaults.standard.bool(forKey: "journey.demo.enabled")
         // Never let a stale Live Activity for a real car control the simulator,
         // or a stale demo activity dispatch a physical vehicle command.

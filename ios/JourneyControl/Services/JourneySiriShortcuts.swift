@@ -9,7 +9,7 @@ private func siriDeviceID() -> String? { DeviceStore().selectedDevice?.deviceID 
 
 @MainActor
 private func siriText(_ ar: String, _ en: String) -> String {
-    UserDefaults.standard.string(forKey: "journey.settings.language") == "en" ? en : ar
+    JL(ar, en)
 }
 
 @MainActor

@@ -1,0 +1,184 @@
+369|پشکنین و CAN|عیب‌یابی و CAN|Tanı ve CAN|Diagnóstico y CAN|Diagnose und CAN|Diagnostic et CAN
+370|ڕاپۆرتی پشکنین وەرگیرا|عیب‌یابی با موفقیت دریافت شد|Tanı başarıyla alındı|Diagnóstico recibido|Diagnose empfangen|Diagnostic reçu
+371|پەیوەندی ڕاستەوخۆ|اتصال مستقیم|Doğrudan bağlantı|Conexión directa|Direktverbindung|Connexion directe
+372|سیم کارت بکوژێنەوە|خاموش کردن سیم|SIM'i kapat|Desactivar SIM|SIM ausschalten|Désactiver la SIM
+373|MQTT بپچڕێنە|قطع MQTT|MQTT bağlantısını kes|Desconectar MQTT|MQTT trennen|Déconnecter MQTT
+374|بەستراو نییە|قطع|Bağlı değil|Desconectado|Getrennt|Déconnecté
+375|BLE دەپچڕێنێت و فەرمانەکانی ESP دەوەستێنێت. کۆنترۆڵی دیمۆ لەژێر وێنەکە دەردەکەوێت.|BLE قطع و فرمان‌های ESP مسدود می‌شود. کنترل‌های نمایشی زیر تصویر دیده می‌شوند.|BLE'yi keser ve ESP komutlarını engeller. Demo kontrolleri araç görselinin altında görünür.|Desconecta BLE y bloquea órdenes al ESP. Los controles demo aparecen bajo la imagen.|Trennt BLE und blockiert ESP-Befehle. Die Demo-Steuerung erscheint unter dem Bild.|Déconnecte le BLE et bloque les commandes. Les commandes de démo apparaissent sous l'image.
+376|جۆری پیشاندان|حالت نمایش|Görüntü modu|Modo de visualización|Anzeigemodus|Mode d'affichage
+377|شاشە داگیرسێنە|نمایشگر روشن|Ekran açık|Pantalla encendida|Anzeige ein|Affichage activé
+378|زانیاری پیشاندراو|اطلاعات نمایش‌داده‌شده|Gösterilen bilgi|Información mostrada|Angezeigte Information|Information affichée
+379|دووری|مسافت|Mesafe|Distancia|Strecke|Distance
+380|دووری خەمڵاندنە: BLE هێزی سیگناڵ دەپێوێت کە دیوار و شوێنی تەلەفۆن کاری تێدەکەن.|فاصله تقریبی است: BLE قدرت سیگنال را می‌سنجد که دیوار و محل گوشی بر آن اثر دارند.|Mesafe tahminidir: BLE sinyal gücünü ölçer; duvarlar ve telefonun yeri etkiler.|La distancia es estimada: BLE mide la señal, afectada por paredes y la posición del teléfono.|Die Entfernung ist geschätzt: BLE misst die Signalstärke, die Wände und Telefonposition beeinflussen.|Distance estimée : le BLE mesure le signal, influencé par les murs et la position du téléphone.
+381|دووری نزیکەییە چونکە BLE هێزی سیگناڵ دەپێوێت. دوای تاقیکردنەوە لە دەوری ئۆتۆمبێل چالاکی بکە.|فاصله تقریبی است چون BLE قدرت سیگنال را می‌سنجد. پس از آزمایش دور خودرو فعال کنید.|BLE sinyal gücünü ölçtüğü için mesafe yaklaşıktır. Araç çevresinde test ettikten sonra açın.|La distancia es aproximada porque BLE mide la señal. Actívelo tras probar alrededor del coche.|Die Entfernung ist ungefähr, da BLE die Signalstärke misst. Nach Test rund ums Auto aktivieren.|Distance approximative car le BLE mesure le signal. Activez après essai autour de la voiture.
+382|دووری تۆمارکراو لە هەفتەیەکدا. ئەگەر بەرنامە داخرابێت لەوانەیە تۆمار بوەستێت.|مسافت ثبت‌شده محلی در یک هفته. با بسته بودن برنامه ممکن است ثبت متوقف شود.|Bir haftalık yerel mesafe. Uygulama kapalıyken kayıt durabilir.|Distancia registrada en una semana. Puede detenerse con la app cerrada.|Lokal erfasste Strecke einer Woche. Bei geschlossener App kann die Aufzeichnung stoppen.|Distance enregistrée sur une semaine. L'enregistrement peut s'arrêter si l'app est fermée.
+383|دووری دوایین 7 ڕۆژ|مسافت ۷ روز اخیر|Son 7 günün mesafesi|Distancia de los últimos 7 días|Strecke der letzten 7 Tage|Distance des 7 derniers jours
+384|تەواو|تمام|Tamam|Listo|Fertig|Terminé
+385|ئێستا کرا|انجام شد|Şimdi yapıldı|Hecho ahora|Jetzt erledigt|Fait maintenant
+386|تەواو بوو.|انجام شد.|Tamamlandı.|Hecho.|Fertig.|Terminé.
+387|دەرگا کراوەیە|در باز است|Kapı açık|Puerta abierta|Tür offen|Porte ouverte
+388|دەرگاکان|درها|Kapılar|Puertas|Türen|Portes
+389|دەرگا و سندوق|درها و صندوق|Kapılar ve bagaj|Puertas y portón|Türen und Heckklappe|Portes et hayon
+390|دەرگاکان داخراون|درها بسته‌اند|Kapılar kapalı|Puertas cerradas|Türen geschlossen|Portes fermées
+391|دەرگا، سندوق و دەمیانە|درها، صندوق و کاپوت|Kapılar, bagaj ve kaput|Puertas, portón y capó|Türen, Heckklappe und Haube|Portes, hayon et capot
+392|ڕاپۆرت بە بلوتووس وەربگرە|دریافت عیب‌یابی با بلوتوث|Tanıyı Bluetooth ile indir|Descargar diagnóstico por Bluetooth|Diagnose per Bluetooth laden|Télécharger le diagnostic par Bluetooth
+393|ڕاپۆرت بە ئینتەرنێت وەربگرە|دریافت عیب‌یابی با اینترنت|Tanıyı internetten indir|Descargar diagnóstico por Internet|Diagnose per Internet laden|Télécharger le diagnostic par Internet
+394|ڕاپۆرتی تەواوی ESP وەربگرە|دریافت عیب‌یابی کامل ESP|Tam ESP tanısını indir|Descargar diagnóstico completo del ESP|Vollständige ESP-Diagnose laden|Télécharger le diagnostic complet de l'ESP
+395|کات تەواو بوو؛ فایلی ناتەواو فڕێدرا. دووبارە هەوڵبدەرەوە.|مهلت دانلود تمام شد؛ فایل ناقص حذف شد. دوباره بزنید.|Süre doldu; eksik dosya silindi. Tekrar dokunun.|Tiempo agotado; archivo incompleto descartado. Toque para reintentar.|Zeitüberschreitung; unvollständige Datei verworfen. Erneut tippen.|Délai dépassé ; fichier incomplet supprimé. Touchez pour réessayer.
+396|شۆفێر|راننده|Sürücü|Conductor|Fahrer|Conducteur
+397|پشتی شۆفێر: بەردەست نییە|عقب راننده: در دسترس نیست|Sürücü arkası: yok|Trasera del conductor: no disponible|Hinten Fahrerseite: nicht verfügbar|Arrière conducteur : indisponible
+398|لێخوڕین|رانندگی|Sürüş|Conducción|Fahren|Conduite
+399|کاتی لێخوڕین|مدت رانندگی|Sürüş süresi|Tiempo de conducción|Fahrzeit|Temps de conduite
+400|ئەم هەفتەیە {0} جار دابەزیە خوار 10.5 ڤۆڵت.|این هفته {0} بار زیر ۱۰٫۵ ولت رفت.|Bu hafta {0} kez 10,5 V altına düştü.|Bajó de 10,5 V {0} veces esta semana.|Diese Woche {0}-mal unter 10,5 V.|Passée sous 10,5 V {0} fois cette semaine.
+401|کاتی هاتووە|موعدش رسیده|Zamanı geldi|Pendiente|Fällig|À faire
+402|کاتی هاتووە: {0}|موعد رسیده: {0}|Zamanı geldi: {0}|Toca ahora: {0}|Jetzt fällig: {0}|À faire : {0}
+403|ماوە|مدت|Süre|Duración|Dauer|Durée
+404|نموونە: ئەگەر ڕۆنت لە 204000 گۆڕیوە، لێرە بینووسە و بەرنامە ماوە لە کیلۆمەترپێو دەژمێرێت.|مثلاً اگر روغن را در ۲۰۴۰۰۰ عوض کرده‌اید، اینجا بنویسید تا برنامه باقیمانده را حساب کند.|Örn. yağ 204000'de değiştiyse buraya yazın; uygulama kalanı sayaçtan hesaplar.|Ej.: si cambió el aceite a los 204000, anótelo y la app calcula lo que queda.|Z. B. Ölwechsel bei 204000 eintragen, die App zählt den Rest ab.|Ex. : vidange faite à 204000 ? Saisissez-le et l'app calcule le reste.
+405|دەستکاری|ویرایش|Düzenle|Editar|Bearbeiten|Modifier
+406|دەستکاری ئۆتۆمبێل|ویرایش خودرو|Aracı düzenle|Editar coche|Auto bearbeiten|Modifier la voiture
+407|دەستکاری کلیل|ویرایش کلید|Anahtarı düzenle|Editar llave|Schlüssel bearbeiten|Modifier la clé
+408|دەستکاری بەنزین تێکردن|ویرایش سوخت‌گیری|Yakıt alımını düzenle|Editar repostaje|Tankvorgang bearbeiten|Modifier le plein
+409|ئیمەیڵ|ایمیل|E-posta|Correo|E-Mail|E-mail
+410|سیستەمی دووکەڵ|سیستم آلایندگی|Emisyon sistemi|Control de emisiones|Abgasreinigung|Antipollution
+411|بەتاڵ تۆمارکرا (63). تا نیوە پڕی بکە و «نیوەی تانکی ئێستا» دابگرە، دواتر پڕی بکە و «تانکی پڕە» دابگرە. ئۆتۆمبێل دەبێت داگیرسابێت.|خالی ثبت شد (۶۳). تا نیمه پر کنید و «الان نصف» را بزنید، سپس پر کنید و «الان پر است». خودرو باید روشن باشد.|Boş kaydedildi (63). Yarıya doldurup “Şimdi yarım”a, sonra doldurup “Şimdi dolu”ya dokunun. Araç açık olmalı.|Vacío registrado (63). Llene a la mitad y toque «Medio ahora», luego llene y toque «Lleno ahora». Coche encendido.|Leer gespeichert (63). Halb tanken und „Jetzt halb“ tippen, dann volltanken und „Jetzt voll“. Zündung an.|Vide enregistré (63). Remplissez à moitié et touchez « Moitié », puis faites le plein et touchez « Plein ». Contact mis.
+413|بلوتووس چالاک بکە|بلوتوث را فعال کنید|Bluetooth'u aç|Activar Bluetooth|Bluetooth aktivieren|Activer le Bluetooth
+414|بلوتووس چالاک بکە و دووبارە بگەڕێ|بلوتوث را فعال و دوباره جستجو کنید|Bluetooth'u açıp yeniden arayın|Active Bluetooth y busque otra vez|Bluetooth aktivieren und erneut suchen|Activez le Bluetooth et relancez
+415|سیم کارت / 4G داگیرسێنە|فعال کردن سیم‌کارت / 4G|Hücresel / 4G'yi aç|Activar datos / 4G|Mobilfunk / 4G aktivieren|Activer la 4G
+416|دیمۆ چالاک بکە|فعال کردن دمو|Demoyu aç|Activar demo|Demo aktivieren|Activer la démo
+417|وایفای ESP چالاک بکە|فعال کردن Wi-Fi ESP|ESP Wi-Fi'yi aç|Activar Wi-Fi del ESP|ESP-WLAN aktivieren|Activer le Wi-Fi de l'ESP
+418|سەرەتا Face ID لە ڕێکخستنی ئایفۆن چالاک بکە.|ابتدا Face ID را در تنظیمات آیفون فعال کنید.|Önce iPhone ayarlarından Face ID'yi açın.|Active primero Face ID en los ajustes del iPhone.|Zuerst Face ID in den iPhone-Einstellungen aktivieren.|Activez d'abord Face ID dans les réglages.
+419|شاشەی HUD داگیرسێنە|فعال کردن نمایشگر HUD|HUD ekranını aç|Activar pantalla HUD|HUD-Anzeige aktivieren|Activer l'affichage HUD
+420|Live Activities لە ڕێکخستنی ئایفۆن چالاک بکە تا دۆخی ئۆتۆمبێل لەسەر شاشەی قفڵ دەرکەوێت.|برای نمایش وضعیت روی صفحه قفل، Live Activities را در تنظیمات آیفون فعال کنید.|Kilit ekranında araç durumunu görmek için Canlı Etkinlikler'i açın.|Active Actividades en directo para ver el estado en la pantalla bloqueada.|Live-Aktivitäten aktivieren, um den Status auf dem Sperrbildschirm zu sehen.|Activez les Activités en direct pour voir l'état sur l'écran verrouillé.
+421|چوونەژوورەوەی زیرەک چالاک بکە|فعال کردن ورود هوشمند|Akıllı girişi aç|Activar acceso inteligente|Keyless aktivieren|Activer l'accès intelligent
+422|پەیوەندی MQTTی پارێزراو|اتصال MQTT رمزنگاری‌شده|Şifreli MQTT bağlantısı|Conexión MQTT cifrada|Verschlüsselte MQTT-Verbindung|Connexion MQTT chiffrée
+423|بزوێنەر|موتور|Motor|Motor|Motor|Moteur
+424|کۆمپیوتەری بزوێنەر و بازنەکانی|کامپیوتر موتور و مدارها|Motor beyni ve devreleri|Centralita del motor y circuitos|Motorsteuergerät und Stromkreise|Calculateur moteur et circuits
+425|پلەی ئاوی بزوێنەر °C|دمای آب موتور °C|Motor suyu °C|Refrigerante °C|Kühlmittel °C|Liquide moteur °C
+426|پلەی ئاوی بزوێنەر °F|دمای آب موتور °F|Motor suyu °F|Refrigerante °F|Kühlmittel °F|Liquide moteur °F
+427|بزوێنەر زۆر گەرم بووە|موتور داغ کرده|Motor aşırı ısınıyor|El motor se sobrecalienta|Motor überhitzt|Le moteur surchauffe
+428|بزوێنەر کوژاوەیە|موتور خاموش|Motor kapalı|Motor apagado|Motor aus|Moteur éteint
+429|ڕۆنی بزوێنەر|روغن موتور|Motor yağı|Aceite de motor|Motoröl|Huile moteur
+430|بزوێنەر داگیرساوە|موتور روشن|Motor açık|Motor encendido|Motor an|Moteur allumé
+431|خوێندنەوەی بزوێنەر|خوانش موتور|Motor okuması|Lectura del motor|Motorwert|Lecture moteur
+432|خوێندنەوەی بزوێنەر بەردەست نییە|خوانش موتور در دسترس نیست|Motor verisi yok|Lectura del motor no disponible|Motorwert nicht verfügbar|Lecture moteur indisponible
+433|خولی بزوێنەر RPM|دور موتور RPM|Motor devri RPM|RPM del motor|Motordrehzahl RPM|Régime moteur RPM
+434|بزوێنەر کار دەکات|موتور روشن است|Motor çalışıyor|Motor en marcha|Motor läuft|Moteur en marche
+435|بزوێنەر گەرمتر لە ئاساییە|دمای موتور بالاتر از عادی|Motor normalden sıcak|Motor más caliente de lo normal|Motor läuft warm|Moteur un peu chaud
+436|داگیرساندن و کوژاندنەوەی بزوێنەر|روشن و خاموش کردن موتور|Motor çalıştırma ve durdurma|Arranque y parada del motor|Motor starten und stoppen|Démarrage et arrêt du moteur
+437|بزوێنەر داگیرسا|موتور روشن شد|Motor çalıştı|Motor arrancado|Motor gestartet|Moteur démarré
+438|دۆخی بزوێنەر|وضعیت موتور|Motor durumu|Estado del motor|Motorstatus|État du moteur
+439|دۆخی بزوێنەر نەزانراوە|وضعیت موتور نامشخص|Motor durumu bilinmiyor|Estado del motor desconocido|Motorstatus unbekannt|État du moteur inconnu
+440|بزوێنەر ناگاتە پلەی ئاسایی|موتور به دمای عادی نمی‌رسد|Motor yeterince ısınmıyor|El motor no alcanza temperatura|Motor wird nicht warm genug|Le moteur reste trop froid
+441|بزوێنەر کوژایەوە|موتور خاموش شد|Motor durdu|Motor parado|Motor gestoppt|Moteur arrêté
+442|پلەی گەرمی بزوێنەر لە ئاسایی بەرزترە|دمای موتور بالاتر از حد عادی است|Motor sıcaklığı normalin üstünde|Temperatura del motor sobre lo normal|Motortemperatur über normal|Température moteur au-dessus de la normale
+443|ناوێک بۆ کارتەکە بنووسە|نام کارت را وارد کنید|Kart adı girin|Escriba un nombre para la tarjeta|Kartennamen eingeben|Saisissez un nom de carte
+444|ناو و ناسێنەری ئامێر بنووسە|نام و شناسه دستگاه را وارد کنید|Ad ve cihaz kimliği girin|Introduzca nombre e ID del dispositivo|Name und Geräte-ID eingeben|Saisissez un nom et l'identifiant
+445|APN بنووسە|APN را وارد کنید|APN girin|Introduzca el APN|APN eingeben|Saisissez l'APN
+446|سەرەتا ڕێکخستنی MQTT بنووسە|ابتدا تنظیمات MQTT را وارد کنید|Önce MQTT ayarlarını girin|Introduzca primero los ajustes MQTT|Zuerst MQTT-Einstellungen eingeben|Saisissez d'abord les réglages MQTT
+447|کیلۆمەترپێو بنووسە|کیلومتر خودرو را وارد کنید|Kilometre sayacını girin|Introduzca el cuentakilómetros|Kilometerstand eingeben|Saisissez le kilométrage
+448|یەک جار کیلۆمەترپێو بنووسە، دواتر بەرنامە دووری GPS زیاد دەکات.|یک بار کیلومتر را وارد کنید؛ برنامه مسافت GPS را اضافه می‌کند.|Sayacı bir kez girin; uygulama GPS ile gidilen km'yi ekler.|Introdúzcalo una vez; la app suma los km del GPS.|Einmal eingeben; die App addiert die GPS-Kilometer.|Saisissez-le une fois ; l'app ajoute les km GPS.
+449|خوێندنەوەی کیلۆمەترپێو بنووسە|عدد کیلومتر را وارد کنید|Kilometre değerini girin|Introduzca la lectura del cuentakilómetros|Kilometerstand eingeben|Saisissez la valeur du compteur
+450|کیلۆمەترپێو بنووسە تا بژمێردرێت|کیلومتر را وارد کنید تا حساب شود|Takip için sayacı girin|Introduzca el cuentakilómetros para seguirlo|Kilometerstand zum Verfolgen eingeben|Saisissez le kilométrage pour le suivi
+451|یەک جار خوێندنەوەکە بنووسە؛ بەرنامە دووری GPS زیاد دەکات.|عدد را یک بار وارد کنید؛ برنامه مسافت GPS را اضافه می‌کند.|Değeri bir kez girin; uygulama GPS mesafesini ekler.|Introduzca la lectura una vez; la app suma la distancia GPS.|Wert einmal eingeben; die App addiert die GPS-Strecke.|Saisissez la valeur une fois ; l'app ajoute la distance GPS.
+452|ESP خۆکار بە پارچەی KONNWEI پاشەکەوتکراو دەبەسترێتەوە. بێ گەڕان لە بەرنامە.|ESP خودکار به آداپتور KONNWEI ذخیره‌شده وصل می‌شود. بدون جستجو در برنامه.|ESP kayıtlı KONNWEI adaptörüne otomatik bağlanır. Uygulamada arama yok.|El ESP se conecta solo al KONNWEI guardado. Sin buscar desde la app.|Der ESP verbindet sich selbst mit dem gespeicherten KONNWEI. Keine Suche in der App.|L'ESP se connecte seul au KONNWEI enregistré. Aucune recherche dans l'app.
+453|باتری ESP|باتری ESP|ESP pili|Batería del ESP|ESP-Akku|Batterie de l'ESP
+454|پلەی گەرمی چیپی ESP|دمای تراشه ESP|ESP çip sıcaklığı|Temperatura del chip ESP|ESP-Chiptemperatur|Température de la puce ESP
+455|ESP ڕەتکردنەوەکەی پشتڕاست کردەوە|ESP رد را تأیید کرد|ESP reddi onayladı|El ESP confirmó el rechazo|ESP hat die Ablehnung bestätigt|L'ESP a confirmé le refus
+456|ESP پەسەندکردنی خاوەنی نوێی پشتڕاست کردەوە|ESP تأیید مالک جدید را ثبت کرد|ESP yeni sahibin onayını doğruladı|El ESP confirmó la aprobación del nuevo propietario|ESP hat den neuen Besitzer bestätigt|L'ESP a confirmé le nouveau propriétaire
+457|ESP سنووری ئاگاداری پاشەکەوت کرد|ESP آستانه هشدار را ذخیره کرد|ESP uyarı eşiğini kaydetti|El ESP guardó el umbral de alerta|ESP hat die Warnschwelle gespeichert|L'ESP a enregistré le seuil
+458|ESP بەستراوە|ESP متصل است|ESP bağlı|ESP conectado|ESP verbunden|ESP connecté
+459|پەیوەندی ESP|اتصال ESP|ESP bağlantısı|Conexión ESP|ESP-Verbindung|Connexion ESP
+460|ڕێکخستنی پەیوەندی ESP|تنظیمات اتصال ESP|ESP bağlantı ayarları|Ajustes de conexión del ESP|ESP-Verbindungseinstellungen|Réglages de connexion ESP
+461|ناسێنەری ئامێری ESP|شناسه دستگاه ESP|ESP cihaz kimliği|ID del dispositivo ESP|ESP-Geräte-ID|Identifiant ESP
+462|ESP پشتگیری OTAی پشتڕاست نەکردەوە. هیچ داتایەک نەنێردرا.|ESP پشتیبانی OTA را تأیید نکرد. داده‌ای ارسال نشد.|ESP OTA desteğini onaylamadı. Hiç veri gönderilmedi.|El ESP no confirmó OTA. No se envió firmware.|ESP hat OTA nicht bestätigt. Keine Daten gesendet.|L'ESP n'a pas confirmé l'OTA. Rien envoyé.
+463|ESP بەستراو نییە|ESP قطع است|ESP bağlı değil|ESP desconectado|ESP getrennt|ESP déconnecté
+464|فێرموێری ESP|فریمور ESP|ESP yazılımı|Firmware del ESP|ESP-Firmware|Micrologiciel ESP
+465|تەندروستی ESP|سلامت ESP|ESP sağlığı|Estado del ESP|ESP-Zustand|Santé de l'ESP
+466|نوێکردنەوەی ESP بە ئینتەرنێت|به‌روزرسانی ESP از اینترنت|ESP internet güncellemesi|Actualización del ESP por Internet|ESP-Update per Internet|Mise à jour ESP par Internet
+467|ESP بە تۆڕەوە دەبەسترێتەوە|ESP در حال اتصال به شبکه|ESP ağa bağlanıyor|El ESP se está conectando a la red|ESP verbindet sich mit dem Netz|L'ESP se connecte au réseau
+468|ESP بەستراو نییە؛ فەرمان نەنێردرا.|ESP آفلاین است؛ فرمان ارسال نشد.|ESP çevrimdışı; komut gönderilmedi.|ESP sin conexión; orden no enviada.|ESP offline; Befehl nicht gesendet.|ESP hors ligne ; commande non envoyée.
+469|ESP پێویستی بە ئینتەرنێتە لە ڕێگەی Wi-Fi یان سیم بۆ داگرتنی فایلەکە.|ESP برای دریافت فایل به اینترنت Wi-Fi یا سیم‌کارت نیاز دارد.|Dosyayı indirmek için ESP'nin Wi-Fi veya SIM internetine ihtiyacı var.|El ESP necesita Internet por Wi-Fi o SIM para descargar.|Der ESP braucht Internet per WLAN oder SIM zum Laden.|L'ESP a besoin d'Internet (Wi-Fi ou SIM) pour télécharger.
+470|ESP نەدۆزرایەوە؛ دووبارە بگەڕێ|ESP پیدا نشد؛ دوباره جستجو کنید|ESP bulunamadı; yeniden arayın|ESP no encontrado; busque de nuevo|ESP nicht gefunden; erneut suchen|ESP introuvable ; relancez
+471|نوێکردنەوەی OTA لە پەڕەی پشکنین و چاکسازی بەردەستە.|به‌روزرسانی OTA در صفحه عیب‌یابی و نگهداری است.|OTA güncellemeleri tanı ve bakım sayfasındadır.|Las actualizaciones OTA están en la página de diagnóstico.|OTA-Updates finden Sie auf der Diagnoseseite.|Les mises à jour OTA sont sur la page de diagnostic.
+472|وشەی نهێنی ESP|رمز ESP|ESP şifresi|Contraseña del ESP|ESP-Passwort|Mot de passe ESP
+473|خوێندنەوەی ESP ئێستا|خوانش فعلی ESP|ESP anlık değeri|Lectura actual del ESP|Aktueller ESP-Wert|Mesure ESP actuelle
+474|ESP نوێکردنەوەی ڕەتکردەوە: |ESP به‌روزرسانی را رد کرد: |ESP güncellemeyi reddetti: |El ESP rechazó la OTA: |ESP lehnte das Update ab: |L'ESP a refusé la mise à jour :
+475|گەڕانی ESP بۆ پارچەی BLE|جستجوی ESP برای آداپتور BLE|ESP BLE adaptör araması|Búsqueda de adaptadores BLE del ESP|ESP sucht BLE-Adapter|Recherche d'adaptateurs BLE par l'ESP
+476|گەڕانی ESP بۆ تۆڕی Wi-Fi|جستجوی ESP برای شبکه Wi-Fi|ESP Wi-Fi araması|Búsqueda de redes Wi-Fi del ESP|ESP sucht WLAN-Netze|Recherche de réseaux Wi-Fi par l'ESP
+477|ESP بۆ تۆڕی Wi-Fi دەگەڕێت. تۆڕی پارچەی OBD هەڵبژێرە و ئەگەر پێویست بوو وشەی نهێنی بنووسە.|ESP شبکه‌های Wi-Fi اطراف را می‌جوید. شبکه آداپتور OBD را انتخاب و در صورت نیاز رمز را وارد کنید.|ESP yakındaki Wi-Fi ağlarını arar. OBD adaptör ağını seçin, gerekirse şifresini girin.|El ESP busca redes Wi-Fi. Elija la del adaptador OBD e introduzca la contraseña si hace falta.|Der ESP sucht WLANs. Netz des OBD-Adapters wählen und ggf. Passwort eingeben.|L'ESP cherche les réseaux. Choisissez celui de l'adaptateur OBD et saisissez le mot de passe.
+478|ESP داواکاری ستانداردی OBD تەنها بۆ خوێندنەوە دەنێرێت. سڕینەوەی کۆد پێویستی بە دڵنیاکردنەوەی تۆیە.|ESP فقط درخواست‌های استاندارد خواندن OBD می‌فرستد. پاک کردن کد به تأیید شما نیاز دارد.|ESP yalnızca salt okunur OBD istekleri gönderir. Kod silmek onayınızı gerektirir.|El ESP envía solo lecturas OBD estándar. Borrar códigos requiere su confirmación.|Der ESP sendet nur lesende OBD-Anfragen. Codelöschen braucht Ihre Bestätigung.|L'ESP n'envoie que des requêtes OBD en lecture. L'effacement exige votre confirmation.
+479|ESP داواکاری ستانداردی OBD تەنها بۆ خوێندنەوە بە BLE دەنێرێت. سڕینەوەی کۆد پێویستی بە دڵنیاکردنەوەی تۆیە.|ESP فقط درخواست‌های خواندن OBD را با BLE می‌فرستد. پاک کردن کد به تأیید شما نیاز دارد.|ESP, BLE üzerinden yalnızca salt okunur OBD istekleri gönderir. Kod silmek onay gerektirir.|El ESP envía solo lecturas OBD por BLE. Borrar códigos requiere su confirmación.|Der ESP sendet über BLE nur lesende OBD-Anfragen. Codelöschen braucht Bestätigung.|L'ESP n'envoie en BLE que des lectures OBD. L'effacement exige votre confirmation.
+480|سێرڤەری ESP|سرور ESP|ESP sunucusu|Servidor del ESP|ESP-Server|Serveur ESP
+481|دۆخی ESP|وضعیت ESP|ESP durumu|Estado del ESP|ESP-Status|État de l'ESP
+482|دۆخ و پەیوەندی ESP|وضعیت و اتصال ESP|ESP durumu ve bağlantısı|Estado y conectividad del ESP|ESP-Status und Verbindung|État et connectivité de l'ESP
+483|ESP بەردەست نییە؛ فەرمان نەنێردرا|ESP در دسترس نیست؛ فرمانی ارسال نشد|ESP yok; komut gönderilmedi|ESP no disponible; no se envió la orden|ESP nicht verfügbar; kein Befehl gesendet|ESP indisponible ; aucune commande envoyée
+484|ناوی بەکارهێنەری ESP|نام کاربری ESP|ESP kullanıcı adı|Usuario del ESP|ESP-Benutzername|Identifiant ESP
+485|ESP فایلەکەی پشکنی و تەواوبوونی پشتڕاست کردەوە؛ هەڵسان بە وەشانی نوێ هێشتا پشتڕاست نەکراوەتەوە|ESP فایل را بررسی و تکمیل را اعلام کرد؛ بوت نسخه جدید هنوز تأیید نشده|ESP dosyayı doğruladı; yeni sürümle açılış henüz onaylanmadı|El ESP verificó la imagen; falta confirmar el arranque de la nueva versión|ESP hat das Image geprüft; Start der neuen Version noch nicht bestätigt|L'ESP a vérifié l'image ; le démarrage de la nouvelle version n'est pas confirmé
+486|وایفای ESP|Wi-Fi ESP|ESP Wi-Fi|Wi-Fi del ESP|ESP-WLAN|Wi-Fi de l'ESP
+487|خەمڵاندن|برآورد|tahmini|estimación|Schätzung|estimation
+488|هەوای تایەکان یەکسان بکە.|باد لاستیک‌ها را یکسان کنید.|Basınçları eşitleyin.|Iguálelos.|Druck angleichen.|Équilibrez-les.
+489|هەر %.0f کم (کیلۆمەترپێو دیاری بکە)|هر %.0f کیلومتر (کیلومتر را وارد کنید)|her %.0f km (sayacı girin)|cada %.0f km (indique el cuentakilómetros)|alle %.0f km (Kilometerstand eingeben)|tous les %.0f km (saisissez le compteur)
+490|هەر (کم)|هر (کیلومتر)|Her (km)|Cada (km)|Alle (km)|Tous les (km)
+491|هەر چەند کم (0 = تەنها بەپێی کات)|هر چند کیلومتر (0 = فقط زمانی)|Kaç km'de bir (0 = yalnız süre)|Cada km (0 = solo por tiempo)|Alle km (0 = nur nach Zeit)|Tous les km (0 = selon le temps)
+492|هەر چەند مانگ (0 = تەنها بەپێی دووری)|هر چند ماه (0 = فقط مسافتی)|Kaç ayda bir (0 = yalnız mesafe)|Cada meses (0 = solo por distancia)|Alle Monate (0 = nur nach Strecke)|Tous les mois (0 = selon la distance)
+493|هەر {0} مانگ|هر {0} ماه|Her {0} ayda|Cada {0} meses|Alle {0} Monate|Tous les {0} mois
+494|نموونە: کارتی ئەبو سەیف|مثال: کارت ابوسیف|Örnek: Ali'nin kartı|Ejemplo: tarjeta de Ali|Beispiel: Alis Karte|Exemple : carte d'Ali
+495|نموونە: جیڕنی ئەبو سەیف|مثال: جرنی ابوسیف|Örnek: Ali'nin Journey'i|Ejemplo: Journey de Ali|Beispiel: Alis Journey|Exemple : Journey d'Ali
+496|نموونە: journey-02|مثال: journey-02|Örnek: journey-02|Ejemplo: journey-02|Beispiel: journey-02|Exemple : journey-02
+497|نەخشە گەورە بکە|بزرگ کردن نقشه|Haritayı büyüt|Ampliar mapa|Karte vergrößern|Agrandir la carte
+498|هەناردە|خروجی|Dışa aktar|Exportar|Exportieren|Exporter
+499|پاشەکەوتی یەدەگ هەناردە بکە|خروجی پشتیبان|Yedeği dışa aktar|Exportar copia de seguridad|Sicherung exportieren|Exporter une sauvegarde
+500|زۆر گەورە|خیلی بزرگ|Çok büyük|Muy grande|Sehr groß|Très grand
+501|Face ID سەرکەوتوو نەبوو؛ پەسەندکردن نەنێردرا|Face ID ناموفق؛ تأیید ارسال نشد|Face ID başarısız; onay gönderilmedi|Face ID falló; aprobación no enviada|Face ID fehlgeschlagen; nicht gesendet|Échec Face ID ; approbation non envoyée
+502|Face ID پێش هەر داواکارییەک پێویستە|پیش از هر درخواست Face ID لازم است|Her istekten önce Face ID gerekir|Se requiere Face ID antes de cada solicitud|Vor jeder Anfrage ist Face ID nötig|Face ID requis avant chaque demande
+503|Face ID بۆ بەڕێوەبردنی ئامێرەکانی خاوەن پێویستە|برای مدیریت دستگاه‌های مالک Face ID لازم است|Sahip cihazlarını yönetmek için Face ID gerekir|Se requiere Face ID para gestionar dispositivos|Zur Geräteverwaltung ist Face ID nötig|Face ID requis pour gérer les appareils
+504|Face ID پشتڕاست نەکرایەوە|Face ID تأیید نشد|Face ID onaylanmadı|Face ID no confirmado|Face ID nicht bestätigt|Face ID non confirmé
+505|Face ID پشتڕاست نەکرایەوە؛ داگیرساندن هەڵوەشایەوە|Face ID تأیید نشد؛ استارت لغو شد|Face ID onaylanmadı; çalıştırma iptal edildi|Face ID no confirmado; arranque cancelado|Face ID nicht bestätigt; Start abgebrochen|Face ID non confirmé ; démarrage annulé
+506|Face ID بەردەست نییە؛ فەرمانی داگیرساندن نەنێردرا|Face ID در دسترس نیست؛ فرمان استارت ارسال نشد|Face ID yok; çalıştırma komutu gönderilmedi|Face ID no disponible; no se envió el arranque|Face ID nicht verfügbar; kein Start gesendet|Face ID indisponible ; démarrage non envoyé
+507|Face ID پشتڕاست نەکرایەوە|Face ID تأیید نشد|Face ID onaylanmadı|No se confirmó Face ID|Face ID wurde nicht bestätigt|Face ID n'a pas été confirmé
+508|Face ID پشتڕاست نەکرایەوە. هیچ فەرمانێک نەنێردرا.|Face ID تأیید نشد. هیچ فرمانی ارسال نشد.|Face ID onaylanmadı. Komut gönderilmedi.|Face ID no confirmado. No se envió ninguna orden.|Face ID nicht bestätigt. Kein Befehl gesendet.|Face ID non confirmé. Aucune commande envoyée.
+509|سەرکەوتوو نەبوو. فایلەکە بپشکنە.|ناموفق. فایل را بررسی کنید.|Başarısız. Dosyayı kontrol edin.|Error. Revise el archivo.|Fehlgeschlagen. Datei prüfen.|Échec. Vérifiez le fichier.
+510|مامناوەندە بەڵام کەم بارگاوییە. گەشتی درێژتر بکە.|متوسط ولی کم‌شارژ. مسیرهای طولانی‌تر بروید.|Orta ama az şarjlı. Daha uzun yol yapın.|Regular pero poco cargada. Haga trayectos más largos.|Mäßig, aber unterladen. Längere Strecken fahren.|Correcte mais sous-chargée. Faites de plus longs trajets.
+511|دوور|دور|Uzak|Lejos|Weit|Loin
+512|کۆدەکانی هەڵە|کدهای خطا|Arıza kodları|Códigos de avería|Fehlercodes|Codes défaut
+513|خوێندنەوە و ڕوونکردنەوەی کۆدی هەڵە|خواندن و توضیح کدهای خطا|Arıza kodları okunur ve açıklanır|Lectura y explicación de averías|Fehlercodes auslesen und erklären|Lecture et explication des défauts
+514|کێشە لە سیستەمی: |ایراد در: |Arıza: |Avería en: |Fehler in: |Défaut dans :
+515|هەڵە و شیکاری|خطاها و تحلیل|Arızalar ve analiz|Averías y análisis|Fehler und Analyse|Défauts et analyse
+516|تایبەتمەندییەکان|امکانات|Özellikler|Funciones|Funktionen|Fonctions
+517|فایل ئامادەیە؛ وەرگری OTA لە ESP هێشتا چالاک نییە|فایل آماده است؛ گیرنده OTA در ESP هنوز فعال نیست|Dosya hazır; ESP OTA alıcısı henüz etkin değil|Archivo listo; receptor OTA del ESP aún inactivo|Datei bereit; ESP-OTA-Empfang noch nicht aktiv|Fichier prêt ; réception OTA pas encore active
+518|تەنها فایل هەڵبژێردرا. ناردنی MQTT OTA پێویستی بە پشتگیری فێرموێری ESP هەیە.|فقط فایل انتخاب شد. انتقال OTA با MQTT به پشتیبانی فریمور ESP نیاز دارد.|Yalnızca dosya seçildi. MQTT OTA için ESP yazılım desteği gerekir.|Solo se eligió el archivo. La OTA por MQTT requiere soporte del firmware.|Nur Datei gewählt. MQTT-OTA benötigt Firmware-Unterstützung.|Fichier sélectionné seulement. L'OTA MQTT exige la prise en charge du micrologiciel.
+519|تێکرا |زده شد |Alınan |Repostado |Getankt |Ajouté
+520|قەبارەی فایلی BIN لە سنوور بەدەرە|اندازه فایل BIN خارج از محدوده است|BIN boyutu desteklenen aralık dışında|Tamaño del BIN fuera de rango|BIN-Größe außerhalb des Bereichs|Taille du BIN hors limites
+521|فایل هەڵبژێردرا؛ ئامادەیە کاتێک ESP بەسترا|فایل انتخاب شد؛ پس از اتصال ESP آماده انتقال|Yazılım seçildi; ESP bağlanınca aktarılabilir|Firmware elegido; listo cuando el ESP esté en línea|Firmware gewählt; bereit, sobald ESP online|Micrologiciel choisi ; prêt quand l'ESP sera en ligne
+522|قەبارەی فێرموێر ناگونجێت|اندازه فریمور یکسان نیست|Yazılım boyutu uyuşmuyor|El tamaño del firmware no coincide|Firmware-Größe stimmt nicht|Taille du micrologiciel incorrecte
+523|قەبارەی فێرموێر لە سنووری چاوەڕوانکراو بەدەرە|اندازه فریمور خارج از محدوده مورد انتظار|Yazılım boyutu beklenen aralıkta değil|Tamaño del firmware fuera de lo esperado|Firmware-Größe unerwartet|Taille du micrologiciel inattendue
+524|ناردنی نوێکردنەوە پچڕا|انتقال فریمور قطع شد|Yazılım aktarımı kesildi|Transferencia interrumpida|Firmware-Übertragung unterbrochen|Transfert interrompu
+525|نوێکردنەوەی فێرموێر|به‌روزرسانی فریمور|Yazılım güncellemesi|Actualización de firmware|Firmware-Update|Mise à jour du micrologiciel
+526|بەستەری firmware.bin|نشانی firmware.bin|firmware.bin adresi|URL de firmware.bin|firmware.bin-URL|Adresse firmware.bin
+527|شوێنکەوتنی ئۆتۆمبێل|دنبال کردن خودرو|Aracı takip et|Seguir coche|Auto folgen|Suivre la voiture
+528|شوێن دەکەوێت|در حال دنبال کردن|Takip ediliyor|Siguiendo|Folgt|Suivi actif
+529|بۆ نوێکردنەوەی ناوخۆیی، ئایفۆن بە تۆڕی JOURNEY-ESP ببەستە و firmware.bin هەڵبژێرە.|برای به‌روزرسانی محلی، آیفون را به شبکه JOURNEY-ESP وصل و firmware.bin را انتخاب کنید.|Yerel güncelleme için iPhone'u JOURNEY-ESP ağına bağlayıp firmware.bin seçin.|Para actualizar en local, conecte el iPhone a JOURNEY-ESP y elija firmware.bin.|Für ein lokales Update iPhone mit JOURNEY-ESP verbinden und firmware.bin wählen.|Pour une mise à jour locale, connectez l'iPhone à JOURNEY-ESP puis choisissez firmware.bin.
+530|تۆڕەکە لەبیر بکە|فراموش کردن شبکه|Ağı unut|Olvidar red|Netz vergessen|Oublier le réseau
+531|فەرمانی لەبیرکردنی تۆڕ نێردرا|فرمان فراموشی شبکه ارسال شد|Ağı unutma komutu gönderildi|Orden de olvidar red enviada|Befehl „Netz vergessen“ gesendet|Commande d'oubli envoyée
+532|پارچەی OBD لەبیر بکە|فراموش کردن آداپتور OBD|OBD adaptörünü unut|Olvidar adaptador OBD|OBD-Adapter vergessen|Oublier l'adaptateur OBD
+533|تۆڕی Wi-Fi لەبیر بکە|فراموش کردن شبکه Wi-Fi|Wi-Fi ağını unut|Olvidar red Wi-Fi|WLAN vergessen|Oublier le réseau Wi-Fi
+534|هەینی|جمعه|Cu|Vi|Fr|Ve
+535|فێرموێری تاقیکاری FRESH پشتگیری فەرمانە کۆنەکان ناکات|فریمور آزمایشی FRESH فرمان‌های قدیمی را پشتیبانی نمی‌کند|FRESH test yazılımı eski araç komutlarını desteklemez|El firmware FRESH no admite las órdenes antiguas|FRESH-Testfirmware unterstützt keine alten Befehle|Le micrologiciel FRESH ne gère pas les anciennes commandes
+536|فێرموێری FRESH: فەرمانەکانی ئۆتۆمبێل ناچالاکن|فریمور FRESH: فرمان‌های خودرو غیرفعال|FRESH yazılımı: araç komutları kapalı|Firmware FRESH: órdenes desactivadas|FRESH-Firmware: Fahrzeugbefehle deaktiviert|Micrologiciel FRESH : commandes désactivées
+537|کەناڵی FRESH ئامادە نییە|GATT FRESH آماده نیست|FRESH GATT hazır değil|GATT FRESH no está listo|FRESH-GATT nicht bereit|GATT FRESH non prêt
+538|FRESH HID بەستراوە|FRESH HID متصل|FRESH HID bağlı|FRESH HID conectado|FRESH HID verbunden|FRESH HID connecté
+539|هەینی|جمعه|Cum|Vie|Fr|Ven
+540|لە بەنزین تێکردنەکان|از سوخت‌گیری‌ها|Yakıt alımlarından|Según repostajes|Aus Tankvorgängen|D'après les pleins
+541|لە بەنزین تێکردنەکان|از سوخت‌گیری‌ها|yakıt alımlarından|según repostajes|aus Tankvorgängen|d'après les pleins
+542|لە ئۆتۆمبێلەوە|از خودرو|Araçtan|Del coche|Vom Auto|De la voiture
+543|لە دابەزینی تانکییەوە|از کاهش باک|Depo azalışından|Según baja el depósito|Aus dem sinkenden Tankstand|D'après la baisse du réservoir
+544|لە دابەزینی تانکییەوە|از کاهش باک|depo azalışından|según baja el depósito|aus dem sinkenden Tankstand|d'après la baisse du réservoir
+545|پێشەوە چەپ|جلو چپ|Ön sol|Del. izq.|VL|AV G
+546|پێشەوە چەپ|جلو چپ|ön sol|delantero izquierdo|vorne links|avant gauche
+547|پێشەوە چەپ|جلو چپ|Ön sol|Delantero izquierdo|Vorne links|Avant gauche
+548|پێشەوە ڕاست|جلو راست|Ön sağ|Del. der.|VR|AV D
+549|پێشەوە ڕاست|جلو راست|ön sağ|delantero derecho|vorne rechts|avant droit
+550|پێشەوە ڕاست|جلو راست|Ön sağ|Delantero derecho|Vorne rechts|Avant droit
+551|پێشەوە — دەرگا و چرای جووڵاو|جلو — درها و چراغ‌های متحرک|Ön — hareketli kapılar ve farlar|Frontal — puertas y luces animadas|Front — animierte Türen und Lichter|Avant — portes et feux animés
+552|بەنزین|سوخت|Yakıt|Combustible|Kraftstoff|Carburant
+553|بەنزین (خەمڵاندن)|سوخت (تخمینی)|Yakıt (tah.)|Combustible (est.)|Kraftstoff (gesch.)|Carburant (est.)

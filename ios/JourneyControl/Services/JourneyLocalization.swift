@@ -4,14 +4,17 @@ import Foundation
 /// Resolve at presentation time so every view and newly generated message uses
 /// the same preference as the language picker.
 func JL(_ arabic: String, _ english: String) -> String {
-    UserDefaults.standard.string(forKey: "journey.settings.language") == "en"
-        ? english : arabic
+    switch JourneyI18n.code {
+    case "ar": return arabic
+    case "en": return english
+    default: return JourneyI18n.tr(english)
+    }
 }
 
 /// Translate previously generated status and history messages when language changes.
 func JLStored(_ text: String) -> String {
-    let english = UserDefaults.standard.string(forKey: "journey.settings.language") == "en"
-    if let exact = english ? journeyStoredTranslations[text] : journeyStoredArabic[text] { return exact }
+    let english = JourneyI18n.code != "ar"
+    if let exact = english ? journeyStoredTranslations[text].map(JourneyI18n.tr) : journeyStoredArabic[text] { return exact }
     let range = NSRange(text.startIndex..., in: text)
     for pair in journeyStoredPatterns {
         let regex = english ? pair.0 : pair.2
@@ -167,7 +170,7 @@ private let journeyStoredTranslations: [String: String] = [
     "الصلاحيات": "Permissions",
     "المفتاح مفعّل": "Key enabled",
     "يسمح بالتشغيل عن بُعد": "Allow remote start",
-    "إلغاء الإطفاء والقفل بالتمرير الثاني حسب الاتفاق الحالي.": "Second-tap shutdown and locking are disabled in the current configuration.",
+    "إلغاء الإطفاء والقفل بالتمرير الثاني.": "Second-tap shutdown and locking are disabled.",
     "تعديل المفتاح": "Edit key",
     "حفظ": "Save",
     "دودج جورني بلاك توب بيضاء من الأمام": "White Dodge Journey Blacktop, front view",

@@ -32,14 +32,15 @@ import org.json.JSONObject
 
 internal val Cyan=Color(0xFF35D9FF)
 internal val English=staticCompositionLocalOf{false}
-@Composable internal fun L(ar:String,en:String)=if(English.current)en else ar
+internal val Language=staticCompositionLocalOf{"ar"}
+@Composable internal fun L(ar:String,en:String):String{val code=Language.current;return if(code=="ar")ar else JourneyI18n.tr(code,en)}
 @Composable fun JourneyApp(vm:JourneyViewModel){
- val s by vm.state.collectAsState();val en by vm.english.collectAsState();val dark by vm.dark.collectAsState();var tab by rememberSaveable{mutableIntStateOf(2)}
+ val s by vm.state.collectAsState();val en by vm.english.collectAsState();val language by vm.language.collectAsState();val dark by vm.dark.collectAsState();var tab by rememberSaveable{mutableIntStateOf(2)}
  // 2.4.114: Back returns to the home page instead of closing the app.
  androidx.activity.compose.BackHandler(enabled=tab!=2){tab=2}
  val appCtx=LocalContext.current
  LaunchedEffect(s.online,s.gpsValid,s.latitude,s.longitude){if(s.online&&s.gpsValid)JourneyHistory.record(appCtx,s.latitude,s.longitude)}
- CompositionLocalProvider(English provides en,LocalLayoutDirection provides if(en)LayoutDirection.Ltr else LayoutDirection.Rtl){
+ CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr){
   MaterialTheme(colorScheme=if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
@@ -94,7 +95,7 @@ internal val English=staticCompositionLocalOf{false}
 // Arabic  Map · Car · Home · OBD · About, English the mirror image.
 @Composable private fun Nav(sel:Int,set:(Int)->Unit){
  val en=English.current
- val order=if(en)listOf(0,1,2,3,4) else listOf(4,3,2,1,0)
+ val order=if(!JourneyI18n.isRtl(Language.current))listOf(0,1,2,3,4) else listOf(4,3,2,1,0)
  val labels=mapOf(0 to L("معلومات","About"),1 to "OBD",2 to L("الرئيسية","Home"),3 to L("سيارتي","My car"),4 to L("الخريطة","Map"))
  val icons=mapOf(0 to Icons.Default.Info,1 to Icons.Default.MedicalServices,2 to Icons.Default.Home,3 to Icons.Default.DirectionsCar,4 to Icons.Default.Map)
  val ink=MaterialTheme.colorScheme.onSurface
@@ -639,7 +640,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   }
   OutlinedButton({cal("empty")},enabled=canCal){Text(L("الخزان فارغ الآن","Tank is empty now"),fontSize=12.sp)}
   HorizontalDivider(color=ink.copy(alpha=.1f))
-  Text(L("نسبة البانزين تجي من كمبيوتر السيارة كل 5 دقايق والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The fuel level comes from the car computer every 5 minutes while the engine runs. The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("نسبة البانزين تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The fuel level comes from the car computer every 15 minutes while the engine runs. The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("can_sniff"))"ok_sweep" else "fail"},enabled=on&&s.obdConnected){Icon(Icons.Default.Search,null);Spacer(Modifier.width(6.dp));Text(L("بحث بكل رسائل CAN","Sweep all CAN messages"))}
  }
  GlassCard{
@@ -649,7 +650,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Row2(L("البانزين","Fuel"),if(s.fuelValid)"${s.fuel}% (~${(s.fuel/100.0*CarCare.tankLiters).toInt()} L)" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
   if(allCodes.isEmpty())Row2(L("الأكواد","Codes"),L("لا توجد أكواد","No codes"))
   allCodes.forEach{c->val e=TroubleCodes.describe(English.current,c);Column{Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp,color=when(e.severity){2->Color(0xFFEF4444);1->Color(0xFFF97316);else->Cyan});Text(e.advice,fontSize=12.sp,color=ink.copy(alpha=.65f))}}
-  Text(L("البانزين والأخطاء ينقرن وحدهن كل 5 دقايق والمحرك شغال، وتكدر تفحص يدوياً هم.","Fuel and fault codes are read automatically every 5 minutes while the engine runs. You can also scan manually."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("البانزين والأخطاء ينقرن وحدهن كل 15 دقيقة والمحرك شغال، وتكدر تفحص يدوياً هم.","Fuel and fault codes are read automatically every 15 minutes while the engine runs. You can also scan manually."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
   Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){
@@ -694,7 +695,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  Text(L("مسافات تقريبية","Approximate distances"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
  slider(L("مسافة الفتح","Unlock distance"),unlockD,0.5f..3f,4,L(" م"," m"),Color(0xFF22C55E)){unlockD=it}
  slider(L("مسافة القفل","Lock distance"),lockD,2f..8f,11,L(" م"," m"),Color(0xFFF97316)){lockD=it}
- Text(L("القفل مضبوط على %.1f م أو أكثر حتى لا يفتح ويقفل بسرعة.".format(java.util.Locale.US,effLock),"Lock is set to %.1f m or more so it does not flip quickly.".format(java.util.Locale.US,effLock)),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ Text(L("القفل مضبوط على %.1f م أو أكثر حتى لا يفتح ويقفل بسرعة.","Lock is set to %.1f m or more so it does not flip quickly.").format(java.util.Locale.US,effLock),fontSize=12.sp,color=ink.copy(alpha=.6f))
  Text(L("ثبات الإشارة","Signal stability"),fontWeight=FontWeight.Bold,fontSize=13.sp,color=Cyan)
  slider(L("تثبيت القرب قبل الفتح","Confirm proximity before unlock"),hold,2f..8f,5,L(" ث"," s"),Cyan){hold=it}
  slider(L("تأخير القفل بعد الابتعاد","Lock delay after departure"),delay,5f..45f,7,L(" ث"," s"),Cyan){delay=it}
@@ -754,7 +755,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
  CarsCard(vm)
  AlertsCard(vm,s)
- val en by vm.english.collectAsState();val angled by vm.angled.collectAsState();val dark by vm.dark.collectAsState()
+ val language by vm.language.collectAsState();val angled by vm.angled.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
  val lockStatus by vm.lockStatusEnabled.collectAsState()
  CardX(L("الوضع التجريبي داخل التطبيق","Integrated Demo Mode")){
@@ -774,7 +775,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Text(L("أندرويد يحدد شكل وحجم الإشعار على شاشة القفل، ولا يعرض قراءة حيّة إذا توقف التطبيق عن استقبالها.","Android controls the lock-screen notification size. It does not show fresh readings after the app stops receiving them."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
  }
  CardX(L("واجهة التطبيق","Appearance")){
-  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text("English");Switch(en,{vm.setLanguage(it)})}
+  LanguagePicker(language){vm.setLanguage(it)}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("نموذج السيارة الجانبي","Angled car model"));Switch(angled,{vm.setAppearance(it)})}
  }
@@ -887,7 +888,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  var user by rememberSaveable{mutableStateOf(vm.mqttUsername.value)}
  var device by rememberSaveable{mutableStateOf(vm.selectedDeviceID.value)}
  var password by remember{mutableStateOf("")}
- Text(L("الخادم يستخدم TLS؛ نفس مواضيع الآيفون: journey/DEVICE/state و journey/DEVICE/cmd. اكتب Device ID الحقيقي للـESP.","The broker uses TLS and the same iPhone MQTT topics. Enter the exact ESP Device ID."),style=MaterialTheme.typography.bodySmall)
+ Text(L("الخادم يستخدم TLS؛ نفس مواضيع الآيفون: journey/DEVICE/state و journey/DEVICE/commands/control. اكتب Device ID الحقيقي للـESP.","The broker uses TLS and the same iPhone MQTT topics. Enter the exact ESP Device ID."),style=MaterialTheme.typography.bodySmall)
  InfoRow(L("الحالة","Status"),mqttStatus)
  Field(L("خادم MQTT","MQTT broker hostname"),host){host=it}
  Field(L("منفذ TLS","TLS port"),port){port=it.filter{ch->ch.isDigit()}.take(5)}
@@ -922,4 +923,15 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.5f))
  InfoRow(L("فيرموير ESP","ESP firmware"),if(!s.online)L("غير متصل","Disconnected")else s.firmwareVersion.ifBlank{L("لم يرسل الجهاز الإصدار","Not reported by device")})
  if(s.online&&s.firmwareVersion.isBlank())Text(L("الرقم يظهر إذا الفيرموير يرسله، بدون افتراض إصدار ثابت.","The version appears when firmware reports it."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable private fun LanguagePicker(selected:String,onPick:(String)->Unit){
+ var open by remember{mutableStateOf(false)}
+ Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
+  Text(L("اللغة","Language"))
+  Box{
+   TextButton(onClick={open=true}){Text(JourneyI18n.names.firstOrNull{it.first==selected}?.second?:selected)}
+   DropdownMenu(open,{open=false}){JourneyI18n.names.forEach{(code,name)->DropdownMenuItem(text={Text(name)},onClick={open=false;onPick(code)})}}
+  }
+ }
 }

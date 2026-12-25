@@ -125,7 +125,7 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             val rpm=if(status.online&&status.rpmValid) status.rpm.toString() else "0"
             val coolant=if(status.online&&status.coolantValid)"${status.coolant}°C" else "—"
             remote.setTextViewText(R.id.widget_reading,
-                "RPM $rpm   •   حرارة $coolant")
+                "RPM $rpm   •   "+JourneyI18n.pick(ctx,"حرارة","Temp")+" $coolant")
             if(large) {
                 val on=0xFF40D89C.toInt(); val warn=0xFFFFA53D.toInt(); val off=0xFF8A99A3.toInt(); val unknown=0xFF4C5A64.toInt(); val closed=0xFF35D9FF.toInt()
                 fun cell(icon:Int,label:Int,drawable:Int,color:Int,text:String){
@@ -133,25 +133,25 @@ open class JourneyHomeWidget : AppWidgetProvider() {
                 }
                 // No RPM reading counts as off, like the iPhone widget.
                 val running=status.online&&status.rpmValid&&status.engineRunning
-                cell(R.id.w_engine,R.id.w_engine_t,R.drawable.ic_w_engine,if(running)on else off,if(running)"شغال" else "طافي")
+                cell(R.id.w_engine,R.id.w_engine_t,R.drawable.ic_w_engine,if(running)on else off,if(running)JourneyI18n.pick(ctx,"شغال","Running") else JourneyI18n.pick(ctx,"طافي","Off"))
                 // Unknown doors stay "—": a door is never reported closed without a reading.
                 fun part(icon:Int,label:Int,shut:Int,opened:Int,bits:List<Int>){
                     val open=bits.any{status.doorOpen(it)}
                     val known=bits.all{status.doorKnown(it)}
-                    cell(icon,label,if(open)opened else shut,if(open)warn else if(known)closed else unknown,if(open)"مفتوح" else if(known)"مسدود" else "—")
+                    cell(icon,label,if(open)opened else shut,if(open)warn else if(known)closed else unknown,if(open)JourneyI18n.pick(ctx,"مفتوح","Open") else if(known)JourneyI18n.pick(ctx,"مسدود","Shut") else "—")
                 }
                 part(R.id.w_doors,R.id.w_doors_t,R.drawable.ic_w_door_closed,R.drawable.ic_w_door_open,listOf(2,4,8,16))
                 part(R.id.w_trunk,R.id.w_trunk_t,R.drawable.ic_w_trunk_closed,R.drawable.ic_w_trunk_open,listOf(64))
                 part(R.id.w_hood,R.id.w_hood_t,R.drawable.ic_w_hood_closed,R.drawable.ic_w_hood_open,listOf(32))
                 fun light(icon:Int,label:Int,drawable:Int,valid:Boolean,lit:Boolean,color:Int,name:String)=
                     cell(icon,label,drawable,if(!status.online||!valid)unknown else if(lit)color else off,name)
-                light(R.id.w_low,R.id.w_low_t,R.drawable.ic_w_lowbeam,status.lightsValid,status.headlightsOn,on,"الواطي")
-                light(R.id.w_park,R.id.w_park_t,R.drawable.ic_w_parking,status.parkingLightsValid,status.parkingLightsOn,on,"السكن")
-                light(R.id.w_left,R.id.w_left_t,R.drawable.ic_w_left,status.turnsValid,status.leftSignal,warn,"يسار")
-                light(R.id.w_right,R.id.w_right_t,R.drawable.ic_w_right,status.turnsValid,status.rightSignal,warn,"يمين")
-                val lock=if(status.online)if(status.locked)"مقفلة" else "مفتوحة" else "—"
+                light(R.id.w_low,R.id.w_low_t,R.drawable.ic_w_lowbeam,status.lightsValid,status.headlightsOn,on,JourneyI18n.pick(ctx,"الواطي","Low"))
+                light(R.id.w_park,R.id.w_park_t,R.drawable.ic_w_parking,status.parkingLightsValid,status.parkingLightsOn,on,JourneyI18n.pick(ctx,"السكن","Park"))
+                light(R.id.w_left,R.id.w_left_t,R.drawable.ic_w_left,status.turnsValid,status.leftSignal,warn,JourneyI18n.pick(ctx,"يسار","Left"))
+                light(R.id.w_right,R.id.w_right_t,R.drawable.ic_w_right,status.turnsValid,status.rightSignal,warn,JourneyI18n.pick(ctx,"يمين","Right"))
+                val lock=if(status.online)if(status.locked)JourneyI18n.pick(ctx,"مقفلة","Locked") else JourneyI18n.pick(ctx,"مفتوحة","Unlocked") else "—"
                 val battery=if(status.online&&status.battery>0)"%.1fV".format(java.util.Locale.US,status.battery) else "—"
-                remote.setTextViewText(R.id.widget_details,"قفل: $lock • فولت: $battery")
+                remote.setTextViewText(R.id.widget_details,JourneyI18n.pick(ctx,"قفل: ","Lock: ")+lock+" • "+JourneyI18n.pick(ctx,"فولت: ","Volts: ")+battery)
             }
             remote.setOnClickPendingIntent(R.id.widget_car,open(ctx,id,"open"))
             remote.setOnClickPendingIntent(R.id.widget_title,open(ctx,id,"open"))

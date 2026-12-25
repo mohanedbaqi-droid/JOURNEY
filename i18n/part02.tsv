@@ -1,0 +1,184 @@
+185|وشەی نهێنی لە Android 6+ بە Keystore پارێزراوە. Android 5 دوای دووبارە داگیرساندن داوای دەکاتەوە.|رمز در اندروید ۶ به بالا با Keystore رمزنگاری می‌شود. اندروید ۵ پس از راه‌اندازی مجدد دوباره می‌خواهد.|Android 6+ üzerinde şifre Keystore ile korunur. Android 5 yeniden başlatınca tekrar ister.|La contraseña se cifra con Keystore en Android 6+. Android 5 la pide de nuevo al reiniciar.|Ab Android 6 wird das Passwort im Keystore verschlüsselt. Android 5 fragt nach Neustart erneut.|Mot de passe chiffré par le Keystore sur Android 6+. Android 5 le redemande après redémarrage.
+186|لەگەڵ سەردانی داهاتووت کۆیان بکەرەوە.|با مراجعه بعدی انجامش دهید.|Bir sonraki ziyaretinizle birleştirin.|Júntelo con la próxima visita.|Beim nächsten Werkstattbesuch miterledigen.|Groupez-le avec la prochaine visite.
+187|ناو ئۆتۆمبێل|داخل خودرو|Kabin|Habitáculo|Innenraum|Habitacle
+188|فلتەری ناوەوە (ساردکەرەوە)|فیلتر کابین (کولر)|Polen (klima) filtresi|Filtro de habitáculo (A/C)|Innenraumfilter (Klima)|Filtre d'habitacle (clim)
+189|ڕێکخستنی پێوەری بەنزین|کالیبره کردن درجه سوخت|Yakıt göstergesini kalibre et|Calibrar indicador de combustible|Tankanzeige kalibrieren|Calibrer la jauge
+190|ڕێکخستن بەپێی بۆردەکەت|کالیبره بر اساس برد شما|Kartınıza göre kalibre edin|Calibrar según su placa|Auf Ihre Platine kalibrieren|Calibrer selon votre carte
+191|پەیوەندی تەلەفۆنی|تماس|Ara|Llamar|Anrufen|Appeler
+192|CAN بەئاگاهات — خوێندنەوەی VIN|CAN بیدار شد — خواندن VIN|CAN uyandı — VIN okunuyor|CAN activo — leyendo VIN|CAN wach — FIN wird gelesen|CAN actif — lecture du VIN
+193|خێرایی CAN|سرعت CAN|CAN hızı|Velocidad CAN|CAN-Geschwindigkeit|Vitesse CAN
+194|دۆخی CAN|وضعیت CAN|CAN durumu|Estado CAN|CAN-Status|État CAN
+195|هەڵوەشاندنەوە|لغو|İptal|Cancelar|Abbrechen|Annuler
+196|هەڵوەشاندنەوەی گواستنەوە|لغو انتقال|Aktarımı iptal et|Cancelar transferencia|Übertragung abbrechen|Annuler le transfert
+197|ئۆتۆمبێل|خودرو|Araç|Coche|Auto|Voiture
+198|ئاگادارییەکانی ئۆتۆمبێل|هشدارهای خودرو|Araç uyarıları|Alertas del coche|Fahrzeugwarnungen|Alertes véhicule
+199|ڕووکاری ئۆتۆمبێل|ظاهر خودرو|Araç görünümü|Aspecto del coche|Fahrzeugdarstellung|Apparence de la voiture
+200|باتری ئۆتۆمبێل|باتری خودرو|Araç aküsü|Batería del coche|Autobatterie|Batterie voiture
+201|تەندروستی ئۆتۆمبێل|سلامت خودرو|Araç sağlığı|Estado del coche|Fahrzeugzustand|Santé du véhicule
+202|شوێنی ئۆتۆمبێل لەسەر نەخشە و تۆماری گەشتەکان|موقعیت خودرو روی نقشه و سابقه سفرها|Haritada araç konumu ve yolculuk geçmişi|Ubicación en el mapa e historial de viajes|Fahrzeugstandort auf der Karte und Fahrtenverlauf|Position sur la carte et historique des trajets
+203|ناوی ئۆتۆمبێل|نام خودرو|Araç adı|Nombre del coche|Fahrzeugname|Nom de la voiture
+204|وێنەی ئۆتۆمبێل|عکس خودرو|Araç fotoğrafı|Foto del coche|Fahrzeugfoto|Photo de la voiture
+205|خوێندنەوەکانی ئۆتۆمبێل|مقادیر خودرو|Araç verileri|Lecturas del coche|Fahrzeugwerte|Données du véhicule
+206|هەستەوەری ئۆتۆمبێل|حسگر خودرو|Araç sensörü|Sensor del coche|Fahrzeugsensor|Capteur du véhicule
+207|کارت یان ریمۆت|کارت یا آویز|Kart veya anahtarlık|Tarjeta o llavero|Karte oder Anhänger|Carte ou badge
+208|کارت و کلیلەکان|کارت‌ها و کلیدها|Kartlar ve anahtarlar|Tarjetas y llaves|Karten und Schlüssel|Cartes et clés
+209|ئۆتۆمبێلەکان|خودروها|Araçlar|Coches|Autos|Voitures
+210|سیم کارت|سیم‌کارت|Hücresel|Datos móviles|Mobilfunk|Cellulaire
+211|سیم کارت / 4G|سیم‌کارت / 4G|Hücresel / 4G|Móvil / 4G|Mobilfunk / 4G|Cellulaire / 4G
+212|سیم کارت و 4G|سیم‌کارت و 4G|Hücresel ve 4G|Móvil y 4G|Mobilfunk und 4G|Cellulaire et 4G
+213|فەرمانی کوژاندنەوەی داتا نێردرا|فرمان قطع داده ارسال شد|Veri kapatma komutu gönderildi|Orden de desactivar datos enviada|Befehl zum Abschalten der Daten gesendet|Commande de coupure des données envoyée
+214|فەرمانی داگیرساندنی داتا نێردرا|فرمان روشن کردن داده ارسال شد|Veri açma komutu gönderildi|Orden de activar datos enviada|Befehl zum Einschalten der Daten gesendet|Commande d'activation des données envoyée
+215|سیم کارت کوژاوەیە|سیم‌کارت خاموش|Hücresel kapalı|Datos móviles apagados|Mobilfunk aus|Cellulaire désactivé
+216|ڕێکخستنی سیم کارت پاشەکەوت کرا؛ پشکنین|تنظیمات سیم‌کارت ذخیره شد؛ در حال بررسی اتصال|Hücresel ayarlar kaydedildi; bağlantı kontrol ediliyor|Ajustes móviles guardados; comprobando conexión|Mobilfunkeinstellungen gespeichert; Verbindung wird geprüft|Réglages enregistrés ; vérification de la connexion
+217|گۆڕینی دۆخی چاکسازی|تغییر حالت تعمیر|Bakım modunu değiştir|Cambiar modo de mantenimiento|Wartungsmodus ändern|Changer le mode maintenance
+218|وێنە بگۆڕە|تغییر عکس|Fotoğrafı değiştir|Cambiar foto|Foto ändern|Changer la photo
+219|گۆڕینی پاشەکەوتی وزە|تغییر صرفه‌جویی انرژی|Güç tasarrufunu değiştir|Cambiar ahorro de energía|Energiesparen ändern|Modifier l'économie d'énergie
+220|لە کارەبای دەرەکی بارگاوی دەبێت|در حال شارژ از برق خارجی|Harici güçten şarj oluyor|Cargando con alimentación externa|Lädt über externe Stromversorgung|En charge sur alimentation externe
+221|ڤۆڵتی بارکردن بەرزە|ولتاژ شارژ بالاست|Şarj voltajı yüksek|Voltaje de carga alto|Ladespannung hoch|Tension de charge élevée
+222|ڤۆڵتی بارکردن بەرزە — ڕێگولەیتەر بپشکنە|ولتاژ شارژ بالاست — رگولاتور را بررسی کنید|Şarj voltajı yüksek — regülatörü kontrol edin|Voltaje de carga alto — revise el regulador|Ladespannung hoch — Regler prüfen|Tension de charge élevée — vérifiez le régulateur
+223|ڤۆڵتی بارکردن پێویستی بە پشکنینە|ولتاژ شارژ باید بررسی شود|Şarj voltajı doğrulanmalı|El voltaje de carga debe verificarse|Ladespannung prüfen|Tension de charge à vérifier
+224|کێشەی شاسی (ABS، سوکان، سپرینگ…)|ایراد شاسی (ABS، فرمان، تعلیق…)|Şasi arızası (ABS, direksiyon, süspansiyon…)|Avería de chasis (ABS, dirección, suspensión…)|Fahrwerksfehler (ABS, Lenkung, Federung…)|Défaut châssis (ABS, direction, suspension…)
+225|پشکنینی پەیوەندی سیم کارت|بررسی اتصال سیم‌کارت|Hücresel bağlantıyı kontrol et|Comprobar conexión móvil|Mobilfunkverbindung prüfen|Vérifier la connexion cellulaire
+226|ڕێگولەیتەری دینەمۆ بپشکنە.|رگولاتور دینام را بررسی کنید.|Alternatör regülatörünü kontrol edin.|Revise el regulador del alternador.|Laderegler prüfen.|Vérifiez le régulateur de l'alternateur.
+227|دینەمۆ، قایش و سەرەکانی باتری بپشکنە.|دینام، تسمه و سر باتری‌ها را بررسی کنید.|Alternatör, kayış ve akü kutuplarını kontrol edin.|Revise alternador, correa y bornes.|Lichtmaschine, Riemen und Batteriepole prüfen.|Vérifiez alternateur, courroie et cosses.
+228|دڵنیابە پانکەکان کار دەکەن و ئاستی ئاو.|کارکرد فن‌ها و سطح آب را بررسی کنید.|Fanların çalıştığını ve su seviyesini kontrol edin.|Compruebe los ventiladores y el nivel de refrigerante.|Lüfter und Kühlmittelstand prüfen.|Vérifiez les ventilateurs et le niveau de liquide.
+229|پلاک و کۆیلی ئەو سلندەرە بپشکنە. ئەگەر لایتەکە دەبریسکایەوە دوور مەڕۆ.|شمع و کویل آن سیلندر را بررسی کنید. اگر چراغ چشمک می‌زند مسافت طولانی نروید.|O silindirin bujisini ve bobinini kontrol edin. Lamba yanıp sönüyorsa uzun yol yapmayın.|Revise la bujía y bobina de ese cilindro. Si la luz parpadea, evite trayectos largos.|Kerze und Spule dieses Zylinders prüfen. Bei blinkender Lampe keine langen Fahrten.|Vérifiez bougie et bobine de ce cylindre. Si le voyant clignote, évitez les longs trajets.
+230|تێرمۆستات بپشکنە؛ سەرفی بەنزین زیاد دەکات و گەرمکەرەوە لاواز دەکات.|ترموستات را بررسی کنید؛ مصرف سوخت را زیاد و بخاری را ضعیف می‌کند.|Termostatı kontrol edin; yakıtı artırır, ısıtmayı zayıflatır.|Revise el termostato; aumenta el consumo y debilita la calefacción.|Thermostat prüfen; er erhöht den Verbrauch und schwächt die Heizung.|Vérifiez le thermostat ; il augmente la consommation et affaiblit le chauffage.
+231|هەوای تایە، فلتەری هەوا و پلاکەکان بپشکنە و کەمتر بە وەستاوی داگیرساو بمێنە.|باد لاستیک، فیلتر هوا و شمع‌ها را بررسی و درجا کار کردن را کم کنید.|Lastik basıncı, hava filtresi ve bujileri kontrol edin; rölantiyi azaltın.|Revise presión, filtro de aire y bujías, y reduzca el ralentí.|Reifendruck, Luftfilter und Kerzen prüfen und Leerlauf reduzieren.|Vérifiez pression, filtre à air et bougies, et limitez le ralenti.
+232|پشکنین دەکرێت|در حال بررسی|Kontrol ediliyor|Comprobando|Wird geprüft|Vérification
+233|پشکنینی هەڵسانی CAN|بررسی بیدار شدن CAN|CAN uyanışı kontrol ediliyor|Comprobando activación CAN|CAN-Aufwachen wird geprüft|Vérification du réveil CAN
+234|پشکنینی مۆدێم و تۆڕ|بررسی مودم و شبکه|Modem ve ağ kontrol ediliyor|Comprobando módem y red|Modem und Netz werden geprüft|Vérification du modem et du réseau
+235|پشکنینی بەڕێوەبەری پاشەکەوتکراو لە ESP…|بررسی مدیر ذخیره‌شده در ESP…|ESP'deki yönetici kontrol ediliyor…|Comprobando el administrador guardado en el ESP…|Gespeicherter Administrator im ESP wird geprüft…|Vérification de l'administrateur enregistré sur l'ESP…
+236|پشکنینی دەسەڵاتی ئەم ئایفۆنە لە ESP…|بررسی مجوزهای این آیفون در ESP…|Bu iPhone'un ESP izinleri kontrol ediliyor…|Comprobando permisos de este iPhone en el ESP…|ESP-Berechtigungen dieses iPhones werden geprüft…|Vérification des autorisations de cet iPhone…
+237|وێنەی ئۆتۆمبێل هەڵبژێرە|عکس خودرو را انتخاب کنید|Araç fotoğrafı seç|Elegir foto del coche|Fahrzeugfoto wählen|Choisir une photo de la voiture
+238|وێنەیەک هەڵبژێرە|انتخاب عکس|Fotoğraf seç|Elegir foto|Foto wählen|Choisir une photo
+239|بلوتووس بۆ پشکنینی نزیک یان ئینتەرنێت بۆ دوور هەڵبژێرە. هەر ڕێگەیەک سەربەخۆیە و خۆکار ناگۆڕێت.|برای عیب‌یابی محلی بلوتوث و از راه دور اینترنت را انتخاب کنید. هر مسیر مستقل است و خودکار عوض نمی‌شود.|Yerel tanı için Bluetooth, uzaktan için internet seçin. Her yol bağımsızdır, sessizce değişmez.|Elija Bluetooth para diagnóstico local o Internet para remoto. Cada vía es independiente y no cambia sola.|Bluetooth für lokale, Internet für Ferndiagnose wählen. Jeder Weg ist unabhängig und wechselt nie von selbst.|Choisissez Bluetooth en local ou Internet à distance. Chaque voie est indépendante et ne bascule jamais seule.
+240|firmware.bin لە ئایفۆن هەڵبژێرە|انتخاب firmware.bin از آیفون|iPhone'dan firmware.bin seç|Elegir firmware.bin del iPhone|firmware.bin vom iPhone wählen|Choisir firmware.bin sur l'iPhone
+241|پاککردنەوە|پاک کردن|Temizle|Borrar|Löschen|Effacer
+242|هەمووی پاک بکەرەوە|پاک کردن همه|Tümünü temizle|Borrar todo|Alles löschen|Tout effacer
+243|هەموو ئاگادارییەکان پاک بکرێنەوە؟|همه اعلان‌ها پاک شود؟|Tüm bildirimler silinsin mi?|¿Borrar todas las notificaciones?|Alle Mitteilungen löschen?|Effacer toutes les notifications ?
+244|ڕێکخستنی پێوەر بسڕەوە|پاک کردن کالیبراسیون|Kalibrasyonu sil|Borrar calibración|Kalibrierung löschen|Effacer le calibrage
+245|ڕێکخستنی سیم کارت بسڕەوە|پاک کردن تنظیمات سیم‌کارت|Hücresel ayarları sil|Borrar ajustes móviles|Mobilfunkeinstellungen löschen|Effacer les réglages cellulaires
+246|فەرمانی سڕینەوەی ڕێکخستنی سیم کارت نێردرا|فرمان پاک کردن تنظیمات سیم‌کارت ارسال شد|Ayar silme komutu gönderildi|Orden de borrar ajustes enviada|Löschbefehl gesendet|Commande d'effacement envoyée
+247|تۆمار بسڕەوە|پاک کردن تاریخچه|Geçmişi temizle|Borrar historial|Verlauf löschen|Effacer l'historique
+248|هەڵەکانی OBD بسڕەوە|پاک کردن کدهای خطای OBD|OBD arıza kodlarını sil|Borrar códigos OBD|OBD-Fehlercodes löschen|Effacer les codes OBD
+249|ئامێرەکانی خاوەن بسڕەوە|پاک کردن دستگاه‌های مالک|Sahip cihazlarını sil|Borrar dispositivos de propietarios|Besitzergeräte löschen|Effacer les appareils propriétaires
+250|داواکاری سڕینەوە نێردرا. کۆدەکان دووبارە دەپشکنرێنەوە.|درخواست پاک کردن ارسال شد. کدها دوباره اسکن می‌شوند.|Silme isteği gönderildi. Kodlar yeniden taranacak.|Solicitud enviada. Los códigos se volverán a escanear.|Löschanfrage gesendet. Codes werden erneut gelesen.|Demande envoyée. Les codes seront relus.
+251|هەڵەکانی ئۆتۆمبێل بسڕەوە|پاک کردن خطاهای خودرو|Araç arıza kodlarını sil|Borrar averías del vehículo|Fahrzeugfehler löschen|Effacer les défauts du véhicule
+252|هەڵەکان دەسڕدرێنەوە|در حال پاک کردن کدها|Kodlar siliniyor|Borrando códigos|Codes werden gelöscht|Effacement des codes
+253|هەڵەکان دەسڕدرێنەوە…|در حال پاک کردن کدهای خطا…|Arıza kodları siliniyor…|Borrando códigos de avería…|Fehlercodes werden gelöscht…|Effacement des codes défaut…
+254|کۆدی هەڵەکان دەسڕێتەوە و لەوانەیە ئامادەیی پشکنینی دووکەڵ سفر بکات.|کدهای خطا پاک می‌شوند و ممکن است آمادگی معاینه آلایندگی صفر شود.|Arıza kodlarını siler; emisyon hazırlığını sıfırlayabilir.|Borra los códigos y puede reiniciar los monitores de emisiones.|Löscht Fehlercodes und kann die Abgas-Bereitschaft zurücksetzen.|Efface les codes et peut réinitialiser les moniteurs d'émissions.
+255|داخستن|بستن|Kapat|Cerrar|Schließen|Fermer
+256|داخراو|بسته|Kapalı|Cerrado|Geschlossen|Fermé
+257|پەیوەندی ئینتەرنێت بەردەست نییە|اتصال ابری در دسترس نیست|Bulut bağlantısı yok|Conexión en la nube no disponible|Cloud-Verbindung nicht verfügbar|Connexion cloud indisponible
+258|ئینتەرنێت پچڕاوە|ابر قطع است|Bulut bağlantısı kesik|Nube desconectada|Cloud getrennt|Cloud déconnecté
+259|پشکنینی کۆد تەواو بوو|اسکن کدها کامل شد|Kod taraması tamamlandı|Escaneo de códigos completado|Codeprüfung abgeschlossen|Lecture des codes terminée
+260|پشکنینی کۆد تەنها بە دەستییە. هیچ پشکنینی خۆکار نییە.|اسکن کد فقط دستی است. اسکن دوره‌ای در پس‌زمینه نیست.|Kod taraması yalnızca elle yapılır. Arka planda periyodik tarama yoktur.|El escaneo de códigos es solo manual. No hay escaneo periódico.|Codeprüfung nur manuell. Kein regelmäßiger Hintergrundscan.|La lecture des codes est manuelle. Aucune lecture périodique.
+261|کۆدەکان|کدها|Kodlar|Códigos|Codes|Codes
+262|کۆدەکان هەر 15 خولەک خۆکار دەخوێندرێنەوە کاتێک بزوێنەر کار دەکات؛ دەستی لێبدە بۆ پشکنینی ئێستا.|کدها هر ۱۵ دقیقه با موتور روشن خودکار خوانده می‌شوند؛ برای اسکن فوری بزنید.|Motor çalışırken kodlar 15 dakikada bir otomatik okunur; şimdi taramak için dokunun.|Los códigos se leen cada 15 minutos con el motor en marcha; toque para escanear ahora.|Codes werden bei laufendem Motor alle 15 Minuten gelesen; zum Sofortscan tippen.|Les codes sont lus toutes les 15 minutes moteur en marche ; touchez pour lire maintenant.
+263|فەرمان نێردرا بۆ ESP|فرمان به ESP ارسال شد|Komut ESP'ye gönderildi|Orden enviada al ESP|Befehl an ESP gesendet|Commande envoyée à l'ESP
+264|کێشەی پەیوەندی لەنێوان کۆمپیوتەرەکانی ئۆتۆمبێل|ایراد ارتباط بین ماژول‌های خودرو|Araç modülleri arasında iletişim arızası|Fallo de comunicación entre módulos|Kommunikationsfehler zwischen Steuergeräten|Défaut de communication entre calculateurs
+265|پوخت|فشرده|Kompakt|Compacto|Kompakt|Compact
+266|دۆخی پوخت گرنگترینەکان و قفڵ پیشان دەدات. درێژ RPM و دەرگا و چرا زیاد دەکات. iOS بەرزی سنووردار دەکات.|حالت فشرده موارد اصلی و قفل را نشان می‌دهد. مفصل دور موتور، درها و چراغ‌ها را اضافه می‌کند. iOS ارتفاع را محدود می‌کند.|Kompakt temel bilgileri ve kilidi gösterir. Ayrıntılı devir, kapılar ve farları ekler. iOS yüksekliği sınırlar.|Compacto muestra lo esencial y el bloqueo. Detallado añade RPM, puertas y luces. iOS limita la altura.|Kompakt zeigt das Wichtigste und Verriegeln. Detailliert ergänzt Drehzahl, Türen und Licht. iOS begrenzt die Höhe.|Compact affiche l'essentiel et le verrouillage. Détaillé ajoute régime, portes et feux. iOS limite la hauteur.
+267|تەواو: {0} پشتگیریکراو|کامل شد: {0} پشتیبانی‌شده|Tamamlandı: {0} destekleniyor|Completo: {0} admitidos|Fertig: {0} unterstützt|Terminé : {0} pris en charge
+268|دڵنیاکردنەوەی سڕینەوەی کۆدەکان|تأیید پاک کردن کدها|Kod silmeyi onayla|Confirmar borrado de códigos|Löschen der Codes bestätigen|Confirmer l'effacement des codes
+269|دڵنیاکردنەوەی سڕینەوەی هەڵەکانی OBDی Sayarti IQ|تأیید پاک کردن کدهای OBD خودروی Sayarti IQ|Sayarti IQ OBD kod silmeyi onayla|Confirmar borrado de códigos OBD de Sayarti IQ|Löschen der Sayarti-IQ-OBD-Codes bestätigen|Confirmer l'effacement des codes OBD Sayarti IQ
+270|دڵنیاکردنەوەی داگیرساندنی تاقیکاری|تأیید استارت آزمایشی|Demo motor çalıştırmayı onayla|Confirmar arranque de demostración|Demo-Motorstart bestätigen|Confirmer le démarrage de démo
+271|دڵنیاکردنەوەی وەرگرتنی ڕووداوی ESP|تأیید دریافت رویداد ESP|ESP olayının alındığını onayla|Confirmar recepción del evento del ESP|ESP-Ereignis bestätigen|Confirmer la réception de l'événement ESP
+272|دڵنیابوون لە نزیکی پێش کردنەوە|تأیید نزدیکی قبل از باز کردن|Kilit açmadan önce yakınlığı doğrula|Confirmar proximidad antes de abrir|Nähe vor dem Entriegeln bestätigen|Confirmer la proximité avant d'ouvrir
+273|دڵنیاکردنەوەی ڕەتکردنەوەی ئامێری خاوەن|تأیید رد دستگاه مالک|Sahip cihazı reddini onayla|Confirmar rechazo del dispositivo|Ablehnung des Geräts bestätigen|Confirmer le refus de l'appareil
+274|دڵنیاکردنەوەی داگیرساندن لە دوورەوە|تأیید استارت از راه دور|Uzaktan çalıştırmayı onayla|Confirmar arranque remoto|Fernstart bestätigen|Confirmer le démarrage à distance
+275|دڵنیاکردنەوەی بەڕێوەبردنی ئامێری خاوەن|تأیید مدیریت دستگاه‌های مالک Sayarti IQ|Sayarti IQ cihaz yönetimini onayla|Confirmar gestión de dispositivos de Sayarti IQ|Sayarti-IQ-Geräteverwaltung bestätigen|Confirmer la gestion des appareils Sayarti IQ
+276|دڵنیاکردنەوەی داگیرساندنی Sayarti IQ لە دوورەوە|تأیید استارت از راه دور Sayarti IQ|Sayarti IQ uzaktan çalıştırmayı onayla|Confirmar arranque remoto de Sayarti IQ|Sayarti-IQ-Fernstart bestätigen|Confirmer le démarrage à distance Sayarti IQ
+277|دڵنیاکردنەوەی کوژاندنەوەی وزەی ڕیمۆت|تأیید قطع برق ریموت|Kumanda gücünü kapatmayı onayla|Confirmar apagado del mando|Fernbedienung ausschalten bestätigen|Confirmer la coupure de la télécommande
+278|دڵنیاکردنەوەی داگیرساندنی وزەی ڕیمۆت|تأیید وصل برق ریموت|Kumanda gücünü açmayı onayla|Confirmar encendido del mando|Fernbedienung einschalten bestätigen|Confirmer l'alimentation de la télécommande
+279|دڵنیاکردنەوە سەرکەوتوو نەبوو|تأیید ناموفق بود|Onaylanamadı|Fallo de confirmación|Bestätigung fehlgeschlagen|Échec de la confirmation
+280|دڵنیاکردنەوەی فەرمانی BLE ({0} بایت)|در حال تأیید فرمان BLE ({0} بایت)|BLE komutu onaylanıyor ({0} bayt)|Confirmando orden BLE ({0} bytes)|BLE-Befehl wird bestätigt ({0} Byte)|Confirmation de la commande BLE ({0} octets)
+281|پەیوەستبوون|اتصال|Bağlan|Conectar|Verbinden|Connecter
+282|ESP ببەستەوە|اتصال ESP|ESP'ye bağlan|Conectar ESP|ESP verbinden|Connecter l'ESP
+283|سەرەتا بە بلوتووس بە ESP ببەستەوە|ابتدا با بلوتوث به ESP وصل شوید|Önce ESP'ye Bluetooth ile bağlanın|Conéctese primero al ESP por Bluetooth|Zuerst per Bluetooth mit dem ESP verbinden|Connectez-vous d'abord à l'ESP en Bluetooth
+284|سەرەتا بە سێرڤەر ببەستەوە|ابتدا به سرور MQTT وصل شوید|Önce MQTT sunucusuna bağlanın|Conéctese primero al servidor MQTT|Zuerst mit dem MQTT-Server verbinden|Connectez-vous d'abord au serveur MQTT
+285|بەستراوە|متصل|Bağlı|Conectado|Verbunden|Connecté
+286|تەلەفۆنە بەستراوەکان|گوشی‌های متصل|Bağlı telefonlar|Teléfonos conectados|Verbundene Telefone|Téléphones connectés
+287|بەستراوە — خوێندنەوەی ڕاستەوخۆ|متصل — خواندن زنده|Bağlı — canlı veriler|Conectado — lecturas en vivo|Verbunden — Live-Werte|Connecté — mesures en direct
+288|پەیوەست دەبێت|در حال اتصال|Bağlanıyor|Conectando|Verbinde|Connexion
+289|BLE پەیوەست دەبێت|در حال اتصال BLE|BLE bağlanıyor|Conectando BLE|BLE verbindet|Connexion BLE
+290|MQTT پەیوەست دەبێت|در حال اتصال MQTT|MQTT bağlanıyor|Conectando MQTT|MQTT verbindet|Connexion MQTT
+291|پەیوەست دەبێت بە ESP…|در حال اتصال به ESP…|ESP'ye bağlanıyor…|Conectando al ESP…|Verbinde mit ESP…|Connexion à l'ESP…
+292|پەیوەست دەبێت بە KONNWEI|در حال اتصال به KONNWEI|KONNWEI'ye bağlanıyor|Conectando a KONNWEI|Verbinde mit KONNWEI|Connexion à KONNWEI
+293|پەیوەست دەبێت بە کۆمپیوتەری ئۆتۆمبێل|اتصال به کامپیوتر خودرو|Araç bilgisayarına bağlanılıyor|Conectando a la centralita|Verbinde mit dem Steuergerät|Connexion au calculateur
+294|پەیوەندی|اتصال|Bağlantı|Conexión|Verbindung|Connexion
+295|پێشینەی پەیوەندی|اولویت اتصال|Bağlantı önceliği|Prioridad de conexión|Verbindungspriorität|Priorité de connexion
+296|جۆری پەیوەندی|نوع اتصال|Bağlantı türü|Tipo de conexión|Verbindungsart|Type de connexion
+297|سەرفکردن|مصرف|Tüketim|Consumo|Verbrauch|Consommation
+298|سەرفی بەنزین (لیتر/100 کم) — بەتاڵ = خۆکار|مصرف (لیتر در 100 کیلومتر) — خالی = خودکار|Tüketim (L/100 km) — boş = otomatik|Consumo (L/100 km) — vacío = automático|Verbrauch (L/100 km) — leer = automatisch|Consommation (L/100 km) — vide = auto
+299|سەرفی بەکارهاتوو|مصرف استفاده‌شده|Kullanılan tüketim|Consumo usado|Verwendeter Verbrauch|Consommation utilisée
+300|داتا کۆ بکەرەوە و بە پشکنینی دەستی بەراوردی بکە. ئەمە دەستنیشانکردنی کۆتایی نییە.|به جمع‌آوری داده ادامه دهید و با بازرسی دستی مقایسه کنید. تشخیص قطعی نیست.|Veri toplamaya devam edin ve elle kontrolle karşılaştırın. Bu kesin tanı değildir.|Siga recopilando datos y compárelos con una revisión manual. No es un diagnóstico definitivo.|Weiter Daten sammeln und mit manueller Prüfung vergleichen. Keine endgültige Diagnose.|Continuez la collecte et comparez avec un contrôle manuel. Ce n'est pas un diagnostic définitif.
+301|ئاوی ڕادیەیتەر|مایع خنک‌کننده|Soğutma suyu|Refrigerante|Kühlmittel|Liquide de refroidissement
+302|پلەی ئاو سەرووی|دمای آب بالاتر از|Su sıcaklığı üstü|Refrigerante por encima de|Kühlmittel über|Liquide au-dessus de
+303|پلەی ئاو {0}°.|دمای آب {0}°.|Soğutma suyu {0}°.|Refrigerante a {0}°.|Kühlmittel {0}°.|Liquide à {0}°.
+304|پلەی ئاو {0}°. ئاسایی 88–105.|دمای آب {0}°. مقدار عادی ۸۸ تا ۱۰۵.|Soğutma suyu {0}°. Normal 88–105.|Refrigerante a {0}°. Normal 88–105.|Kühlmittel {0}°. Normal sind 88–105.|Liquide à {0}°. Normale 88–105.
+305|پلەی ئاوی ڕادیەیتەر زۆر بەرزە|دمای آب بسیار بالاست|Soğutma suyu sıcaklığı çok yüksek|Temperatura del refrigerante muy alta|Kühlmitteltemperatur sehr hoch|Température du liquide très élevée
+306|کۆپی تۆماری پاشبنەما|کپی گزارش پس‌زمینه|Arka plan günlüğünü kopyala|Copiar registro de fondo|Hintergrundprotokoll kopieren|Copier le journal d'arrière-plan
+307|کۆپی ڕاپۆرتی پشکنین|کپی گزارش عیب‌یابی|Tanı raporunu kopyala|Copiar diagnóstico|Diagnose kopieren|Copier le diagnostic
+308|نەتوانرا بە ESP ببەسترێتەوە بەپێی ڕیزبەندی|اتصال به ESP با ترتیب انتخابی ممکن نشد|Seçilen sırayla ESP'ye bağlanılamadı|No se pudo conectar al ESP en el orden elegido|Keine ESP-Verbindung in der gewählten Reihenfolge|Connexion à l'ESP impossible dans l'ordre choisi
+309|وێنەکە نەکرایەوە.|عکس باز نشد.|Fotoğraf açılamadı.|No se pudo abrir la foto.|Foto konnte nicht geöffnet werden.|Impossible d'ouvrir la photo.
+310|نەتوانرا فەرمانی BLE ئامادە بکرێت|آماده‌سازی فرمان BLE ممکن نشد|BLE komutu hazırlanamadı|No se pudo preparar la orden BLE|BLE-Befehl konnte nicht vorbereitet werden|Impossible de préparer la commande BLE
+311|نەتوانرا فایلەکە بخوێندرێتەوە|خواندن فایل ممکن نشد|Seçilen dosya okunamadı|No se pudo leer el archivo|Datei konnte nicht gelesen werden|Impossible de lire le fichier
+312|نەتوانرا داوای پشکنین بنێردرێت|درخواست عیب‌یابی ممکن نشد|Tanı istenemedi|No se pudo pedir el diagnóstico|Diagnose konnte nicht angefordert werden|Impossible de demander le diagnostic
+313|نەتوانرا بگەڕێتەوە بۆ پارچەی سەرەکی|بازگشت به آداپتور اصلی ممکن نشد|Ana adaptöre dönülemedi|No se pudo volver al adaptador principal|Rückkehr zum Hauptadapter nicht möglich|Retour à l'adaptateur principal impossible
+314|دۆخی وزە پاشەکەوت نەکرا|ذخیره حالت انرژی ممکن نشد|Güç modu kaydedilemedi|No se pudo guardar el modo de energía|Energiemodus nicht gespeichert|Impossible d'enregistrer le mode
+315|پێشینە پاشەکەوت نەکرا|ذخیره اولویت ممکن نشد|Öncelik kaydedilemedi|No se pudo guardar la prioridad|Priorität nicht gespeichert|Impossible d'enregistrer la priorité
+316|نەتوانرا فایل هەڵبژێردرێت|انتخاب فایل ممکن نشد|Dosya seçilemedi|No se pudo seleccionar el archivo|Datei konnte nicht gewählt werden|Impossible de sélectionner le fichier
+317|ڕێکخستنی پێوەر نەنێردرا|ارسال کالیبراسیون ممکن نشد|Kalibrasyon gönderilemedi|No se pudo enviar la calibración|Kalibrierung nicht gesendet|Calibrage non envoyé
+318|فەرمانی سڕینەوە نەنێردرا|ارسال فرمان پاک کردن ممکن نشد|Silme komutu gönderilemedi|No se pudo enviar la orden de borrado|Löschbefehl nicht gesendet|Commande d'effacement non envoyée
+319|داواکاری پشکنینی کۆد نەنێردرا|ارسال درخواست اسکن کد ممکن نشد|Kod tarama isteği gönderilemedi|No se pudo pedir el escaneo|Scananfrage nicht gesendet|Demande de lecture non envoyée
+320|فەرمان نەنێردرا|ارسال فرمان ممکن نشد|Komut gönderilemedi|No se pudo enviar la orden|Befehl nicht gesendet|Commande non envoyée
+321|پەسەندکردنی FRESH BLE نەنێردرا|ارسال تأیید FRESH BLE ممکن نشد|FRESH BLE onayı gönderilemedi|No se pudo enviar la aprobación FRESH BLE|FRESH-BLE-Freigabe nicht gesendet|Approbation FRESH BLE non envoyée
+322|داواکاری گەڕان نەنێردرا بۆ ESP|ارسال درخواست جستجو به ESP ممکن نشد|ESP'ye arama isteği gönderilemedi|No se pudo pedir la búsqueda al ESP|Suchanfrage nicht an ESP gesendet|Recherche non envoyée à l'ESP
+323|هەڵبژاردن نەنێردرا بۆ ESP|ارسال انتخاب به ESP ممکن نشد|Seçim ESP'ye gönderilemedi|No se pudo enviar la selección al ESP|Auswahl nicht an ESP gesendet|Sélection non envoyée à l'ESP
+324|ڕێکخستن نەنێردرا|ارسال تنظیمات ممکن نشد|Ayarlar gönderilemedi|No se pudieron enviar los ajustes|Einstellungen nicht gesendet|Réglages non envoyés
+325|ڕێکخستنی چوونەژوورەوەی زیرەک نەنێردرا|ارسال تنظیمات ورود هوشمند ممکن نشد|Akıllı giriş ayarları gönderilemedi|No se pudieron enviar los ajustes de acceso|Keyless-Einstellungen nicht gesendet|Réglages d'accès intelligent non envoyés
+326|داواکاری گەڕان نەنێردرا|ارسال درخواست جاروب ممکن نشد|Tarama isteği gönderilemedi|No se pudo pedir el barrido|Suchlauf nicht gesendet|Balayage non envoyé
+327|فەرمان نەنێردرا بۆ ESP.|ارسال فرمان به ESP ممکن نشد.|Komut ESP'ye gönderilemedi.|No se pudo enviar la orden al ESP.|Befehl nicht an den ESP gesendet.|Commande non envoyée à l'ESP.
+328|فەرمانی داگیرساندن نەنێردرا: پارچەکە بەستراو نییە.|فرمان استارت ارسال نشد: دستگاه خودرو متصل نیست.|Çalıştırma komutu gönderilemedi: araç ünitesi bağlı değil.|No se envió el arranque: la unidad no está conectada.|Startbefehl nicht gesendet: Fahrzeugeinheit nicht verbunden.|Démarrage non envoyé : le boîtier n'est pas connecté.
+329|بەستەری نوێکردنەوە نەنێردرا|ارسال نشانی به‌روزرسانی ممکن نشد|Güncelleme adresi gönderilemedi|No se pudo enviar la URL|Update-URL nicht gesendet|Adresse de mise à jour non envoyée
+330|نەنێردرا؛ پەیوەندی بپشکنە|ارسال نشد؛ اتصال را بررسی کنید|Gönderilemedi; bağlantıyı kontrol edin|No enviado; revise la conexión|Nicht gesendet; Verbindung prüfen|Non envoyé ; vérifiez la connexion
+331|نەنێردرا؛ پەیوەندی بپشکنە.|ارسال نشد؛ اتصال را بررسی کنید.|Gönderilemedi; bağlantıyı kontrol edin.|No enviado; revise la conexión.|Nicht gesendet; Verbindung prüfen.|Non envoyé ; vérifiez la connexion.
+332|PIDی ئێستا|PID فعلی|Geçerli PID|PID actual|Aktuelle PID|PID en cours
+333|خوێندنەوە و تۆمار هیچ شتێکی جێی ئاگاداری تێدا نییە.|مقادیر و سابقه فعلی مورد قابل توجهی ندارند.|Mevcut değerler ve geçmişte dikkat gerektiren bir şey yok.|Las lecturas y el historial no muestran nada destacable.|Werte und Verlauf zeigen nichts Auffälliges.|Rien à signaler dans les valeurs et l'historique.
+334|شوێنی ئێستای ئۆتۆمبێل|موقعیت فعلی خودرو|Aracın mevcut konumu|Ubicación actual del vehículo|Aktueller Fahrzeugstandort|Position actuelle du véhicule
+335|تاریک|تیره|Koyu|Oscuro|Dunkel|Sombre
+336|دۆخی تاریک|حالت تیره|Koyu mod|Modo oscuro|Dunkelmodus|Mode sombre
+337|پەیوەندی داتا سەرکەوتوو نەبوو|اتصال داده ناموفق|Veri bağlantısı başarısız|Falló la conexión de datos|Datenverbindung fehlgeschlagen|Échec de la connexion de données
+338|بەروار|تاریخ|Tarih|Fecha|Datum|Date
+339|ڕۆژ|روز|Gün|Día|Tag|Jour
+340|بڕیار نێردرا — چاوەڕێی دڵنیاکردنەوەی ESP|تصمیم ارسال شد — منتظر تأیید ESP|Karar gönderildi — ESP onayı bekleniyor|Decisión enviada — esperando confirmación del ESP|Entscheidung gesendet — warte auf ESP-Bestätigung|Décision envoyée — en attente de l'ESP
+341|ڤۆڵت لەکاتی سلف زۆر دادەبەزێت|افت شدید ولتاژ هنگام استارت|Marşta derin voltaj düşüşü|Caídas fuertes de voltaje al arrancar|Starke Spannungseinbrüche beim Start|Fortes chutes de tension au démarrage
+342|بنەڕەت 50°C؛ لە 80°C بەرز دەبێتەوە. پلەی گەرمی چیپ هی باتری یان ناو ئۆتۆمبێل نییە.|پیش‌فرض ۵۰ درجه؛ تشدید در ۸۰. دمای تراشه دمای باتری یا کابین نیست.|Varsayılan 50°C; 80°C'de yükseltilir. Çip sıcaklığı akü veya kabin sıcaklığı değildir.|Por defecto 50 °C; escalada a 80 °C. La temperatura del chip no mide batería ni habitáculo.|Standard 50 °C; Eskalation bei 80 °C. Die Chiptemperatur misst weder Batterie noch Innenraum.|Par défaut 50 °C ; alerte renforcée à 80 °C. La température de la puce ne mesure ni batterie ni habitacle.
+343|بنەڕەت 50°C؛ لە 80°C بەرز دەبێتەوە. ئەمە پلەی گەرمی چیپە نەک باتری یان ناو ئۆتۆمبێل.|پیش‌فرض ۵۰ درجه؛ تشدید در ۸۰. این دمای تراشه است، نه باتری یا کابین.|Varsayılan 50°C; 80°C'de yükseltilir. Bu çip sıcaklığıdır, akü veya kabin değil.|Por defecto 50 °C; escalada a 80 °C. Es la temperatura del chip, no de la batería ni del habitáculo.|Standard 50 °C; Eskalation bei 80 °C. Das ist die Chiptemperatur, nicht Batterie oder Innenraum.|Par défaut 50 °C ; renforcée à 80 °C. C'est la température de la puce, pas de la batterie ni de l'habitacle.
+344|APNی بنەڕەت internet. ناو و وشەی نهێنی و SIM PIN بەپێی کۆمپانیا ئارەزوومەندانەن.|APN پیش‌فرض internet است. نام کاربری، رمز و SIM PIN بسته به اپراتور اختیاری‌اند.|Varsayılan APN internet'tir. Kullanıcı adı, şifre ve SIM PIN operatöre göre isteğe bağlıdır.|El APN por defecto es internet. Usuario, contraseña y PIN son opcionales según la operadora.|Standard-APN ist internet. Benutzer, Passwort und SIM-PIN je nach Anbieter optional.|L'APN par défaut est internet. Identifiant, mot de passe et PIN sont facultatifs selon l'opérateur.
+345|سڕینەوە|حذف|Sil|Eliminar|Löschen|Supprimer
+346|کارتی NFC بسڕەوە|حذف کارت NFC|NFC kartını sil|Eliminar tarjeta NFC|NFC-Karte löschen|Supprimer la carte NFC
+347|کلیلی NFC بسڕەوە|حذف کلید NFC|NFC anahtarını sil|Eliminar llave NFC|NFC-Schlüssel löschen|Supprimer la clé NFC
+348|ئەم بەنزین تێکردنە بسڕدرێتەوە؟|این سوخت‌گیری حذف شود؟|Bu yakıt alımı silinsin mi?|¿Eliminar este repostaje?|Diesen Tankvorgang löschen?|Supprimer ce plein ?
+349|کۆنترۆڵی تاقیکاری|کنترل‌های نمایشی|Demo kontrolleri|Controles de demostración|Demo-Steuerung|Commandes de démo
+350|کۆنترۆڵی دیمۆ لەژێر وێنەی ئۆتۆمبێل|کنترل نمایشی زیر تصویر Journey|Journey görselinin altında demo kontrolleri|Controles demo bajo la imagen del Journey|Demo-Steuerung unter dem Journey-Bild|Commandes de démo sous l'image du Journey
+351|دەمیانە لە دیمۆدا کراوەیە|کاپوت در حالت نمایشی باز است|Demo'da kaput açık|Capó abierto en demo|Haube in der Demo offen|Capot ouvert en démo
+352|دۆخی دیمۆ (بێ فەرمانی ڕاستەقینە)|حالت نمایشی (بدون فرمان واقعی)|Demo modu (gerçek komut yok)|Modo demo (sin órdenes reales)|Demomodus (keine echten Befehle)|Mode démo (aucune commande réelle)
+353|تاقیکردنەوەی دیمۆ|آزمایش نمایشی|Demo testi|Pruebas demo|Demo-Test|Test de démo
+354|دیمۆ نوێکرایەوە — هیچ فەرمانێک نەنێردرا|نمایش به‌روز شد — فرمانی به خودرو ارسال نشد|Demo güncellendi — araca komut gönderilmedi|Demo actualizada — no se envió ninguna orden|Demo aktualisiert — kein Fahrzeugbefehl gesendet|Démo mise à jour — aucune commande envoyée
+355|دیمۆ • تەنها لاسایی ناوخۆیی. هیچ فەرمانێکی ڕاستەقینە نانێردرێت.|دمو • فقط شبیه‌سازی محلی. هیچ فرمان واقعی ارسال نمی‌شود.|DEMO • yalnızca yerel benzetim. Araca gerçek komut gönderilmez.|DEMO • solo simulación local. No se envían órdenes reales.|DEMO • nur lokale Simulation. Es werden keine echten Befehle gesendet.|DÉMO • simulation locale. Aucune commande réelle envoyée.
+356|دیزاین و گەشەپێدان|طراحی و توسعه|Tasarım ve geliştirme|Diseño y desarrollo|Design und Entwicklung|Conception et développement
+357|درێژ|مفصل|Ayrıntılı|Detallado|Detailliert|Détaillé
+358|وردەکاری لە OBD ← هەڵەکان.|جزئیات در OBD ← خطاها.|Ayrıntılar OBD → Arızalar'da.|Detalles en OBD → Averías.|Details unter OBD → Fehler.|Détails dans OBD → Défauts.
+359|دۆخی گەشەپێدەر|حالت توسعه‌دهنده|Geliştirici modu|Modo desarrollador|Entwicklermodus|Mode développeur
+360|دۆخی گەشەپێدەر تۆمار و پشکنینی CAN/OBD پیشان دەدات. بۆ خۆی دەرچەکان ناگۆڕێت.|حالت توسعه‌دهنده گزارش‌ها و عیب‌یابی CAN/OBD را نشان می‌دهد و خودش خروجی خودرو را تغییر نمی‌دهد.|Geliştirici modu kayıtları ve CAN/OBD tanısını gösterir. Kendi başına araç çıkışlarını değiştirmez.|El modo desarrollador muestra registros y diagnóstico CAN/OBD. No cambia salidas por sí solo.|Der Entwicklermodus zeigt Protokolle und CAN/OBD-Diagnose. Er ändert selbst keine Fahrzeugausgänge.|Le mode développeur affiche journaux et diagnostics CAN/OBD. Il ne modifie aucune sortie.
+361|دەسەڵاتی ئامێر هەڵوەشێنرایەوە|دسترسی دستگاه لغو شد|Cihaz erişimi iptal edildi|Acceso del dispositivo revocado|Gerätezugriff entzogen|Accès de l'appareil révoqué
+362|زانیاری ئامێر|جزئیات دستگاه|Cihaz bilgileri|Detalles del dispositivo|Gerätedetails|Détails de l'appareil
+363|ناسێنەری ئامێر|شناسه دستگاه|Cihaz kimliği|ID del dispositivo|Geräte-ID|Identifiant de l'appareil
+364|ناوی ئامێر|نام دستگاه|Cihaz adı|Nombre del dispositivo|Gerätename|Nom de l'appareil
+365|دۆخی سێرڤەر لە ئامێر: بەستراوە|وضعیت سرور دستگاه: متصل|Cihaz sunucu durumu: bağlı|Servidor del dispositivo: conectado|Serverstatus des Geräts: verbunden|Serveur de l'appareil : connecté
+366|دۆخی سێرڤەر لە ئامێر: بەستراو نییە|وضعیت سرور دستگاه: متصل نیست|Cihaz sunucu durumu: bağlı değil|Servidor del dispositivo: no conectado|Serverstatus des Geräts: nicht verbunden|Serveur de l'appareil : non connecté
+367|ئامێر {0}|دستگاه {0}|Cihaz {0}|Dispositivo {0}|Gerät {0}|Appareil {0}
+368|ئامێرەکان|دستگاه‌ها|Cihazlar|Dispositivos|Geräte|Appareils

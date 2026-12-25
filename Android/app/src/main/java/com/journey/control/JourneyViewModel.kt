@@ -22,7 +22,8 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  val state:StateFlow<VehicleState> = _state
  private val _status=MutableStateFlow("DISCONNECTED")
  val status:StateFlow<String> = _status
- val english=MutableStateFlow(prefs.getBoolean("english",false))
+ val language=MutableStateFlow(JourneyI18n.code(app))
+ val english=MutableStateFlow(language.value!="ar")
  val angled=MutableStateFlow(prefs.getBoolean("angled",false))
  val dark=MutableStateFlow(prefs.getBoolean("dark",true))
  val demoEnabled=MutableStateFlow(prefs.getBoolean(JourneyDemoStore.ENABLED,false))
@@ -143,7 +144,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   if(lockStatusEnabled.value)JourneyStatusNotification.update(getApplication(),next,demoEnabled.value)
  }
 
- fun setLanguage(value:Boolean){english.value=value;prefs.edit().putBoolean("english",value).apply();JourneyHomeWidget.refreshAll(getApplication())}
+ fun setLanguage(value:String){JourneyI18n.current=value;language.value=value;english.value=value!="ar";prefs.edit().putString("language",value).putBoolean("english",value!="ar").apply();JourneyHomeWidget.refreshAll(getApplication())}
  fun setAppearance(value:Boolean){angled.value=value;prefs.edit().putBoolean("angled",value).apply()}
  fun setDark(value:Boolean){dark.value=value;prefs.edit().putBoolean("dark",value).apply()}
 
