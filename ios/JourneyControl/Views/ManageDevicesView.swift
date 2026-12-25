@@ -121,6 +121,7 @@ private struct AddDeviceView: View {
     @State private var plate = ""
     @State private var make = ""
     @State private var model = ""
+    @State private var color = "white"
     @State private var errorText: String?
 
     var body: some View {
@@ -135,6 +136,10 @@ private struct AddDeviceView: View {
                 Section(JL("السيارة", "Car")) {
                     TextField(JL("الشركة، مثال: Toyota", "Make, e.g. Toyota"), text: $make).autocorrectionDisabled()
                     TextField(JL("الموديل، مثال: Camry", "Model, e.g. Camry"), text: $model).autocorrectionDisabled()
+                    TextField(JL("رقم السيارة (اختياري)", "Plate number (optional)"), text: $plate).autocorrectionDisabled()
+                }
+                Section(JL("لون السيارة", "Car colour")) {
+                    CarPaintPicker(selection: $color)
                 }
                 Section {
                     Text(JL("معرّف الجهاز لازم يطابق DEVICE_ID المكتوب داخل config.h لذلك البورد.", "The device ID must match DEVICE_ID in that board's config.h."))
@@ -150,7 +155,7 @@ private struct AddDeviceView: View {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(JL("إضافة", "Add")) {
-                        if let error = devices.add(name: name, deviceID: deviceID, plate: plate, make: make, model: model) {
+                        if let error = devices.add(name: name, deviceID: deviceID, plate: plate, make: make, model: model, color: color) {
                             errorText = error
                         } else {
                             dismiss()
@@ -179,6 +184,13 @@ private struct EditCarView: View {
                     TextField(JL("الاسم", "Name"), text: $car.name)
                     TextField(JL("الشركة", "Make"), text: $car.make).autocorrectionDisabled()
                     TextField(JL("الموديل", "Model"), text: $car.model).autocorrectionDisabled()
+                    TextField(JL("رقم السيارة (اختياري)", "Plate number (optional)"), text: $car.plate).autocorrectionDisabled()
+                }
+                Section(JL("لون السيارة", "Car colour")) {
+                    CarPaintPicker(selection: $car.color)
+                    if car.hasJourneyPhoto {
+                        Toggle(JL("اعرض المجسم بدل صورة الجورني", "Show the drawn car instead of the Journey photo"), isOn: $car.drawn)
+                    }
                 }
                 Section {
                     if let photo {
@@ -206,8 +218,8 @@ private struct EditCarView: View {
                 Section {
                     LabeledContent(JL("معرّف الجهاز", "Device ID"), value: car.deviceID)
                 } footer: {
-                    Text(JL("إذا ما اخترت صورة: الدودج جورني تطلع بصورتها، وباقي السيارات بشكل سيارة عام.",
-                            "Without a photo, a Dodge Journey shows its own picture and other cars a plain car shape."))
+                    Text(JL("إذا ما اخترت صورة: الدودج جورني تطلع بصورتها، وباقي السيارات بالمجسم باللون اللي تختاره.",
+                            "Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."))
                 }
             }
             .navigationTitle(car.name)

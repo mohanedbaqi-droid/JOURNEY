@@ -33,16 +33,100 @@ struct IraqPlateView: View {
     }
 }
 
-/// A car that has no photo yet: a clean silhouette with its plate and name.
+/// Paint choices for the drawn car.
+struct CarPaint: Identifiable {
+    let id: String
+    let color: Color
+    let name: String
+
+    private static func rgb(_ v: UInt32) -> Color {
+        Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+
+    static var all: [CarPaint] {
+        [CarPaint(id: "white", color: rgb(0xEEF0F2), name: JL("أبيض", "White")),
+         CarPaint(id: "black", color: rgb(0x2A2D31), name: JL("أسود", "Black")),
+         CarPaint(id: "silver", color: rgb(0xB7BCC2), name: JL("فضي", "Silver")),
+         CarPaint(id: "grey", color: rgb(0x6C7178), name: JL("رصاصي", "Grey")),
+         CarPaint(id: "red", color: rgb(0xB3161D), name: JL("أحمر", "Red")),
+         CarPaint(id: "maroon", color: rgb(0x6B1420), name: JL("ماروني", "Maroon")),
+         CarPaint(id: "blue", color: rgb(0x1D4F9E), name: JL("أزرق", "Blue")),
+         CarPaint(id: "green", color: rgb(0x2E5D43), name: JL("أخضر", "Green")),
+         CarPaint(id: "beige", color: rgb(0xC7B391), name: JL("بيج", "Beige")),
+         CarPaint(id: "brown", color: rgb(0x5A3D2B), name: JL("جوزي", "Brown"))]
+    }
+
+    static func color(_ id: String) -> Color { (all.first { $0.id == id } ?? all[0]).color }
+}
+
+/// A row of colour circles used when adding or editing a car.
+struct CarPaintPicker: View {
+    @Binding var selection: String
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(CarPaint.all) { paint in
+                    let chosen = paint.id == (selection.isEmpty ? "white" : selection)
+                    Button { selection = paint.id } label: {
+                        Circle().fill(paint.color)
+                            .frame(width: 30, height: 30)
+                            .overlay(Circle().stroke(Color.secondary.opacity(0.6), lineWidth: 1))
+                            .padding(3)
+                            .overlay(Circle().stroke(chosen ? Color.accentColor : .clear, lineWidth: 3))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(paint.name)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}
+
+/// A car without its own photo: our drawn car in the customer's colour, with
+/// moving doors and lights. The plate shows the Sayarti IQ badge until the
+/// customer types a number.
 struct GenericCarView: View {
     let state: VehicleState
     let profile: DeviceProfile?
+    // Every layer shares one 1920 x 1200 canvas, framed like the Journey layers.
+    private let sourceSize = CGSize(width: 1920, height: 1200)
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image("GenericCar")
-                .resizable()
-                .scaledToFit()
+        VStack(spacing: 8) {
+            GeometryReader { proxy in
+                let scale = (proxy.size.width - 8) / 1794
+                let w = sourceSize.width * scale
+                let h = sourceSize.height * scale
+                ZStack {
+                    part("Liftgate", visible: state.liftgateOpen)
+                    part("DriverRearDoor", visible: state.driverRearOpen)
+                    part("PassengerRearDoor", visible: state.passengerRearOpen)
+                    part("Body")
+                    part("DriverMirror", visible: !state.driverFrontOpen)
+                    part("PassengerMirror", visible: !state.passengerFrontOpen)
+                    part("DriverDoor", visible: state.driverFrontOpen)
+                    part("PassengerDoor", visible: state.passengerFrontOpen)
+                    image("GenFace")
+                    image("GenLights").opacity(state.drlOn || state.lowBeamOn || state.projectorsOn ? 1 : 0)
+                    if state.driverSignalOn || state.passengerSignalOn {
+                        TimelineView(.periodic(from: .now, by: 0.45)) { timeline in
+                            let on = Int(timeline.date.timeIntervalSinceReferenceDate / 0.45) % 2 == 0
+                            ZStack {
+                                image("GenSignalDriver").opacity(state.driverSignalOn ? 1 : 0)
+                                image("GenSignalPassenger").opacity(state.passengerSignalOn ? 1 : 0)
+                            }
+                            .opacity(on ? 1 : 0)
+                        }
+                    }
+                    plate(w / sourceSize.width)
+                }
+                .frame(width: w, height: h)
+                .environment(\.layoutDirection, .leftToRight)
+                .position(x: proxy.size.width / 2, y: h / 2 - 46 * scale)
+            }
+            .aspectRatio(1794.0 / 1165.0, contentMode: .fit)
             let title = [profile?.make ?? "", profile?.model ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
             if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
             HStack(spacing: 14) {
@@ -52,6 +136,33 @@ struct GenericCarView: View {
             .font(.caption.bold())
         }
         .frame(maxWidth: .infinity)
-        .aspectRatio(1794.0 / 1165.0, contentMode: .fit)
+    }
+
+    private func image(_ name: String) -> some View {
+        Image(name).resizable().aspectRatio(sourceSize, contentMode: .fit)
+    }
+
+    /// One body part: the fixed details, then the paint tinted, then its shine.
+    private func part(_ name: String, visible: Bool = true) -> some View {
+        ZStack {
+            image("Gen" + name + "Base")
+            image("Gen" + name + "Paint").colorMultiply(CarPaint.color(profile?.color ?? ""))
+            image("Gen" + name + "Shine")
+        }
+        .opacity(visible ? 1 : 0)
+    }
+
+    @ViewBuilder
+    private func plate(_ k: CGFloat) -> some View {
+        let number = profile?.plate ?? ""
+        Group {
+            if number.isEmpty {
+                Image("GenPlate").resizable()
+            } else {
+                IraqPlateView(text: number)
+            }
+        }
+        .frame(width: 343 * k, height: 74 * k)
+        .position(x: 960.5 * k, y: 976 * k)
     }
 }

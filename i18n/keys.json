@@ -1667,5 +1667,18 @@
 "Max speed",
 "Engine temperature",
 "Cost",
-"Max RPM"
+"Max RPM",
+"White",
+"Black",
+"Silver",
+"Grey",
+"Red",
+"Maroon",
+"Green",
+"Beige",
+"Brown",
+"Car colour",
+"Plate number (optional)",
+"Show the drawn car instead of the Journey photo",
+"Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."
 ]

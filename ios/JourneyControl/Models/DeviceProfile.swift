@@ -8,17 +8,20 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
     var plate: String = ""          // shown on the car picture, e.g. "27 A 77884"
     var make: String = ""           // e.g. "Dodge"
     var model: String = ""          // e.g. "Journey"
+    var color: String = ""          // paint of the drawn car, a CarPaint id
+    var drawn: Bool = false         // show the drawn car instead of the bundled photo
 
-    init(id: UUID = UUID(), name: String, deviceID: String, plate: String = "", make: String = "", model: String = "") {
+    init(id: UUID = UUID(), name: String, deviceID: String, plate: String = "", make: String = "", model: String = "", color: String = "") {
         self.id = id
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.deviceID = deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
         self.plate = plate.trimmingCharacters(in: .whitespacesAndNewlines)
         self.make = make.trimmingCharacters(in: .whitespacesAndNewlines)
         self.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.color = color
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, deviceID, plate, make, model }
+    private enum CodingKeys: String, CodingKey { case id, name, deviceID, plate, make, model, color, drawn }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -28,6 +31,8 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
         plate = try c.decodeIfPresent(String.self, forKey: .plate) ?? ""
         make = try c.decodeIfPresent(String.self, forKey: .make) ?? ""
         model = try c.decodeIfPresent(String.self, forKey: .model) ?? ""
+        color = try c.decodeIfPresent(String.self, forKey: .color) ?? ""
+        drawn = try c.decodeIfPresent(Bool.self, forKey: .drawn) ?? false
     }
 
     /// The bundled photos are of the owner's white Dodge Journey.

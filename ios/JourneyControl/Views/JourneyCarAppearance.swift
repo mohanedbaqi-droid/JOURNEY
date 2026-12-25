@@ -18,12 +18,14 @@ struct JourneySelectedCarView: View {
     @AppStorage("journey.settings.carAppearance") private var selection = "front"
     @AppStorage(CarPhotoStore.revisionKey) private var photoRev = 0
     @AppStorage("journey.demo.enabled") private var demoEnabled = false
+    // Redraw when a car's colour or plate is edited.
+    @AppStorage("journey.devices.v1") private var savedCars = Data()
 
     var body: some View {
-        let _ = photoRev
+        let _ = (photoRev, savedCars)
         if let car = CarProfiles.selected, let photo = CarPhotoStore.image(car.deviceID) {
             CustomCarPhotoView(state: state, profile: car, image: photo)
-        } else if !(CarProfiles.selected?.hasJourneyPhoto ?? demoEnabled) {
+        } else if CarProfiles.selected?.drawn == true || !(CarProfiles.selected?.hasJourneyPhoto ?? demoEnabled) {
             // No car yet, or a car with no photo: the generic picture.
             GenericCarView(state: state, profile: CarProfiles.selected)
         } else if JourneyCarAppearance(rawValue: selection) == .angled {

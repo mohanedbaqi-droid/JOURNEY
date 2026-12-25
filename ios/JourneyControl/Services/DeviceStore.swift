@@ -56,7 +56,7 @@ final class DeviceStore: ObservableObject {
         devices[i] = profile
     }
 
-    func add(name: String, deviceID: String, plate: String = "", make: String = "", model: String = "") -> String? {
+    func add(name: String, deviceID: String, plate: String = "", make: String = "", model: String = "", color: String = "") -> String? {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanID = deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty, !cleanID.isEmpty else { return JL("أدخل الاسم ومعرّف الجهاز", "Enter a name and device ID") }
@@ -67,7 +67,7 @@ final class DeviceStore: ObservableObject {
             return JL("هذا المعرّف مضاف مسبقاً", "This device ID is already added")
         }
 
-        let profile = DeviceProfile(name: cleanName, deviceID: cleanID, plate: plate, make: make, model: model)
+        let profile = DeviceProfile(name: cleanName, deviceID: cleanID, plate: plate, make: make, model: model, color: color)
         devices.append(profile)
         selectedID = profile.id
         return nil
