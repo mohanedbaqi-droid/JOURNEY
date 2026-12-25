@@ -96,7 +96,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
 @Composable private fun Nav(sel:Int,set:(Int)->Unit){
  val en=English.current
  val order=if(!JourneyI18n.isRtl(Language.current))listOf(0,1,2,3,4) else listOf(4,3,2,1,0)
- val labels=mapOf(0 to L("معلومات","About"),1 to "OBD",2 to L("الرئيسية","Home"),3 to L("سيارتي","My car"),4 to L("الخريطة","Map"))
+ val labels=mapOf(0 to L("معلومات","About"),1 to L("الفحص","Diagnostics"),2 to L("الرئيسية","Home"),3 to L("سيارتي","My car"),4 to L("الخريطة","Map"))
  val icons=mapOf(0 to Icons.Default.Info,1 to Icons.Default.MedicalServices,2 to Icons.Default.Home,3 to Icons.Default.DirectionsCar,4 to Icons.Default.Map)
  val ink=MaterialTheme.colorScheme.onSurface
  var dragX by remember{mutableStateOf<Float?>(null)}
@@ -190,7 +190,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
 @Composable private fun QuickNav(go:(Int)->Unit){
  val ink=MaterialTheme.colorScheme.onSurface
  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.22f),Cyan.copy(alpha=.24f))),RoundedCornerShape(25.dp))){
-  val items=listOf(Triple("OBD",Icons.Default.Hub,1),Triple(L("البورد","Board"),Icons.Default.Memory,6),Triple("NFC",Icons.Default.Nfc,8),Triple("HUD",Icons.Default.Monitor,7))
+  val items=listOf(Triple(L("الفحص","Diagnostics"),Icons.Default.Hub,1),Triple(L("البورد","Board"),Icons.Default.Memory,6),Triple(L("الكارت","Card"),Icons.Default.Nfc,8),Triple(L("الشاشة","Display"),Icons.Default.Monitor,7))
   items.forEachIndexed{i,(t,icon,tab)->
    Column(Modifier.weight(1f).clickable{go(tab)}.padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
     Icon(icon,t,Modifier.size(22.dp),tint=Cyan);Text(t,fontSize=12.sp,fontWeight=FontWeight.Bold,color=ink.copy(alpha=.85f))

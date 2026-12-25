@@ -402,7 +402,7 @@ struct ContentView: View {
         switch tag {
         case 1: return (JL("سيارتي", "My car"), "car.fill")
         case 2: return (JL("الخريطة", "Map"), "map.fill")
-        case 3: return ("OBD", "stethoscope")
+        case 3: return (JL("الفحص", "Diagnostics"), "stethoscope")
         default: return (JL("معلومات", "About"), "info.circle")
         }
     }
@@ -475,13 +475,13 @@ struct ContentView: View {
 
     private var quickNavigation: some View {
         HStack(spacing: 0) {
-                topAction("OBD", icon: "point.3.connected.trianglepath.dotted") { selectedTab = 3 }
+                topAction(JL("الفحص", "Diagnostics"), icon: "point.3.connected.trianglepath.dotted") { selectedTab = 3 }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
                 topAction(JL("البورد", "Board"), icon: "cpu.fill") { showingLocalDiagnostics = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
-                topAction("NFC", icon: "wave.3.right.circle.fill") { showingNFC = true }
+                topAction(JL("الكارت", "Card"), icon: "wave.3.right.circle.fill") { showingNFC = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
-                topAction("HUD", icon: "display") { showingHUD = true }
+                topAction(JL("الشاشة", "Display"), icon: "display") { showingHUD = true }
         }
         .journeyLiquidGlass(in: RoundedRectangle(cornerRadius: 25))
         .overlay(
