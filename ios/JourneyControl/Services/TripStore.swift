@@ -141,7 +141,13 @@ final class TripStore: ObservableObject {
     func merge(deviceID: String, history: [TrackPoint]) {
         guard !history.isEmpty else { return }
         var byTime = Dictionary(allPoints(deviceID).map { ($0.t, $0) }, uniquingKeysWith: { a, _ in a })
-        for p in history where byTime[p.t] == nil { byTime[p.t] = p }
+        for p in history {
+            guard var old = byTime[p.t] else { byTime[p.t] = p; continue }
+            // A live point may miss the engine readings the board recorded.
+            old.temp = old.temp ?? p.temp
+            if let r = p.rpm { old.rpm = max(old.rpm ?? 0, r) }
+            byTime[p.t] = old
+        }
         points[deviceID] = byTime.values.sorted { $0.t < $1.t }
         dirty.insert(deviceID)
         revision &+= 1
@@ -169,8 +175,13 @@ final class TripStore: ObservableObject {
                 let kph = raw[i + 12]
                 let crs = raw[i + 13]
                 if t > 1_700_000_000, lat != 0 || lon != 0 {
+                    // 13.41-MAIN: flags bits1-7 = peak rpm/100, bits8-15 = coolant + 40 (0 = unknown).
+                    let flags = UInt16(raw[i + 14]) | UInt16(raw[i + 15]) << 8
+                    let rpm = Int(flags >> 1 & 0x7F) * 100
+                    let temp = Int(flags >> 8)
                     out.append(TrackPoint(t: TimeInterval(t), lat: Double(lat) / 1e6, lon: Double(lon) / 1e6,
-                                          kph: Double(kph), course: Double(crs) * 2))
+                                          kph: Double(kph), course: Double(crs) * 2,
+                                          temp: temp > 0 ? temp - 40 : nil, rpm: rpm > 0 ? rpm : nil))
                 }
                 i += 16
             }
