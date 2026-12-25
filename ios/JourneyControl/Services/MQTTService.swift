@@ -866,7 +866,6 @@ final class MQTTService: ObservableObject {
                 BackgroundLog.log("server disconnected: \(error?.localizedDescription ?? "no error")")
                 self.connection = .disconnected
                 self.lastCloudStateAt.removeAll()
-                if let error { self.lastError = error.localizedDescription }
             }
         }
 
