@@ -34,7 +34,8 @@ final class VehicleNotificationService {
     }
 
     @discardableResult
-    func notifyVehicleEvent(id: String, type: String, text: String, vehicleName: String) -> Bool {
+    func notifyVehicleEvent(id: String, type: String, text: String, vehicleName: String,
+                            date: Date? = nil, coolantC: Int? = nil) -> Bool {
         guard !id.isEmpty else { return false }
         // Disabled notification categories still ACK their event to stop ESP replay.
         guard eventAllowed(type) else { return true }
@@ -68,7 +69,7 @@ final class VehicleNotificationService {
 
         let content = UNMutableNotificationContent()
         content.title = vehicleName
-        content.body = type.hasPrefix("esp_temperature_") || text.isEmpty ? eventText(for: type) : text
+        content.body = body(type: type, text: text, coolantC: coolantC, date: date)
         content.sound = .default
         if type.hasPrefix("theft_") {
             content.title = "🚨 " + vehicleName
@@ -81,6 +82,32 @@ final class VehicleNotificationService {
         UNUserNotificationCenter.current().addLogged(request)
         defaults.set(true, forKey: key)
         return true
+    }
+
+    /// The notification text, with the reading and the time of the event when known.
+    private func body(type: String, text: String, coolantC: Int?, date: Date?) -> String {
+        // The board writes the reading inside its own text.
+        let reading = text.split(whereSeparator: { !"0123456789.".contains($0) }).last.flatMap { Double($0) }
+        var line = type.hasPrefix("esp_temperature_") || text.isEmpty ? eventText(for: type) : text
+        if type == "coolant_high" {
+            line = eventText(for: type)
+            if let value = reading.map({ Int($0) }) ?? coolantC, value > 0 {
+                line = JL("حرارة المحرك ارتفعت: \(value)°C", "Engine temperature is high: \(value)°C")
+            }
+        } else if type == "battery_low", let volts = reading {
+            let shown = String(format: "%.1f", volts)
+            line = JL("فولت بطارية السيارة واطي: \(shown) V", "Low vehicle battery voltage: \(shown) V")
+        }
+        guard let date else { return line }
+        return line + " — " + timeText(date)
+    }
+
+    private func timeText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: JourneyI18n.code)
+        formatter.dateStyle = Calendar.current.isDateInToday(date) ? .none : .short
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
 
     /// 2.4.130: automatic fuel log.
@@ -159,7 +186,8 @@ final class VehicleNotificationService {
             changes.append(JL("ظهر كود فحص جديد", "New diagnostic code detected"))
         }
         if old.coolantC < 105, new.coolantC >= 105 {
-            changes.append(JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature"))
+            let value = new.coolantC
+            changes.append(JL("حرارة المحرك ارتفعت: \(value)°C", "Engine temperature is high: \(value)°C") + " — " + timeText(Date()))
         }
 
         guard !changes.isEmpty else { return }

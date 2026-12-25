@@ -1006,7 +1006,9 @@ final class MQTTService: ObservableObject {
             id: "cloud.\(deviceID).\(type).\(uptime)",
             type: type,
             text: obj["text"] as? String ?? "",
-            vehicleName: CarProfiles.name(deviceID)
+            vehicleName: CarProfiles.name(deviceID),
+            date: now,
+            coolantC: (obj["coolantC"] as? NSNumber)?.intValue
         )
     }
 
@@ -1423,7 +1425,8 @@ final class MQTTService: ObservableObject {
                 id: state.vehicleEventId,
                 type: state.vehicleEventType,
                 text: state.vehicleEventText,
-                vehicleName: CarProfiles.name(deviceID)
+                vehicleName: CarProfiles.name(deviceID),
+                date: state.vehicleEventAgeSeconds.map { Date().addingTimeInterval(-$0) }
             )
             if accepted, !state.vehicleEventId.isEmpty {
                 _ = sendESPCommand(

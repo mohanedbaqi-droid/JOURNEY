@@ -48,6 +48,7 @@ struct VehicleState: Codable {
     var vehicleEventType = ""
     var vehicleEventText = ""
     var vehicleEventUptime: UInt64 = 0
+    var vehicleEventAgeSeconds: Double? = nil
     var online = false
     var benchMode = false
     // Only a fresh, decoded CAN lock frame may drive the real lock badge.
@@ -234,7 +235,7 @@ struct VehicleState: Codable {
         case espHealthPacket, firmwareVersion, espTemperatureC, espTemperatureValid, bleTemperatureC, bleTemperatureValid, bleFirmwareVersion, espBatteryVoltage, espBatteryPercent, espBatteryValid, espBatteryPowerState, espBatteryRate, espThermalLevel, espResetReason, espTempWarningC, espSeenRssi, gearSelector, gearSelectorValid
         case doorOpenMask, doorKnownMask, parkingLightsOn, parkingLightsValid
         case bodyStatePacket, rpmValid, coolantValid, speedValid, doorsValid, lightsValid, turnsValid, readDiagnostics
-        case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, gpsStatePacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
+        case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, gpsStatePacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, vehicleEventAgeSeconds, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
         case simulatedDoorsOpen, remotePowered, feedbackLock, feedbackUnlock, feedbackStart, feedbackAlarm, trustedPhoneConfigured, authorizedPhoneCount, ownerAdminPhone, pendingOwnerPhone, ownerList, hornActive, headlightsOn, leftSignalOn, rightSignalOn, bcmStateValid
         case cellularNetwork, cellularSignalDBm, cellularEnabled, cellularRegistered, cellularDataAttached, cellularAPN, cellularStatus, hotspotEnabled, hotspotRunning, hotspotSSID, internetRoute, bluetoothRSSI, espSleeping
         case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
@@ -289,6 +290,7 @@ struct VehicleState: Codable {
         vehicleEventType = try box.decodeIfPresent(String.self, forKey: .vehicleEventType) ?? ""
         vehicleEventText = try box.decodeIfPresent(String.self, forKey: .vehicleEventText) ?? ""
         vehicleEventUptime = try box.decodeIfPresent(UInt64.self, forKey: .vehicleEventUptime) ?? 0
+        vehicleEventAgeSeconds = try box.decodeIfPresent(Double.self, forKey: .vehicleEventAgeSeconds)
         online = try box.decodeIfPresent(Bool.self, forKey: .online) ?? ((try compact.decodeIfPresent(Int.self, forKey: .online) ?? 0) == 1)
         benchMode = try box.decodeIfPresent(Bool.self, forKey: .benchMode) ?? false
         canLockValid = try box.decodeIfPresent(Bool.self, forKey: .canLockValid) ?? false
