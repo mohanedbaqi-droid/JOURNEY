@@ -2292,6 +2292,12 @@ struct VehicleMapView: View {
             MapUserLocationButton()
             MapCompass()
         }
+        .overlay(alignment: .bottom) {
+            if let selectedTrip {
+                TripStatsBar(deviceID: deviceKey, trips: [selectedTrip])
+                    .padding(8)
+            }
+        }
     }
 
     private var deviceKey: String { deviceID ?? "" }

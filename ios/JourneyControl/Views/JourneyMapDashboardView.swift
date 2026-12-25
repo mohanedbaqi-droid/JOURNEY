@@ -219,6 +219,11 @@ struct JourneyMapDashboardView: View {
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
                 .padding(.horizontal, 12)
 
+                if !a.trips.isEmpty {
+                    TripStatsBar(deviceID: key, trips: selectedTrip.map { [$0] } ?? a.trips)
+                        .padding(.horizontal, 12)
+                }
+
                 if a.trips.isEmpty {
                     emptyState(JL("لا رحلات بهذا اليوم", "No trips this day"),
                                JL("الرحلات تنحفظ بالسيارة وتوصل هنا أول ما يتصل التطبيق.", "Trips are stored in the car and arrive when the app connects."),

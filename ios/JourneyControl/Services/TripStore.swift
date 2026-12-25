@@ -12,6 +12,8 @@ struct TrackPoint: Codable, Hashable {
     let lon: Double
     let kph: Double
     let course: Double
+    /// Engine coolant °C, only known for points received while the app was connected.
+    var temp: Int? = nil
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
     var location: CLLocation { CLLocation(latitude: lat, longitude: lon) }
 }
@@ -36,6 +38,7 @@ struct Trip: Identifiable, Hashable {
         zip(points, points.dropFirst()).reduce(0) { $0 + $1.0.location.distance(from: $1.1.location) }
     }
     var maxSpeed: Double { points.map(\.kph).max() ?? 0 }
+    var maxTemp: Int? { points.compactMap(\.temp).max() }
     static func == (a: Trip, b: Trip) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -108,7 +111,8 @@ final class TripStore: ObservableObject {
     func ingestLive(deviceID: String, state: VehicleState) {
         guard state.gpsValid, abs(state.latitude) > 0.0001 || abs(state.longitude) > 0.0001 else { return }
         let t = state.gpsTime > 1_700_000_000 ? TimeInterval(state.gpsTime) : Date().timeIntervalSince1970
-        let p = TrackPoint(t: t, lat: state.latitude, lon: state.longitude, kph: state.gpsSpeed, course: state.gpsCourse)
+        let p = TrackPoint(t: t, lat: state.latitude, lon: state.longitude, kph: state.gpsSpeed, course: state.gpsCourse,
+                           temp: state.coolantValid && state.coolantC > 0 ? state.coolantC : nil)
         var list = allPoints(deviceID)
         if let last = list.last {
             if p.t <= last.t { return }

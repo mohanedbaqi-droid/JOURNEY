@@ -181,3 +181,40 @@ struct TripsSheet: View {
         return "\(minutes / 60) " + JL("س", "h") + " \(minutes % 60) " + JL("د", "min")
     }
 }
+
+/// Distance, speed, engine temperature and fuel for the trip(s) drawn on a map.
+struct TripStatsBar: View {
+    let deviceID: String
+    let trips: [Trip]
+
+    var body: some View {
+        let km = trips.reduce(0) { $0 + $1.distance } / 1000
+        let hours = trips.reduce(0) { $0 + $1.duration } / 3600
+        let top = trips.map(\.maxSpeed).max() ?? 0
+        let temp = trips.compactMap(\.maxTemp).max()
+        let liters = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+        let kmh = JL("كم/س", "km/h")
+        VStack(spacing: 6) {
+            HStack {
+                cell(JL("المسافة", "Distance"), String(format: JL("%.1f كم", "%.1f km"), km))
+                cell(JL("معدل السرعة", "Average speed"), "\(hours > 0 ? Int(km / hours) : 0) \(kmh)")
+                cell(JL("أعلى سرعة", "Max speed"), "\(Int(top.rounded())) \(kmh)")
+            }
+            HStack {
+                cell(JL("حرارة المحرك", "Engine temperature"), temp.map { "\($0) °C" } ?? "—")
+                cell(JL("البانزين", "Fuel"), "~" + CarCareFormat.liters(liters))
+                cell(JL("الكلفة", "Cost"), "~" + CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter))
+            }
+        }
+        .padding(8)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func cell(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.subheadline.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
