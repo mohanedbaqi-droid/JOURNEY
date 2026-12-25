@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Se connecte à la carte ESP32 pour commander la voiture et lire son état quand Internet ou le réseau mobile est absent.";
+"NSLocalNetworkUsageDescription" = "Se connecte au réseau local de l'ESP32 pour envoyer les mises à jour depuis cet iPhone.";
+"NSFaceIDUsageDescription" = "Utilise Face ID pour confirmer les raccourcis et les demandes NFC avant d'envoyer une commande à l'ESP.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "L'app reste active en arrière-plan pour rester liée à la voiture et vous prévenir si une porte s'ouvre ou si elle démarre, même fermée.";
+"NSLocationWhenInUseUsageDescription" = "Affiche la position de votre téléphone sur la carte et trace le trajet jusqu'à la voiture.";

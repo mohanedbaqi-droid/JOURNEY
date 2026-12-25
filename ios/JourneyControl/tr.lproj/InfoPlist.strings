@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "İnternet veya hücresel veri yokken aracı yerel olarak kontrol etmek ve durumunu okumak için ESP32 kartına bağlanır.";
+"NSLocalNetworkUsageDescription" = "Bu iPhone'dan yazılım güncellemesi yüklemek için yerel ESP32 ağına bağlanır.";
+"NSFaceIDUsageDescription" = "ESP'ye komut göndermeden önce kısayolları ve NFC isteklerini onaylamak için Face ID kullanır.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Uygulama araca bağlı kalmak ve kapalıyken bile bir kapı açılır veya araç çalışırsa sizi uyarmak için arka planda çalışır.";
+"NSLocationWhenInUseUsageDescription" = "Telefonunuzun konumunu haritada gösterir ve araca giden yolu çizer.";
