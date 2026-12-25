@@ -659,7 +659,7 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
             }
         }
         lastScanAt[deviceID] = Date()
-        status = JL("جاري البحث عن ESP", "Searching for ESP")
+        status = JL("جاري البحث عن البورد", "Searching for the board")
         if central.isScanning { central.stopScan() }
         // Scan all BLE advertisements here instead of filtering by service UUID.
         // Some ESP32 advertising payloads omit the service UUID even though the

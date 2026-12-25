@@ -109,8 +109,8 @@ final class VehicleNotificationService {
         switch type {
         case "engine_started_obd": return JL("تم تشغيل السيارة", "Engine started")
         case "engine_stopped_obd": return JL("تم إطفاء السيارة", "Engine stopped")
-        case "esp_temperature_high": return JL("تنبيه: حرارة شريحة ESP مرتفعة — افحص التهوية", "Warning: high ESP chip temperature — check ventilation")
-        case "esp_temperature_critical": return JL("تحذير: حرارة شريحة ESP مرتفعة جداً — افحص التهوية والتغذية", "Warning: very high ESP chip temperature — check ventilation and power")
+        case "esp_temperature_high": return JL("تنبيه: حرارة شريحة البورد مرتفعة — افحص التهوية", "Warning: high board chip temperature — check ventilation")
+        case "esp_temperature_critical": return JL("تحذير: حرارة شريحة البورد مرتفعة جداً — افحص التهوية والتغذية", "Warning: very high board chip temperature — check ventilation and power")
         case "coolant_high": return JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature")
         case "battery_start": return JL("التشغيل كان ضعيف، افحص البطارية", "Weak engine start, check the battery")
         case "battery_low": return JL("تحذير: فولت بطارية السيارة منخفض", "Warning: low vehicle battery voltage")
@@ -185,7 +185,7 @@ final class VehicleNotificationService {
         center.removePendingNotificationRequests(withIdentifiers: ["journey.keyless.departure"])
         let content = UNMutableNotificationContent()
         content.title = vehicleName
-        content.body = JL("ابتعد الهاتف أو انقطع BLE. سيقفل ESP السيارة بعد \(lockDelaySeconds) ثانية إذا لم يرجع اتصال القرب.", "The phone moved away or BLE disconnected. ESP will lock the vehicle after \(lockDelaySeconds) seconds unless proximity returns.")
+        content.body = JL("ابتعد الهاتف أو انقطع BLE. سيقفل البورد السيارة بعد \(lockDelaySeconds) ثانية إذا لم يرجع اتصال القرب.", "The phone moved away or BLE disconnected. The board will lock the vehicle after \(lockDelaySeconds) seconds unless proximity returns.")
         content.sound = .default
         content.threadIdentifier = "journey.keyless"
         let request = UNNotificationRequest(identifier: "journey.keyless.departure", content: content, trigger: nil)

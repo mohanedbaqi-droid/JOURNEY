@@ -67,20 +67,20 @@ import UIKit
         let baseline = mqtt.lastStateAt[deviceID]
         mqtt.prepareBluetooth(for: deviceID)
         if mqtt.isConfigured && mqtt.connection != .connected { mqtt.connect() }
-        JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("جاري الاتصال بـESP…", "Connecting to ESP…"))
+        JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("جاري الاتصال بالبورد…", "Connecting to the board…"))
         var fresh = false
         for _ in 0..<40 {
             if let date = mqtt.lastStateAt[deviceID], date != baseline, Date().timeIntervalSince(date) < 4, mqtt.state(for: deviceID).online { fresh = true; break }
             try? await Task.sleep(for: .milliseconds(200))
         }
         guard fresh else {
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("ESP غير متصل؛ لم يُرسل أمر", "ESP unavailable; no command sent"))
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("البورد غير متصل؛ لم يُرسل أمر", "Board unavailable; no command sent"))
             mqtt.syncSelectedWidget(force: true)
             return
         }
         if action == "refresh" {
             mqtt.syncSelectedWidget(force: true)
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("وصلت قراءة جديدة من ESP", "New ESP reading received"))
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: text("وصلت قراءة جديدة من البورد", "New board reading received"))
             return
         }
         guard DeviceStore().selectedDevice?.deviceID == deviceID else {

@@ -1,11 +1,11 @@
 1448|نزیک بوویتەوە — کرایەوە|نزدیک شدید — قفل باز شد|Yaklaştınız — kilit açıldı|Acercándose — abierto|Annäherung — entriegelt|Approche — déverrouillé
 1449|گەرمی چیپ {0}°C. هەواگۆڕکێ و کارەبا بپشکنە.|دمای تراشه {0}°C. تهویه و برق را بررسی کنید.|Çip sıcaklığı {0}°C. Havalandırma ve gücü kontrol edin.|Chip a {0} °C. Revise ventilación y alimentación.|Chiptemperatur {0} °C. Belüftung und Strom prüfen.|Puce à {0} °C. Vérifiez ventilation et alimentation.
-1450|ئاگاداری گەرمی ESP|هشدار دمای ESP|ESP sıcaklık uyarısı|Aviso de temperatura del ESP|ESP-Temperaturwarnung|Alerte température ESP
+1450|ئاگاداری گەرمی بۆرد|هشدار دمای برد|Kart sıcaklık uyarısı|Aviso de temperatura de la placa|Board-Temperaturwarnung|Alerte température de la carte
 1451|دوور کەوتیتەوە — قفڵ کرا|دور شدید — قفل شد|Uzaklaştınız — kilitlendi|Alejándose — cerrado|Entfernt — verriegelt|Éloignement — verrouillé
 1452|ڕاپۆرتی مانگی |گزارش ماه |Aylık rapor: |Informe de |Monatsbericht: |Rapport de 
 1453|ئۆتۆمبێلەکەم Sayarti IQ لێرەیە:\n|خودروی من Sayarti IQ اینجاست:\n|Sayarti IQ aracım burada:\n|Mi coche Sayarti IQ está aquí:\n|Mein Auto Sayarti IQ ist hier:\n|Ma voiture Sayarti IQ est ici :\n
 1454|کاتی هاتووە: |موعد رسیده: |Zamanı geldi: |Toca: |Fällig: |À faire : 
-1455|ئاگاداری: گەرمی چیپی ESP بەرزە|هشدار: دمای تراشه ESP بالا|Uyarı: ESP çip sıcaklığı yüksek|Aviso: chip ESP caliente|Warnung: ESP-Chip heiß|Alerte : puce ESP chaude
+1455|ئاگاداری: گەرمی چیپی بۆرد بەرزە|هشدار: دمای تراشه برد بالا|Uyarı: kart çip sıcaklığı yüksek|Aviso: chip de la placa caliente|Warnung: Board-Chip heiß|Alerte : puce de la carte chaude
 1456|ئاگاداری: ڤۆڵتی باتری ئۆتۆمبێل نزمە|هشدار: ولتاژ باتری خودرو پایین|Uyarı: araç akü voltajı düşük|Aviso: voltaje de batería bajo|Warnung: niedrige Batteriespannung|Alerte : tension batterie faible
 1457|سلف لاوازە (کەمترین {0} ڤۆڵت). باتری تاقی بکەرەوە.|استارت ضعیف (کمترین {0} ولت). باتری را تست کنید.|Zayıf marş (en düşük {0} V). Aküyü test ettirin.|Arranque débil (mínimo {0} V). Pruebe la batería.|Schwacher Start (Tiefstwert {0} V). Batterie testen.|Démarrage faible (min. {0} V). Faites tester la batterie.
 1458|گەرمی|دما|Sıcaklık|Temp|Temp|Temp
@@ -27,6 +27,6 @@
 1474|بزوێنەر لە دوورەوە داگیرسێنرێت؟|موتور از راه دور روشن شود؟|Motor uzaktan çalıştırılsın mı?|¿Arrancar el motor a distancia?|Motor aus der Ferne starten?|Démarrer le moteur à distance ?
 1475|ئۆتۆمبێلی هەڵبژێردراو قفڵ بکرێت؟|خودروی انتخاب‌شده قفل شود؟|Seçili araç kilitlensin mi?|¿Cerrar el coche seleccionado?|Ausgewähltes Auto verriegeln?|Verrouiller la voiture choisie ?
 1476|ئۆتۆمبێلی هەڵبژێردراو بکرێتەوە؟|قفل خودروی انتخاب‌شده باز شود؟|Seçili araç açılsın mı?|¿Abrir el coche seleccionado?|Ausgewähltes Auto entriegeln?|Déverrouiller la voiture choisie ?
-1477|داگیرساندن نەکرا؛ پەیوەندی ESP بپشکنە|استارت انجام نشد؛ اتصال ESP را بررسی کنید|Çalıştırılamadı; ESP bağlantısını kontrol edin|No se pudo arrancar; revise el ESP|Start nicht möglich; ESP-Verbindung prüfen|Démarrage impossible ; vérifiez l'ESP
+1477|داگیرساندن نەکرا؛ پەیوەندی بۆرد بپشکنە|استارت انجام نشد؛ اتصال برد را بررسی کنید|Çalıştırılamadı; kart bağlantısını kontrol edin|No se pudo arrancar; revise la placa|Start nicht möglich; Board-Verbindung prüfen|Démarrage impossible ; vérifiez la carte
 1478|ئۆتۆمبێل بەستراو نییە؛ فەرمان نەنێردرا|خودرو متصل نیست؛ فرمان ارسال نشد|Araç bağlı değil; komut gönderilmedi|Coche sin conexión; orden no enviada|Auto nicht verbunden; nicht gesendet|Voiture non connectée ; non envoyé
 1479|دڵنیاکردنەوە|تأیید|Onayla|Confirmar|Bestätigen|Confirmer

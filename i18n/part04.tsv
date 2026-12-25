@@ -15,7 +15,7 @@
 568|بەنزین، پلەی گەرمی، باتری و هەوای تایە، بەپێی پشتگیری ئۆتۆمبێلەکەت|سوخت، دما، باتری و باد لاستیک، بسته به پشتیبانی خودرو|Aracınızın desteklediği ölçüde yakıt, sıcaklık, akü ve lastik basıncı|Combustible, temperaturas, batería y presión, según su coche|Kraftstoff, Temperaturen, Batterie und Reifendruck, je nach Fahrzeug|Carburant, températures, batterie et pression, selon votre voiture
 569|بەنزین: کاتێک بزوێنەر داگیرسا دەخوێندرێتەوە|سوخت: پس از روشن شدن موتور خوانده می‌شود|Yakıt: motor çalışınca okunur|Combustible: se lee al arrancar el motor|Kraftstoff: wird bei laufendem Motor gelesen|Carburant : lu moteur en marche
 570|بەنزین: {0} (نزیکەی {1} لیتر)|سوخت: {0} (حدود {1} لیتر)|Yakıt: {0} (yaklaşık {1} L)|Combustible: {0} (unos {1} L)|Kraftstoff: {0} (etwa {1} L)|Carburant : {0} (environ {1} L)
-571|پشکنینی تەواوی ESP|عیب‌یابی کامل ESP|Tam ESP tanısı|Diagnóstico completo del ESP|Vollständige ESP-Diagnose|Diagnostic complet de l'ESP
+571|پشکنینی تەواوی بۆرد|عیب‌یابی کامل برد|Tam kart tanısı|Diagnóstico completo de la placa|Vollständige Board-Diagnose|Diagnostic complet de la carte
 572|تێچووی پڕکردنی تەواو|هزینه پر کردن کامل|Tam depo maliyeti|Coste de llenado completo|Kosten einer vollen Tankung|Coût d'un plein
 573|پڕە · بە کارەبای دەرەکی|پر · با برق خارجی|Dolu · harici güçle çalışıyor|Llena · con alimentación externa|Voll · externe Stromversorgung|Pleine · sur alimentation externe
 574|گێڕ|دنده|Vites|Marcha|Gang|Rapport
@@ -81,7 +81,7 @@
 634|ڕێگەی ئینتەرنێت|مسیر اینترنت|İnternet yolu|Ruta por Internet|Internetweg|Voie Internet
 635|ڕیزبەندی پەیوەندی هەڵەیە|ترتیب اتصال نامعتبر|Geçersiz bağlantı sırası|Orden de conexión no válido|Ungültige Verbindungsreihenfolge|Ordre de connexion invalide
 636|وەڵامی ECU هەڵەیە|پاسخ ECU نامعتبر|Geçersiz ECU yanıtı|Respuesta de ECU no válida|Ungültige ECU-Antwort|Réponse ECU invalide
-637|فایلی BIN فێرموێری ESP32 نییە|فایل BIN فریمور ESP32 نیست|Geçersiz ESP32 yazılım dosyası|BIN de ESP32 no válido|Ungültige ESP32-Firmware|Micrologiciel ESP32 invalide
+637|فایلی BIN فێرموێری بۆرد نییە|فایل BIN فریمور برد نیست|Geçersiz kart yazılım dosyası|BIN de de la placa no válido|Ungültige Board-Firmware|Micrologiciel de la carte invalide
 638|فایلی نوێکردنەوە یان SHA-256 هەڵەیە|فایل یا SHA-256 نامعتبر|Geçersiz yazılım veya SHA-256|Firmware o SHA-256 no válidos|Ungültige Firmware oder SHA-256|Micrologiciel ou SHA-256 invalide
 639|ژمارەی پۆرت هەڵەیە|شماره پورت نامعتبر|Geçersiz port numarası|Número de puerto no válido|Ungültige Portnummer|Numéro de port invalide
 640|بەستەر هەڵەیە: دەبێت HTTPS و firmware.bin بێت|نشانی نامعتبر: باید HTTPS و مسیر firmware.bin باشد|Geçersiz adres: HTTPS ve firmware.bin gerekli|URL no válida: se requiere HTTPS y firmware.bin|Ungültige URL: HTTPS und firmware.bin nötig|Adresse invalide : HTTPS et firmware.bin requis
@@ -159,7 +159,7 @@
 712|باری بزوێنەر {0}% لەکاتی وەستان. لەوانەیە ساردکەرەوە، چرا یان فلتەری گیراو بێت.|بار موتور {0}٪ در توقف. شاید کولر، چراغ‌ها یا فیلتر هوای گرفته باشد.|Dururken yük %{0}. Klima, farlar veya tıkalı hava filtresi olabilir.|Carga {0} % parado. Puede ser el A/C, las luces o el filtro de aire.|Last {0} % im Stand. Evtl. Klima, Licht oder verstopfter Luftfilter.|Charge {0} % à l'arrêt. Clim, feux ou filtre à air bouché.
 713|باتری بە ئامێر تاقی بکەرەوە؛ ئەگەر لە 3 ساڵ زیاترە بیر لە گۆڕینی بکەرەوە.|باتری را تست کنید؛ اگر بیش از ۳ سال دارد تعویض را در نظر بگیرید.|Aküyü yük testine sokun; 3 yaşından büyükse değiştirmeyi düşünün.|Haga una prueba de carga; si tiene más de 3 años, considere cambiarla.|Batterie testen; älter als 3 Jahre ggf. ersetzen.|Testez la batterie ; au-delà de 3 ans, envisagez de la remplacer.
 714|پشکنینی ناوخۆیی بۆرد|عیب‌یابی محلی برد|Yerel kart tanısı|Diagnóstico local de la placa|Lokale Platinendiagnose|Diagnostic local de la carte
-715|کۆنترۆڵی ناوخۆیی بە بلوتووس؛ ئینتەرنێت بە سیمی ESP.|کنترل محلی با بلوتوث؛ اینترنت با سیم‌کارت ESP.|Yerelde Bluetooth ile kontrol; internet ESP SIM'i üzerinden.|Control local por Bluetooth; Internet por la SIM del ESP.|Lokal per Bluetooth; Internet über die ESP-SIM.|Contrôle local en Bluetooth ; Internet par la SIM de l'ESP.
+715|کۆنترۆڵی ناوخۆیی بە بلوتووس؛ ئینتەرنێت بە سیمی بۆرد.|کنترل محلی با بلوتوث؛ اینترنت با سیم‌کارت برد.|Yerelde Bluetooth ile kontrol; internet kart SIM'i üzerinden.|Control local por Bluetooth; Internet por la SIM de la placa.|Lokal per Bluetooth; Internet über die Board-SIM.|Contrôle local en Bluetooth ; Internet par la SIM de la carte.
 716|شوێن|موقعیت|Konum|Ubicación|Standort|Position
 717|قفڵ بکە|قفل کن|Kilitle|Cerrar|Verriegeln|Verrouiller
 718|قفڵ ؟|قفل ؟|Kilit ?|¿Cierre?|Schloss ?|Verrou ?

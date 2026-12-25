@@ -22,7 +22,7 @@
 1501|داگیرساندن — Face ID لە ئایفۆن|استارت — Face ID روی آیفون|Çalıştır — iPhone'da Face ID|Arrancar — Face ID en el iPhone|Starten — Face ID am iPhone|Démarrer — Face ID sur l'iPhone
 1502|داواکاری نادروستە|درخواست نامعتبر|Geçersiz istek|Solicitud no válida|Ungültige Anfrage|Demande invalide
 1503|دوایین نوێکردنەوە |آخرین به‌روزرسانی |Son güncelleme |Última actualización |Zuletzt aktualisiert |Dernière mise à jour 
-1504|ناردنی فەرمان بۆ ESP سەرکەوتوو نەبوو|ارسال فرمان به ESP انجام نشد|Komut ESP'ye gönderilemedi|No se pudo enviar la orden al ESP|Befehl konnte nicht an den ESP gesendet werden|Envoi à l'ESP impossible
+1504|ناردنی فەرمان بۆ بۆرد سەرکەوتوو نەبوو|ارسال فرمان به برد انجام نشد|Komut karta gönderilemedi|No se pudo enviar la orden a la placa|Befehl konnte nicht an das Board gesendet werden|Envoi à la carte impossible
 1505|سەرەتا لە Sayarti IQ ئۆتۆمبێلێک هەڵبژێرە|ابتدا در Sayarti IQ خودرو انتخاب کنید|Önce Sayarti IQ'da araç seçin|Elija primero un coche en Sayarti IQ|Zuerst in Sayarti IQ ein Auto wählen|Choisissez d'abord une voiture dans Sayarti IQ
 1506|کردنەوەی دەرگاکان|باز کردن درها|Kapıları aç|Abrir puertas|Türen entriegeln|Déverrouiller les portes
 1507|نوێکردنەوەی پاشبنەما نەکرا؛ واژووی بەرنامە و ویدجێت بپشکنە|تازه‌سازی پس‌زمینه ناموفق؛ امضای برنامه و ویجت را بررسی کنید|Arka plan yenileme olmadı; uygulama ve widget imzasını kontrol edin|Falló la actualización; revise la firma de app y widget|Hintergrundaktualisierung fehlgeschlagen; Signatur prüfen|Actualisation échouée ; vérifiez la signature
@@ -62,7 +62,7 @@
 1541|کار دەکات |روشن |Çalışıyor |En marcha |Läuft |En marche 
 1542|قفڵ|قفل‌ها|Kilitler|Cierres|Schlösser|Serrures
 1543|باتری ئۆتۆمبێل|باتری خودرو|Araç aküsü|Batería del coche|Autobatterie|Batterie voiture
-1544|گەرمی ESP|دمای ESP|ESP sıcaklığı|Temperatura del ESP|ESP-Temperatur|Température ESP
+1544|گەرمی بۆرد|دمای برد|Kart sıcaklığı|Temperatura de la placa|Board-Temperatur|Température de la carte
 1545|دەرگای شۆفێر|در راننده|Sürücü kapısı|Puerta del conductor|Fahrertür|Porte conducteur
 1546|دەرگای سەرنشین|در سرنشین|Yolcu kapısı|Puerta del pasajero|Beifahrertür|Porte passager
 1547|چرای نزم|نور پایین|Kısa far|Luces de cruce|Abblendlicht|Feux de croisement

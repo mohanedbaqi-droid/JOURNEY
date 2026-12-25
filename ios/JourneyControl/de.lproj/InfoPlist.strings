@@ -1,5 +1,5 @@
-"NSBluetoothAlwaysUsageDescription" = "Verbindet sich mit der ESP32-Platine, um das Auto lokal zu steuern und den Status zu lesen, wenn kein Internet oder Mobilfunk verfügbar ist.";
-"NSLocalNetworkUsageDescription" = "Verbindet sich mit dem lokalen ESP32-Netz, um Firmware-Updates von diesem iPhone hochzuladen.";
-"NSFaceIDUsageDescription" = "Nutzt Face ID, um Kurzbefehle und NFC-Anfragen vor dem Senden an den ESP zu bestätigen.";
+"NSBluetoothAlwaysUsageDescription" = "Verbindet sich mit das Board-Platine, um das Auto lokal zu steuern und den Status zu lesen, wenn kein Internet oder Mobilfunk verfügbar ist.";
+"NSLocalNetworkUsageDescription" = "Verbindet sich mit dem lokalen Board-Netz, um Firmware-Updates von diesem iPhone hochzuladen.";
+"NSFaceIDUsageDescription" = "Nutzt Face ID, um Kurzbefehle und NFC-Anfragen vor dem Senden an das Board zu bestätigen.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Die App bleibt im Hintergrund aktiv, um mit dem Auto verbunden zu bleiben und auch geschlossen zu warnen, wenn eine Tür öffnet oder das Auto startet.";
 "NSLocationWhenInUseUsageDescription" = "Zeigt den Standort Ihres Telefons auf der Karte und zeichnet den Weg zum Auto.";

@@ -44,7 +44,7 @@ class MainActivity:FragmentActivity(){
       TextButton(onClick={
        pendingAction=null
        if(selected=="start"){
-        if(!vm.authorizedStart())Toast.makeText(this,JourneyI18n.pick(this@MainActivity,"تعذر تنفيذ التشغيل؛ تأكد من اتصال ESP","Could not start; check the ESP connection"),Toast.LENGTH_LONG).show()
+        if(!vm.authorizedStart())Toast.makeText(this,JourneyI18n.pick(this@MainActivity,"تعذر تنفيذ التشغيل؛ تأكد من اتصال البورد","Could not start; check the board connection"),Toast.LENGTH_LONG).show()
        }
        else if(vm.demoEnabled.value)vm.setDemoLocked(selected=="lock")
        else {

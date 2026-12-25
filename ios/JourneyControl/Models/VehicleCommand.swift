@@ -289,10 +289,10 @@ struct BenchEvent: Identifiable, Equatable {
             title = JL("تحديث إعدادات الدخول الذكي", "Update smart entry settings")
             icon = "key.radiowaves.forward"
         case .espSettings:
-            title = JL("تحديث إعدادات ESP", "Update ESP settings")
+            title = JL("تحديث إعدادات البورد", "Update board settings")
             icon = "slider.horizontal.3"
         case .otaURL:
-            title = JL("تحديث ESP عبر 4G", "Update ESP via 4G")
+            title = JL("تحديث البورد عبر 4G", "Update board via 4G")
             icon = "arrow.down.doc"
         case .maintenanceMode:
             title = JL("تغيير وضع الصيانة", "Change maintenance mode")
@@ -322,13 +322,13 @@ struct BenchEvent: Identifiable, Equatable {
             title = JL("مسح أخطاء OBD", "Clear OBD trouble codes")
             icon = "exclamationmark.triangle"
         case .espDiagnostics:
-            title = JL("سحب التشخيص الكامل من ESP", "Download full ESP diagnostics")
+            title = JL("سحب التشخيص الكامل من البورد", "Download full board diagnostics")
             icon = "arrow.down.doc.fill"
         case .cloudWatch:
             title = JL("متابعة مباشرة عبر السيرفر", "Live updates over the server")
             icon = "dot.radiowaves.left.and.right"
         case .eventAck:
-            title = JL("تأكيد استلام حدث ESP", "Confirm ESP event received")
+            title = JL("تأكيد استلام حدث البورد", "Confirm board event received")
             icon = "checkmark.circle.fill"
         case .cloudConfig:
             title = JL("إعدادات السيرفر", "Server settings")

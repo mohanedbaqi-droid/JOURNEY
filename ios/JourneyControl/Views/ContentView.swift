@@ -130,7 +130,7 @@ struct ContentView: View {
                         bluetoothStatus: mqtt.bluetoothStatus,
                         deviceID: devices.selectedDevice?.deviceID
                     )
-                        .navigationTitle(JL("حالة واتصال ESP", "ESP status and connectivity"))
+                        .navigationTitle(JL("حالة واتصال البورد", "Board status and connectivity"))
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
@@ -261,7 +261,7 @@ struct ContentView: View {
                     }
                 }
             } message: {
-                Text(JL("سيرسل التطبيق أمر تشغيل حقيقي إلى ESP. تأكد أن السيارة بمكان آمن والكير على P.", "The app will send a real start command to ESP. Make sure the vehicle is in a safe location and the transmission is in P."))
+                Text(JL("سيرسل التطبيق أمر تشغيل حقيقي إلى البورد. تأكد أن السيارة بمكان آمن والكير على P.", "The app will send a real start command to the board. Make sure the vehicle is in a safe location and the transmission is in P."))
             }
             .alert(JL("تعذر التأكيد", "Confirmation failed"), isPresented: Binding(
                 get: { faceIDError != nil },
@@ -477,7 +477,7 @@ struct ContentView: View {
         HStack(spacing: 0) {
                 topAction("OBD", icon: "point.3.connected.trianglepath.dotted") { selectedTab = 3 }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
-                topAction("ESP", icon: "cpu.fill") { showingLocalDiagnostics = true }
+                topAction(JL("البورد", "Board"), icon: "cpu.fill") { showingLocalDiagnostics = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
                 topAction("NFC", icon: "wave.3.right.circle.fill") { showingNFC = true }
                     .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
@@ -536,11 +536,11 @@ struct ContentView: View {
                 try? await Task.sleep(for: .milliseconds(200))
             }
             guard ready else {
-                faceIDError = JL("ESP غير متصل؛ لم يُرسل الأمر.", "ESP is offline; command was not sent.")
+                faceIDError = JL("البورد غير متصل؛ لم يُرسل الأمر.", "The board is offline; command was not sent.")
                 return
             }
             guard mqtt.send(shortcut.action, to: deviceID) else {
-                faceIDError = JL("تعذر إرسال الأمر إلى ESP.", "Could not send the command to ESP.")
+                faceIDError = JL("تعذر إرسال الأمر إلى البورد.", "Could not send the command to the board.")
                 return
             }
             mqtt.syncSelectedWidget(force: true)
@@ -648,7 +648,7 @@ struct ContentView: View {
             .journeyLiquidGlass(in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(JL("إعدادات اتصال ESP", "ESP connection settings"))
+        .accessibilityLabel(JL("إعدادات اتصال البورد", "Board connection settings"))
     }
 
     /// Short network type for the gauge centre: 4G, 3G, 2G or a dash.
@@ -817,7 +817,7 @@ struct ContentView: View {
                             .padding(.vertical, 4)
                         }
                         if fresh.pending > 0 && (mqtt.freshRequests[device.deviceID] ?? []).isEmpty {
-                            Text(JL("طلبات معلّقة — انتظار إشعار GATT من ESP", "Pending requests — awaiting ESP GATT event"))
+                            Text(JL("طلبات معلّقة — انتظار إشعار GATT من البورد", "Pending requests — awaiting board GATT event"))
                                 .font(.caption).foregroundStyle(.orange)
                         }
                     } else if identity.approved {
@@ -833,7 +833,7 @@ struct ContentView: View {
                         }.buttonStyle(.bordered)
                     }
                 } else {
-                    Text(JL("جاري قراءة صلاحيات هذا الآيفون من ESP…", "Checking this iPhone's ESP permissions…"))
+                    Text(JL("جاري قراءة صلاحيات هذا الآيفون من البورد…", "Checking this iPhone's board permissions…"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if let message = mqtt.freshMessages[device.deviceID] {
@@ -843,7 +843,7 @@ struct ContentView: View {
                     _ = mqtt.freshStatusRequest(for: device.deviceID)
                 }.font(.caption)
             } else if !state.ownerStateKnown {
-                Text(JL("جاري التحقق من المدير المحفوظ في ESP…", "Checking the administrator saved on ESP…")).font(.caption).foregroundStyle(.secondary)
+                Text(JL("جاري التحقق من المدير المحفوظ في البورد…", "Checking the administrator saved on the board…")).font(.caption).foregroundStyle(.secondary)
                 ProgressView()
                     .controlSize(.small)
             } else if !state.trustedPhoneConfigured {
@@ -933,8 +933,8 @@ struct ContentView: View {
             largeControl(
                 state.remotePowered ? JL("إطفاء طاقة الريموت", "Turn remote power off") : JL("تشغيل طاقة الريموت", "Turn remote power on"),
                 subtitle: mqtt.pendingRemotePower[device.deviceID] != nil
-                    ? JL("بانتظار تأكيد ESP…", "Waiting for ESP confirmation…")
-                    : (!state.online ? JL("ESP غير متصل", "ESP disconnected") : (state.remotePowered ? JL("مشتغل الآن • اضغط للإطفاء", "On now • Tap to turn off") : JL("طافي • Face ID", "Off • Face ID"))),
+                    ? JL("بانتظار تأكيد البورد…", "Waiting for board confirmation…")
+                    : (!state.online ? JL("البورد غير متصل", "Board disconnected") : (state.remotePowered ? JL("مشتغل الآن • اضغط للإطفاء", "On now • Tap to turn off") : JL("طافي • Face ID", "Off • Face ID"))),
                 icon: state.remotePowered ? "key.fill" : "key",
                 tint: state.remotePowered ? .green : .orange,
                 status: !state.online ? JL("غير متاح", "Unavailable") : (state.remotePowered ? JL("مشتغل", "On") : JL("طافي", "Off")),
@@ -1008,7 +1008,7 @@ struct ContentView: View {
     }
 
     private func vehicleStatusText(_ state: VehicleState) -> String {
-        if !state.online { return JL("ESP غير متصل", "ESP disconnected") }
+        if !state.online { return JL("البورد غير متصل", "Board disconnected") }
         if !state.rpmValid { return JL("قراءة المحرك غير متاحة", "Engine reading unavailable") }
         if state.obdConnected && state.canAwake { return state.rpm > 0 ? JL("OBD مباشر • المحرك شغال", "Live OBD • Engine running") : JL("OBD مباشر • IGN/ACC", "Live OBD • IGN/ACC") }
         if state.obdConnected { return JL("KONNWEI متصلة • CAN نايم", "KONNWEI connected • CAN asleep") }
@@ -1398,7 +1398,7 @@ private struct HUDControlView: View {
 
     private var connectionNote: some View {
         Label(
-            JL("الصفحة جاهزة للمحاكاة. عند ربط كود ESP تُرسل له: وضع العرض، السطوع، الحدود، والقراءة الحالية عبر BLE.", "This page supports simulation. When ESP firmware is connected, display mode, brightness, thresholds and current readings are sent over BLE."),
+            JL("الصفحة جاهزة للمحاكاة. عند ربط كود البورد تُرسل له: وضع العرض، السطوع، الحدود، والقراءة الحالية عبر BLE.", "This page supports simulation. When board firmware is connected, display mode, brightness, thresholds and current readings are sent over BLE."),
             systemImage: "antenna.radiowaves.left.and.right"
         )
         .font(.caption)
@@ -1470,16 +1470,16 @@ private struct ESPStatusView: View {
                                         : JL("بانتظار السيارة — يرتبط تلقائياً لما تقرب", "Waiting for the car — links automatically when near")),
                       systemImage: bleLinked ? "antenna.radiowaves.left.and.right" : (vehicle.online ? "icloud.fill" : "antenna.radiowaves.left.and.right"))
                     .foregroundStyle(bleLinked ? .green : (vehicle.online ? .cyan : .orange))
-                statusRow(JL("حالة ESP", "ESP status"), fresh != nil ? JL("FRESH HID متصل", "FRESH HID connected") : (vehicle.online ? JL("متصل", "Connected") : JL("بانتظار الاتصال", "Waiting for connection")))
+                statusRow(JL("حالة البورد", "Board status"), fresh != nil ? JL("FRESH HID متصل", "FRESH HID connected") : (vehicle.online ? JL("متصل", "Connected") : JL("بانتظار الاتصال", "Waiting for connection")))
                 statusRow(JL("وقت التشغيل", "Uptime"), journeyUptimeText(fresh.map { Int($0.uptimeMs / 1000) } ?? Int(vehicle.uptimeSeconds)))
                 statusRow(JL("طاقة الريموت", "Remote power"), fresh.map { $0.remotePower ? JL("مشتغلة", "On") : JL("مطفأة", "Off") } ?? (!vehicle.online ? JL("غير متاح", "Unavailable") : (vehicle.remotePowered ? JL("مشتغلة", "On") : JL("مطفأة", "Off"))))
-                statusRow(JL("أجهزة المالك", "Owner devices"), fresh.map { JL("\($0.owners) / 10 مسجّل", "\($0.owners) / 10 registered") } ?? (vehicle.ownerStateKnown ? JL("\(vehicle.authorizedPhoneCount) / 10 مسجّل", "\(vehicle.authorizedPhoneCount) / 10 registered") : JL("بانتظار ESP", "Waiting for ESP")))
+                statusRow(JL("أجهزة المالك", "Owner devices"), fresh.map { JL("\($0.owners) / 10 مسجّل", "\($0.owners) / 10 registered") } ?? (vehicle.ownerStateKnown ? JL("\(vehicle.authorizedPhoneCount) / 10 مسجّل", "\(vehicle.authorizedPhoneCount) / 10 registered") : JL("بانتظار البورد", "Waiting for the board")))
                 if let fresh {
                     statusRow(JL("آيفونات متصلة", "Connected phones"), "\(fresh.phones) / 3")
                     statusRow(JL("طلبات موافقة معلّقة", "Pending approval requests"), "\(fresh.pending)")
                     statusRow(JL("فصلات BLE", "BLE disconnections"), "\(fresh.disconnections)")
                     statusRow(JL("إعادة الإعلان", "Advertising recovery"), "\(fresh.advRetries)")
-                    statusRow(JL("نسخة ESP", "ESP firmware"), fresh.version)
+                    statusRow(JL("نسخة البورد", "Board firmware"), fresh.version)
                     if !fresh.gpioEnabled {
                         Label(JL("نسخة فحص: مخارج الريموت غير مفعّلة", "Bench mode: remote outputs disabled"),
                               systemImage: "shield.slash")
@@ -1487,14 +1487,14 @@ private struct ESPStatusView: View {
                     }
                 }
             }
-            Section(JL("صحة ESP", "ESP health")) {
-                if vehicle.espTemperatureC != nil { statusRow(JL("حرارة شريحة ESP", "ESP chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—") }
+            Section(JL("صحة البورد", "Board health")) {
+                if vehicle.espTemperatureC != nil { statusRow(JL("حرارة شريحة البورد", "Board chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—") }
                 if vehicle.bleTemperatureC != nil {
                     statusRow(JL("حرارة قطعة البلوتوث", "Bluetooth module temperature"), vehicle.online ? vehicle.bleTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
                 }
                 // App, Bluetooth board and main board versions sit together as one block.
                 JourneyVersionRows(vehicle: vehicle, mainOverride: fresh?.version)
-                statusRow(JL("بطارية ESP", "ESP battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
+                statusRow(JL("بطارية البورد", "Board battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
                 if vehicle.online, vehicle.espBatteryPercent != nil, let power = vehicle.espBatteryPowerState {
                     HStack {
                         Label(power == 1 ? JL("يشحن من الكهرباء الخارجية", "Charging from external power")
@@ -1511,12 +1511,12 @@ private struct ESPStatusView: View {
                 }
                 Text(!vehicle.online || vehicle.espTemperatureC == nil ? JL("بانتظار قراءة حرارة فعلية", "Waiting for a live temperature reading") : vehicle.espThermalLevel >= 2 ? JL("حرارة مرتفعة جداً؛ افحص التهوية والتغذية", "Very high temperature; check ventilation and power") : vehicle.espThermalLevel == 1 ? JL("حرارة مرتفعة؛ افحص التهوية", "High temperature; check ventilation") : JL("الحرارة دون حد التنبيه", "Temperature below warning threshold"))
                     .foregroundStyle(vehicle.online && vehicle.espTemperatureC != nil && vehicle.espThermalLevel > 0 ? Color.orange : Color.secondary)
-                statusRow(JL("حد التنبيه المحفوظ", "Saved warning threshold"), fresh != nil ? JL("غير مدعوم بإصدار فحص FRESH", "Not supported by FRESH bench firmware") : (vehicle.espTempWarningC.map { "\($0) °C" } ?? JL("بانتظار ESP", "Waiting for ESP")))
+                statusRow(JL("حد التنبيه المحفوظ", "Saved warning threshold"), fresh != nil ? JL("غير مدعوم بإصدار فحص FRESH", "Not supported by FRESH bench firmware") : (vehicle.espTempWarningC.map { "\($0) °C" } ?? JL("بانتظار البورد", "Waiting for the board")))
                 statusRow(JL("بداية تنبيه الحرارة", "Temperature warning starts at"), "\(Int(tempWarningC)) °C")
                 Slider(value: $tempWarningC, in: 35...75, step: 1, onEditingChanged: { editing in
                     if editing { tempWarningDirty = true; tempSaveStatus = "" }
                 }).disabled(fresh != nil || !vehicle.online || vehicle.espTempWarningC == nil || pendingTempWarning != nil)
-                Button(JL("حفظ حد التنبيه على ESP", "Save warning threshold to ESP")) { saveTempWarning() }
+                Button(JL("حفظ حد التنبيه على البورد", "Save warning threshold to the board")) { saveTempWarning() }
                     .disabled(!vehicle.online || vehicle.espTempWarningC == nil || pendingTempWarning != nil || Int(tempWarningC) == vehicle.espTempWarningC)
                 if !tempSaveStatus.isEmpty { Text(tempSaveStatus).font(.footnote) }
                 Text(JL("الافتراضي 50°C؛ التصعيد عند 80°C. هذه حرارة الشريحة، وليست حرارة البطارية أو المقصورة.", "Default 50°C; escalation at 80°C. This is chip temperature, not battery or cabin temperature.")).font(.caption)
@@ -1524,7 +1524,7 @@ private struct ESPStatusView: View {
                     Text(JL("آخر إعادة تشغيل: هبوط تغذية (Brownout)، وليس إثباتاً لعطل حراري.", "Last reset: brownout; this does not prove a thermal fault.")).foregroundStyle(.orange)
                 }
             }
-            Section(JL("تشخيص ESP الكامل", "Full ESP diagnostics")) {
+            Section(JL("تشخيص البورد الكامل", "Full board diagnostics")) {
                 Button {
                     guard let deviceID else { return }
                     _ = mqtt.requestFullDiagnostics(for: deviceID, via: .bluetooth)
@@ -1570,7 +1570,7 @@ private struct ESPStatusView: View {
                 statusRow(JL("الردود/ث", "Responses/s"), "\(vehicle.obdResponseRate)")
                 statusRow(JL("آخر حدث", "Last event"), vehicle.lastEvent)
             }
-            Section(JL("إعدادات محفوظة على ESP", "Settings saved on ESP")) {
+            Section(JL("إعدادات محفوظة على البورد", "Settings saved on the board")) {
                 settingSlider(JL("نبضة زر الريموت", "Remote button pulse"), value: $pulseMs, range: 100...2000, suffix: "ms")
                 settingSlider(JL("انتظار تشغيل الريموت", "Remote wake delay"), value: $wakeDelayMs, range: 100...5000, suffix: "ms")
                 settingSlider(JL("فصل طاقة الريموت", "Remote power off delay"), value: $powerOffDelayMs, range: 200...10000, suffix: "ms")
@@ -1582,7 +1582,7 @@ private struct ESPStatusView: View {
                     Text("\(Int(hudBrightness))")
                         .foregroundStyle(.secondary)
                 }
-                Button(JL("حفظ الإعدادات على ESP", "Save settings to ESP"), systemImage: "square.and.arrow.down") { saveSettings() }
+                Button(JL("حفظ الإعدادات على البورد", "Save settings to the board"), systemImage: "square.and.arrow.down") { saveSettings() }
                     .disabled(deviceID == nil)
             }
             Section(JL("الحماية والطاقة", "Security and power")) {
@@ -1619,7 +1619,7 @@ private struct ESPStatusView: View {
                         .font(.caption2)
                         .textSelection(.enabled)
                         .font(.footnote)
-                    Text(JL("تم اختيار الملف فقط. النقل المباشر عبر MQTT يحتاج دعم استقبال OTA بالفيرموير قبل تفعيل الإرسال.", "File selected only. MQTT OTA streaming requires ESP firmware receiver support before transmission can be enabled."))
+                    Text(JL("تم اختيار الملف فقط. النقل المباشر عبر MQTT يحتاج دعم استقبال OTA بالفيرموير قبل تفعيل الإرسال.", "File selected only. MQTT OTA streaming requires board firmware receiver support before transmission can be enabled."))
                         .font(.footnote)
                         .foregroundStyle(.orange)
                 }
@@ -1627,7 +1627,7 @@ private struct ESPStatusView: View {
                 Button(JL("إرسال الملف عبر الإنترنت MQTT", "Send file over Internet MQTT"), systemImage: "arrow.up.doc") {
                     guard let data = selectedFirmwareData, let deviceID else { return }
                     updateStatus = mqtt.beginFirmwareTransfer(data, to: deviceID)
-                        ? JL("تم إرسال طلب بدء OTA؛ بانتظار موافقة ESP", "OTA negotiation sent; waiting for ESP approval")
+                        ? JL("تم إرسال طلب بدء OTA؛ بانتظار موافقة البورد", "OTA negotiation sent; waiting for the board approval")
                         : mqtt.firmwareTransferStatus
                 }
                 .disabled(deviceID == nil || selectedFirmwareData == nil || mqtt.firmwareTransferBusy || mqtt.connection != .connected)
@@ -1648,12 +1648,12 @@ private struct ESPStatusView: View {
                     updateThrough4G()
                 }
                 .disabled(deviceID == nil || !isValidFirmwareURL)
-                Text(JL("يقبل رابط HTTPS مباشر أو رابط Cloudflare R2 موقّع بعد firmware.bin. إرسال الرابط لا يعني نجاح التنزيل أو التثبيت.", "The update URL must provide a directly downloadable firmware.bin. ESP downloads it through its cellular connection, then restarts."))
+                Text(JL("يقبل رابط HTTPS مباشر أو رابط Cloudflare R2 موقّع بعد firmware.bin. إرسال الرابط لا يعني نجاح التنزيل أو التثبيت.", "The update URL must provide a directly downloadable firmware.bin. The board downloads it through its cellular connection, then restarts."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             Section {
-                Text(JL("الإعدادات تحفظ داخل ESP، لذلك تبقى بعد فصل الكهرباء ولا تحتاج كمبيوتر.", "Settings are stored on ESP and remain after power loss. No computer is required."))
+                Text(JL("الإعدادات تحفظ داخل البورد، لذلك تبقى بعد فصل الكهرباء ولا تحتاج كمبيوتر.", "Settings are stored on the board and remain after power loss. No computer is required."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -1669,7 +1669,7 @@ private struct ESPStatusView: View {
                 let granted = url.startAccessingSecurityScopedResource()
                 defer { if granted { url.stopAccessingSecurityScopedResource() } }
                 guard url.pathExtension.lowercased() == "bin" else {
-                    updateStatus = JL("اختار ملف BIN الخاص بالـESP", "Select an ESP firmware .bin file")
+                    updateStatus = JL("اختار ملف BIN الخاص بالبورد", "Select a board firmware .bin file")
                     return
                 }
                 do {
@@ -1685,14 +1685,14 @@ private struct ESPStatusView: View {
                         return
                     }
                     guard firmwareData.first == 0xE9 else {
-                        updateStatus = JL("ملف BIN ليس فيرموير ESP32 صالح", "Invalid ESP32 firmware BIN")
+                        updateStatus = JL("ملف BIN ليس فيرموير البورد صالح", "Invalid board firmware BIN")
                         return
                     }
                     selectedFirmwareSHA256 = SHA256.hash(data: firmwareData).map { String(format: "%02x", $0) }.joined()
                     selectedFirmwareData = firmwareData
                     selectedFirmwareName = url.lastPathComponent
                     selectedFirmwareBytes = firmwareData.count
-                    updateStatus = JL("تم اختيار الملف؛ جاهز لطلب النقل عبر MQTT عند اتصال ESP", "Firmware selected; ready to negotiate MQTT transfer when ESP is online")
+                    updateStatus = JL("تم اختيار الملف؛ جاهز لطلب النقل عبر MQTT عند اتصال البورد", "Firmware selected; ready to negotiate MQTT transfer when the board is online")
                 } catch {
                     updateStatus = JL("تعذر قراءة الملف", "Could not read selected file")
                 }
@@ -1710,17 +1710,17 @@ private struct ESPStatusView: View {
         let stamp = ISO8601DateFormatter().string(from: Date())
         let value: (Bool) -> String = { $0 ? "YES" : "NO" }
         let report: [String] = [
-            "JOURNEY ESP TELEMETRY DIAGNOSTICS",
+            "JOURNEY board TELEMETRY DIAGNOSTICS",
             "Captured: \(stamp)",
             "Device: \(deviceID)",
-            "NOTE: Latest received telemetry, NOT raw ESP serial output.",
+            "NOTE: Latest received telemetry, NOT raw board serial output.",
             "",
             "[CONNECTIVITY]",
             "BLE: \(mqtt.bluetoothStatus)",
             "MQTT: \(mqtt.connection.title)",
             "Telemetry source: MQTT ONLY (BLE local controls/events)",
             "Last cloud telemetry age: \(mqtt.cloudTelemetryAge(for: deviceID).map { String(format: "%.1f seconds", $0) } ?? "NEVER RECEIVED")",
-            "ESP online: \(value(v.online))",
+            "Board online: \(value(v.online))",
             "Cloud connected: \(value(v.cloudConnected))",
             "Internet route: \(v.internetRoute)",
             "Cellular enabled: \(value(v.cellularEnabled))",
@@ -1731,7 +1731,7 @@ private struct ESPStatusView: View {
             "Cellular signal: \(v.cellularSignalDBm) dBm",
             "BLE RSSI: \(v.bluetoothRSSI) dBm",
             "",
-            "[ESP]",
+            "[board]",
             "Firmware: \(v.firmwareVersion)",
             "Uptime: \(v.uptimeSeconds) s",
             "Reset reason: \(v.espResetReason)",
@@ -1812,7 +1812,7 @@ private struct ESPStatusView: View {
         if pendingTempWarning == saved {
             pendingTempWarning = nil
             tempWarningDirty = false
-            tempSaveStatus = JL("أكد ESP حفظ حد التنبيه", "ESP confirmed the saved warning threshold")
+            tempSaveStatus = JL("أكد البورد حفظ حد التنبيه", "The board confirmed the saved warning threshold")
         }
         if !tempWarningDirty && pendingTempWarning == nil { tempWarningC = Double(saved) }
     }
@@ -1826,7 +1826,7 @@ private struct ESPStatusView: View {
             return
         }
         pendingTempWarning = target
-        tempSaveStatus = JL("تم الإرسال؛ بانتظار تأكيد ESP", "Sent; waiting for ESP confirmation")
+        tempSaveStatus = JL("تم الإرسال؛ بانتظار تأكيد البورد", "Sent; waiting for board confirmation")
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             if pendingTempWarning == target {
@@ -1839,7 +1839,7 @@ private struct ESPStatusView: View {
     private func saveSettings() {
         guard let deviceID else { return }
         let settings = ESPRuntimeSettings(remotePulseMs: Int(pulseMs), remoteWakeDelayMs: Int(wakeDelayMs), remotePowerOffDelayMs: Int(powerOffDelayMs), hudBrightness: Int(hudBrightness))
-        updateStatus = mqtt.sendESPSettings(settings, to: deviceID) ? JL("تم إرسال الإعدادات إلى ESP", "Settings sent to ESP") : JL("تعذر إرسال الإعدادات", "Could not send settings")
+        updateStatus = mqtt.sendESPSettings(settings, to: deviceID) ? JL("تم إرسال الإعدادات إلى البورد", "Settings sent to the board") : JL("تعذر إرسال الإعدادات", "Could not send settings")
     }
 
     private var isValidFirmwareURL: Bool {
@@ -1860,7 +1860,7 @@ private struct ESPStatusView: View {
             return
         }
         updateStatus = mqtt.sendFirmwareURL(firmwareURL.trimmingCharacters(in: .whitespacesAndNewlines), to: deviceID)
-            ? JL("تم إرسال أمر التحديث؛ انتظر تأكيد ESP قبل اعتبار التحديث ناجحاً", "OTA command sent; wait for ESP confirmation before treating update as successful")
+            ? JL("تم إرسال أمر التحديث؛ انتظر تأكيد البورد قبل اعتبار التحديث ناجحاً", "OTA command sent; wait for board confirmation before treating update as successful")
             : JL("تعذر إرسال رابط التحديث", "Could not send update URL")
     }
 
@@ -1877,7 +1877,7 @@ private struct ESPStatusView: View {
     private func send(_ action: BenchAction, maintenanceMode: Bool? = nil) {
         guard let deviceID else { return }
         let command = VehicleCommand(action: action, maintenanceMode: maintenanceMode)
-        updateStatus = mqtt.sendESPCommand(command, to: deviceID) ? JL("تم إرسال الأمر إلى ESP", "Command sent to ESP") : JL("تعذر إرسال الأمر", "Could not send command")
+        updateStatus = mqtt.sendESPCommand(command, to: deviceID) ? JL("تم إرسال الأمر إلى البورد", "Command sent to the board") : JL("تعذر إرسال الأمر", "Could not send command")
     }
 }
 
@@ -1902,7 +1902,7 @@ private struct OBDStatusView: View {
                     .font(.headline)
                     .foregroundStyle(vehicle.obdConnected ? .green : .orange)
 
-                    Text(JL("ESP يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.", "ESP sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."))
+                    Text(JL("البورد يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.", "The board sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
@@ -1930,8 +1930,8 @@ private struct OBDStatusView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("قطعة OBD المعتمدة", "Assigned OBD adapter")).font(.headline)
-                        Text(JL("يتصل ESP مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.",
-                                "ESP automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."))
+                        Text(JL("يتصل البورد مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.",
+                                "The board automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         obdRow(JL("القطعة", "Adapter"), vehicle.obdAdapterName.isEmpty ? "KONNWEI" : vehicle.obdAdapterName)
@@ -2554,7 +2554,7 @@ private struct KeylessEntrySettingsView: View {
                 Section {
                     Toggle(JL("تفعيل الدخول الذكي", "Enable smart entry"), isOn: $enabled)
                         .tint(JourneyTheme.accent)
-                    Text(JL("عند الاتصال الآمن بالـESP: يفتح عند الاقتراب ويقفل بعد الابتعاد.", "With a secure ESP connection, unlock on approach and lock after departure."))
+                    Text(JL("عند الاتصال الآمن بالبورد: يفتح عند الاقتراب ويقفل بعد الابتعاد.", "With a secure board connection, unlock on approach and lock after departure."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -2579,7 +2579,7 @@ private struct KeylessEntrySettingsView: View {
                 Section(JL("ريموت السيارة الاحتياطي", "Spare vehicle remote")) {
                     Toggle(JL("يبقى الريموت مفعّل أثناء وجود الآيفون", "Keep remote powered while iPhone is nearby"), isOn: $keepRemotePowered)
                         .tint(JourneyTheme.accent)
-                    Text(JL("عند الاقتراب: ESP يشغّل 3.3V للريموت، ينتظر ثانية، ثم ينفذ الفتح. عند الابتعاد: يقفل أولاً، ينتظر ثانيتين، ثم يفصل تغذية الريموت.", "On approach, ESP supplies 3.3V to the remote, waits one second, then unlocks. On departure, it locks first, waits two seconds, then cuts remote power."))
+                    Text(JL("عند الاقتراب: البورد يشغّل 3.3V للريموت، ينتظر ثانية، ثم ينفذ الفتح. عند الابتعاد: يقفل أولاً، ينتظر ثانيتين، ثم يفصل تغذية الريموت.", "On approach, the board supplies 3.3V to the remote, waits one second, then unlocks. On departure, it locks first, waits two seconds, then cuts remote power."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Label(JL("يبقى مفتاح السيارة موجوداً أثناء وقوفك داخلها، فلا ينفصل الريموت مباشرة بعد الفتح.", "The vehicle key remains available while you are inside. Remote power is not cut immediately after unlocking."), systemImage: "key.fill")
@@ -2613,7 +2613,7 @@ private struct KeylessEntrySettingsView: View {
     private var calibrationSection: some View {
         Section {
             HStack {
-                Text(JL("قراءة الـESP الآن", "ESP reading now"))
+                Text(JL("قراءة البورد الآن", "Board reading now"))
                 Spacer()
                 Text(liveEspRssi.map { "\($0) dBm" } ?? "—")
                     .font(.subheadline.bold().monospacedDigit())
@@ -2632,7 +2632,7 @@ private struct KeylessEntrySettingsView: View {
         } header: {
             Label(JL("معايرة حسب لوحتك", "Calibrate to your board"), systemImage: "scope")
         } footer: {
-            Text(JL("قف على المسافة اللي تريد تفتح بيها ودوس «سجّل»، وبعدين على مسافة القفل. يقيس 12 ثانية من قراءة الـESP الحقيقية. بعدها دوس «حفظ وإرسال».", "Stand where you want it to unlock and tap Record, then at the lock distance. It averages 12 s of the ESP's real reading. Then tap Save and send."))
+            Text(JL("قف على المسافة اللي تريد تفتح بيها ودوس «سجّل»، وبعدين على مسافة القفل. يقيس 12 ثانية من قراءة البورد الحقيقية. بعدها دوس «حفظ وإرسال».", "Stand where you want it to unlock and tap Record, then at the lock distance. It averages 12 s of the board's real reading. Then tap Save and send."))
         }
     }
 
@@ -2668,7 +2668,7 @@ private struct KeylessEntrySettingsView: View {
             }
             defer { calibrating = nil }
             guard calibrationSamples.count >= 3 else {
-                calibrationNote = JL("ما وصلت قراءات كافية من الـESP. تأكد إن البلوتوث متصل.", "Not enough ESP readings. Make sure Bluetooth is connected.")
+                calibrationNote = JL("ما وصلت قراءات كافية من البورد. تأكد إن البلوتوث متصل.", "Not enough board readings. Make sure Bluetooth is connected.")
                 return
             }
             let avg = Int((Double(calibrationSamples.reduce(0, +)) / Double(calibrationSamples.count)).rounded())
@@ -2847,7 +2847,7 @@ private struct MQTTSettingsView: View {
                         Text("°C").tag("c")
                         Text("°F").tag("f")
                     }
-                    Text(language == "en" ? "Battery voltage is read automatically by the ESP firmware; there is no fake local switch." : JL("فولت البطارية يُقرأ تلقائياً من Firmware الـESP؛ ماكو مفتاح محلي وهمي.", "Battery voltage is read automatically by ESP firmware. There is no simulated local switch."))
+                    Text(language == "en" ? "Battery voltage is read automatically by the board firmware; there is no fake local switch." : JL("فولت البطارية يُقرأ تلقائياً من Firmware البورد؛ ماكو مفتاح محلي وهمي.", "Battery voltage is read automatically by board firmware. There is no simulated local switch."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
@@ -3032,12 +3032,12 @@ private struct MQTTSettingsView: View {
                 }
 
                 Section {
-                    Text(JL("نفس عنوان السيرفر والمنفذ اللي فوق، بس بمستخدم الـ ESP. يوصل للجهاز بالبلوتوث فقط، ومن المالك فقط.", "Same server address and port as above, with the ESP's own user. Sent to the device over Bluetooth only, by the owner only."))
+                    Text(JL("نفس عنوان السيرفر والمنفذ اللي فوق، بس بمستخدم البورد. يوصل للجهاز بالبلوتوث فقط، ومن المالك فقط.", "Same server address and port as above, with the board's own user. Sent to the device over Bluetooth only, by the owner only."))
                         .font(.footnote).foregroundStyle(.secondary)
-                    TextField(JL("مستخدم الـ ESP", "ESP username"), text: $espCloudUser)
+                    TextField(JL("مستخدم البورد", "Board username"), text: $espCloudUser)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField(JL("كلمة مرور الـ ESP", "ESP password"), text: $espCloudPassword)
+                    SecureField(JL("كلمة مرور البورد", "Board password"), text: $espCloudPassword)
                     Button(JL("إرسال إعدادات السيرفر للجهاز", "Send server settings to the device"), systemImage: "server.rack") { sendCloudToESP() }
                         .disabled(selectedDeviceID == nil || espCloudUser.isEmpty || espCloudPassword.isEmpty || host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     if let espCloudMessage {
@@ -3049,7 +3049,7 @@ private struct MQTTSettingsView: View {
                         Text(JL("حالة السيرفر بالجهاز: متصل", "Device server status: connected")).font(.footnote).foregroundStyle(.green)
                     }
                 } header: {
-                    Label(JL("سيرفر الـ ESP", "ESP server"), systemImage: "antenna.radiowaves.left.and.right")
+                    Label(JL("سيرفر البورد", "Board server"), systemImage: "antenna.radiowaves.left.and.right")
                 }
 
                 Section {
@@ -3125,7 +3125,7 @@ private struct MQTTSettingsView: View {
             return
         }
         guard let id = selectedDeviceID else {
-            cellularMessage = JL("ماكو ESP محدد", "No ESP selected")
+            cellularMessage = JL("ماكو البورد محدد", "No board selected")
             return
         }
         cellularEnabled = true
@@ -3220,7 +3220,7 @@ struct JourneyVersionRows: View {
             if !vehicle.bleFirmwareVersion.isEmpty {
                 row(JL("قطعة البلوتوث", "Bluetooth board"), vehicle.online ? vehicle.bleFirmwareVersion : "—", icon: "antenna.radiowaves.left.and.right")
             }
-            row(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير ESP", "ESP firmware") : JL("اللوحة الرئيسية", "Main board"),
+            row(vehicle.bleFirmwareVersion.isEmpty ? JL("فيرموير البورد", "Board firmware") : JL("اللوحة الرئيسية", "Main board"),
                 mainOverride ?? (vehicle.online && !vehicle.firmwareVersion.isEmpty ? vehicle.firmwareVersion : "—"),
                 icon: "cpu")
         }
@@ -3245,7 +3245,7 @@ private struct SettingsAboutView: View {
                 JourneyVersionRows(vehicle: vehicle, mainOverride: nil)
             }
             Section(JL("التحديث", "Updates")) {
-                Label(JL("تحديث ESP عبر OTA يبقى من صفحة الفحص/الصيانة.", "ESP OTA updates are available on the diagnostics and maintenance page."), systemImage: "arrow.triangle.2.circlepath")
+                Label(JL("تحديث البورد عبر OTA يبقى من صفحة الفحص/الصيانة.", "Board OTA updates are available on the diagnostics and maintenance page."), systemImage: "arrow.triangle.2.circlepath")
                 Label(JL("إعدادات الواجهة تُحفظ محلياً وتبقى بعد إعادة تشغيل التطبيق.", "Interface settings are saved locally and remain after restarting the app."), systemImage: "internaldrive.fill")
             }
         }
@@ -3422,7 +3422,7 @@ private struct JourneyIsolatedDemoView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
 
                     Label(
-                        JL("وضع تجربة فقط: صورة السيارة تتغير، ولا تنرسل أي أوامر للـ ESP.", "Simulation only: the car image reacts without sending commands to the ESP."),
+                        JL("وضع تجربة فقط: صورة السيارة تتغير، ولا تنرسل أي أوامر للبورد.", "Simulation only: the car image reacts without sending commands to the board."),
                         systemImage: "checkmark.shield.fill"
                     )
                     .font(.caption)

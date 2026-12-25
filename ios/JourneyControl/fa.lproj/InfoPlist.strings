@@ -1,5 +1,5 @@
-"NSBluetoothAlwaysUsageDescription" = "برای کنترل محلی خودرو و خواندن وضعیت در نبود اینترنت یا سیم‌کارت، مستقیم به برد ESP32 وصل می‌شود.";
-"NSLocalNetworkUsageDescription" = "برای بارگذاری به‌روزرسانی فریمور از این آیفون به شبکه محلی ESP32 وصل می‌شود.";
-"NSFaceIDUsageDescription" = "از Face ID برای تأیید میانبرها و درخواست NFC پیش از ارسال فرمان به ESP استفاده می‌شود.";
+"NSBluetoothAlwaysUsageDescription" = "برای کنترل محلی خودرو و خواندن وضعیت در نبود اینترنت یا سیم‌کارت، مستقیم به برد برد وصل می‌شود.";
+"NSLocalNetworkUsageDescription" = "برای بارگذاری به‌روزرسانی فریمور از این آیفون به شبکه محلی برد وصل می‌شود.";
+"NSFaceIDUsageDescription" = "از Face ID برای تأیید میانبرها و درخواست NFC پیش از ارسال فرمان به برد استفاده می‌شود.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "برنامه در پس‌زمینه فعال می‌ماند تا به خودرو وصل باشد و اگر دری باز شد یا خودرو روشن شد خبر دهد، حتی وقتی بسته است.";
 "NSLocationWhenInUseUsageDescription" = "مکان گوشی را روی نقشه نشان می‌دهد و مسیر شما تا خودرو را رسم می‌کند.";

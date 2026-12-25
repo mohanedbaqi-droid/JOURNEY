@@ -1,5 +1,5 @@
-"NSBluetoothAlwaysUsageDescription" = "Connect to the ESP32 board for local vehicle control and live state when Internet or cellular data is unavailable.";
-"NSLocalNetworkUsageDescription" = "Connect to the local ESP32 network to upload firmware updates from this iPhone.";
-"NSFaceIDUsageDescription" = "Use Face ID to confirm home screen shortcuts and NFC requests before sending a command to ESP.";
+"NSBluetoothAlwaysUsageDescription" = "Connect to the board for local vehicle control and live state when Internet or cellular data is unavailable.";
+"NSLocalNetworkUsageDescription" = "Connect to the local board network to upload firmware updates from this iPhone.";
+"NSFaceIDUsageDescription" = "Use Face ID to confirm home screen shortcuts and NFC requests before sending a command to the board.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "The app stays active in the background to remain connected to the car and alert you if a door opens or the engine starts, even when closed.";
 "NSLocationWhenInUseUsageDescription" = "Shows your phone location on the map and draws the route from you to the car.";

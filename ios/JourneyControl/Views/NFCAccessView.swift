@@ -98,7 +98,7 @@ struct NFCAccessView: View {
                         .font(.system(size: 34))
                         .foregroundStyle(JourneyTheme.accent)
                     Text(JL("ماكو بطاقات مضافة", "No cards added")).font(.headline)
-                    Text(JL("حالياً الإضافة تجريبية. التسجيل الحقيقي يتفعل بعد ربط PN532 بالـESP.", "Adding cards is currently a test. Real enrollment requires PN532 connected to ESP."))
+                    Text(JL("حالياً الإضافة تجريبية. التسجيل الحقيقي يتفعل بعد ربط قارئ الكارت بالبورد.", "Adding cards is currently a test. Real enrollment requires a card reader connected to the board."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -254,7 +254,7 @@ private struct AddNFCCredentialView: View {
                     Label(JL("هذه إضافة فحص محلية فقط، وما ترسل أمراً إلى السيارة.", "This is a local test only. It sends no vehicle command."), systemImage: "hammer.fill")
                         .font(.footnote)
                         .foregroundStyle(.orange)
-                    Text(JL("عند وصول PN532 نستبدل المعرّف التجريبي بالمعرّف الذي يرجعه ESP بعد التحقق من البطاقة.", "When PN532 is connected, the test ID will be replaced by the ID returned by ESP after card verification."))
+                    Text(JL("عند وصول قارئ الكارت نستبدل المعرّف التجريبي بالمعرّف الذي يرجعه البورد بعد التحقق من البطاقة.", "When the card reader is connected, the test ID will be replaced by the ID returned by the board after card verification."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

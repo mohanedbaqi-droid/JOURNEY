@@ -1,4 +1,4 @@
-897|داواکارییە چاوەڕوانەکان — چاوەڕێی ڕووداوی ESP GATT|درخواست‌های در انتظار رویداد ESP GATT|Bekleyen istekler — ESP GATT olayı bekleniyor|Solicitudes pendientes — esperando evento GATT del ESP|Offene Anfragen — warte auf ESP-GATT-Ereignis|Demandes en attente — événement GATT de l'ESP attendu
+897|داواکارییە چاوەڕوانەکان — چاوەڕێی ڕووداوی بۆرد GATT|درخواست‌های در انتظار رویداد برد GATT|Bekleyen istekler — kart GATT olayı bekleniyor|Solicitudes pendientes — esperando evento GATT de la placa|Offene Anfragen — warte auf Board-GATT-Ereignis|Demandes en attente — événement GATT de la carte attendu
 898|هەمیشەیی|دائمی|kalıcı|permanentes|dauerhaft|permanents
 899|کۆدە هەمیشەییەکان (تەنها دوای چاککردن دەسڕێنەوە)|کدهای دائمی (فقط پس از تعمیر پاک می‌شوند)|Kalıcı kodlar (ancak onarımdan sonra silinir)|Códigos permanentes (se borran solo tras reparar)|Permanente Codes (verschwinden erst nach Reparatur)|Codes permanents (effacés seulement après réparation)
 900|دەسەڵاتەکان|مجوزها|İzinler|Permisos|Berechtigungen|Autorisations
@@ -103,7 +103,7 @@
 999|شە|شنبه|Ct|Sá|Sa|Sa
 1000|لاساییکردنەوەی سەلامەت|شبیه‌سازی امن|Güvenli benzetim|Simulación segura|Sichere Simulation|Simulation sûre
 1001|سەلامەتی و چاودێری|ایمنی و پایش|Güvenlik ve izleme|Seguridad y vigilancia|Sicherheit und Überwachung|Sécurité et surveillance
-1002|هەمان ناونیشان و پۆرتی سەرەوە، بە بەکارهێنەری تایبەتی ESP. تەنها بە بلوتووس دەنێردرێتە ئامێر، تەنها لەلایەن خاوەنەوە.|همان نشانی و پورت بالا، با کاربر خود ESP. فقط با بلوتوث و فقط توسط مالک به دستگاه ارسال می‌شود.|Yukarıdaki adres ve port, ESP'nin kendi kullanıcısıyla. Yalnız Bluetooth ile ve yalnız sahip tarafından cihaza gönderilir.|La misma dirección y puerto, con el usuario propio del ESP. Solo se envía por Bluetooth y solo el propietario.|Gleiche Adresse und Port, mit eigenem ESP-Benutzer. Wird nur per Bluetooth und nur vom Besitzer gesendet.|Même adresse et port, avec l'utilisateur propre à l'ESP. Envoyé uniquement en Bluetooth par le propriétaire.
+1002|هەمان ناونیشان و پۆرتی سەرەوە، بە بەکارهێنەری تایبەتی بۆرد. تەنها بە بلوتووس دەنێردرێتە ئامێر، تەنها لەلایەن خاوەنەوە.|همان نشانی و پورت بالا، با کاربر خود برد. فقط با بلوتوث و فقط توسط مالک به دستگاه ارسال می‌شود.|Yukarıdaki adres ve port, kartın kendi kullanıcısıyla. Yalnız Bluetooth ile ve yalnız sahip tarafından cihaza gönderilir.|La misma dirección y puerto, con el usuario propio de la placa. Solo se envía por Bluetooth y solo el propietario.|Gleiche Adresse und Port, mit eigenem Board-Benutzer. Wird nur per Bluetooth und nur vom Besitzer gesendet.|Même adresse et port, avec l'utilisateur propre à la carte. Envoyé uniquement en Bluetooth par le propriétaire.
 1003|شەممە|شنبه|Cmt|Sáb|Sa|Sam
 1004|پاشەکەوت|ذخیره|Kaydet|Guardar|Speichern|Enregistrer
 1005|پاشەکەوت و پەیوەستبوون|ذخیره و اتصال|Kaydet ve bağlan|Guardar y conectar|Speichern und verbinden|Enregistrer et connecter
@@ -115,9 +115,9 @@
 1011|پارچەی OBD پاشەکەوت بکە|ذخیره آداپتور OBD|OBD adaptörünü kaydet|Guardar adaptador OBD|OBD-Adapter speichern|Enregistrer l'adaptateur OBD
 1012|دۆخی وزە پاشەکەوت بکە|ذخیره حالت انرژی|Güç modunu kaydet|Guardar modo de energía|Energiemodus speichern|Enregistrer le mode d'énergie
 1013|ڕیزبەندی پێشینە پاشەکەوت بکە|ذخیره ترتیب اولویت|Öncelik sırasını kaydet|Guardar orden de prioridad|Prioritätsreihenfolge speichern|Enregistrer l'ordre de priorité
-1014|ڕێکخستنەکان لە ESP پاشەکەوت بکە|ذخیره تنظیمات در ESP|Ayarları ESP'ye kaydet|Guardar ajustes en el ESP|Einstellungen auf ESP speichern|Enregistrer les réglages sur l'ESP
+1014|ڕێکخستنەکان لە بۆرد پاشەکەوت بکە|ذخیره تنظیمات در برد|Ayarları karta kaydet|Guardar ajustes en la placa|Einstellungen auf Board speichern|Enregistrer les réglages sur la carte
 1015|شوێنی ئێستای ئۆتۆمبێل پاشەکەوت بکە|ذخیره مکان فعلی خودرو|Aracın yerini şimdi kaydet|Guardar ahora el lugar del coche|Standort des Autos jetzt speichern|Enregistrer l'emplacement actuel
-1016|سنووری ئاگاداری لە ESP پاشەکەوت بکە|ذخیره آستانه هشدار در ESP|Uyarı eşiğini ESP'ye kaydet|Guardar umbral en el ESP|Warnschwelle auf ESP speichern|Enregistrer le seuil sur l'ESP
+1016|سنووری ئاگاداری لە بۆرد پاشەکەوت بکە|ذخیره آستانه هشدار در برد|Uyarı eşiğini karta kaydet|Guardar umbral en la placa|Warnschwelle auf Board speichern|Enregistrer le seuil sur la carte
 1017|پاشەکەوت کرا|ذخیره شد|Kaydedildi|Guardado|Gespeichert|Enregistré
 1018|ئامێرە پاشەکەوتکراوەکان|دستگاه‌های ذخیره‌شده|Kayıtlı cihazlar|Dispositivos guardados|Gespeicherte Geräte|Appareils enregistrés
 1019|شوێنی پاشەکەوتکراو|مکان ذخیره‌شده|Kayıtlı yer|Lugar guardado|Gespeicherter Ort|Lieu enregistré
@@ -140,7 +140,7 @@
 1036|داگیرساندنی کاتدار|استارت زمان‌بندی‌شده|Zamanlı çalıştırma|Arranque programado|Geplanter Start|Démarrage programmé
 1037|پاشبنەمای شاشە|پس‌زمینه صفحه|Ekran arka planı|Fondo de pantalla|Bildschirmhintergrund|Fond d'écran
 1038|گەڕان بە بلوتووس|جستجوی بلوتوث|Bluetooth ile ara|Buscar Bluetooth|Bluetooth durchsuchen|Rechercher en Bluetooth
-1039|فەرمانی گەڕان نێردرا بۆ ESP|فرمان جستجو به ESP ارسال شد|Arama komutu ESP'ye gönderildi|Orden de búsqueda enviada al ESP|Suchbefehl an ESP gesendet|Commande de recherche envoyée
+1039|فەرمانی گەڕان نێردرا بۆ بۆرد|فرمان جستجو به برد ارسال شد|Arama komutu karta gönderildi|Orden de búsqueda enviada a la placa|Suchbefehl an Board gesendet|Commande de recherche envoyée
 1040|گەڕان بۆ ئامێر|جستجوی دستگاه‌ها|Cihaz ara|Buscar dispositivos|Geräte suchen|Rechercher des appareils
 1041|گەڕان سەرکەوتوو نەبوو|جستجو ناموفق|Arama başarısız|Falló la búsqueda|Suche fehlgeschlagen|Échec de la recherche
 1042|بە بلوتووس بگەڕێ بۆ بۆردی نزیک تا لێرە دەرکەوێت.|برد نزدیک را با بلوتوث جستجو کنید تا اینجا دیده شود.|Yakındaki kartı burada görmek için Bluetooth ile arayın.|Busque la placa cercana por Bluetooth para verla aquí.|Nahe Platine per Bluetooth suchen, dann erscheint sie hier.|Recherchez la carte proche en Bluetooth pour l'afficher ici.
@@ -150,7 +150,7 @@
 1046|گەڕان بۆ تۆڕی Wi-Fi|جستجوی شبکه Wi-Fi|Wi-Fi ağı ara|Buscar redes Wi-Fi|WLAN-Netze suchen|Rechercher des réseaux Wi-Fi
 1047|دەگەڕێت|در حال جستجو|Aranıyor|Buscando|Suche läuft|Recherche
 1048|بۆ بۆرد دەگەڕێت…|در جستجوی بردها…|Kartlar aranıyor…|Buscando placas…|Suche Platinen…|Recherche de cartes…
-1049|بۆ ESP دەگەڕێت|در جستجوی ESP|ESP aranıyor|Buscando ESP|Suche ESP|Recherche de l'ESP
+1049|بۆ بۆرد دەگەڕێت|در جستجوی برد|Kart aranıyor|Buscando de la placa|Suche Board|Recherche de la carte
 1050|دەگەڕێت…|در حال جستجو…|Aranıyor…|Buscando…|Suche…|Recherche…
 1051|کوژاندنەوە و قفڵکردن بە دەستلێدانی دووەم ناچالاکە.|خاموشی و قفل با لمس دوم غیرفعال است.|İkinci dokunuşla kapatma ve kilitleme kapalı.|Apagar y cerrar con un segundo toque está desactivado.|Abstellen und Verriegeln per zweitem Tippen ist aus.|L'arrêt et le verrouillage au second appui sont désactivés.
 1052|بەش|بخش|Bölüm|Sección|Bereich|Section
@@ -160,11 +160,11 @@
 1056|تۆڕێک هەڵبژێرە|یک شبکه انتخاب کنید|Bir ağ seçin|Elija una red|Netz wählen|Choisissez un réseau
 1057|سەرەتا تۆڕێک هەڵبژێرە|ابتدا شبکه را انتخاب کنید|Önce bir ağ seçin|Elija primero una red|Zuerst ein Netz wählen|Choisissez d'abord un réseau
 1058|ئۆتۆمبێلێکی دروست هەڵبژێرە بۆ وەرگرتنی داتای MQTT|برای دریافت داده MQTT خودروی معتبر انتخاب کنید|MQTT verisi için geçerli bir araç seçin|Elija un vehículo válido para recibir datos MQTT|Für MQTT-Daten ein gültiges Fahrzeug wählen|Choisissez un véhicule valide pour les données MQTT
-1059|فایلی فێرموێری ESP (.bin) هەڵبژێرە|فایل فریمور ESP (.bin) را انتخاب کنید|ESP yazılım dosyası (.bin) seçin|Elija un archivo .bin de firmware|ESP-Firmwaredatei (.bin) wählen|Choisissez un fichier .bin
+1059|فایلی فێرموێری بۆرد (.bin) هەڵبژێرە|فایل فریمور برد (.bin) را انتخاب کنید|Kart yazılım dosyası (.bin) seçin|Elija un archivo .bin de firmware|Board-Firmwaredatei (.bin) wählen|Choisissez un fichier .bin
 1060|firmware.bin هەڵبژێرە|انتخاب firmware.bin|firmware.bin seç|Elegir firmware.bin|firmware.bin wählen|Choisir firmware.bin
 1061|تۆڕ هەڵبژێرە|انتخاب شبکه|Ağ seç|Elegir red|Netz wählen|Choisir le réseau
 1062|هەڵبژێرە و پاشەکەوت و پەیوەست|انتخاب، ذخیره و اتصال|Seç, kaydet ve bağlan|Elegir, guardar y conectar|Wählen, speichern und verbinden|Choisir, enregistrer et connecter
-1063|فایلی هەڵبژێردراو فێرموێری ESP32 نییە|فایل انتخابی فریمور ESP32 نیست|Seçilen dosya ESP32 yazılımı değil|El archivo no es un firmware ESP32|Datei ist keine ESP32-Firmware|Le fichier n'est pas un micrologiciel ESP32
+1063|فایلی هەڵبژێردراو فێرموێری بۆرد نییە|فایل انتخابی فریمور برد نیست|Seçilen dosya kart yazılımı değil|El archivo no es un firmware de la placa|Datei ist keine Board-Firmware|Le fichier n'est pas un micrologiciel de la carte
 1064|ئۆتۆمبێلی هەڵبژێردراو گۆڕا؛ ویدجێت نوێ بکەرەوە|خودروی انتخابی تغییر کرد؛ ویجت را تازه کنید|Seçili araç değişti; widget'ı yenileyin|Cambió el vehículo; actualice el widget|Fahrzeug geändert; Widget aktualisieren|Véhicule changé ; actualisez le widget
 1065|فەرمان بنێرە|ارسال فرمان|Komut gönder|Enviar orden|Befehl senden|Envoyer la commande
 1066|فایل بە MQTTی ئینتەرنێت بنێرە|ارسال فایل با MQTT اینترنتی|Dosyayı internet MQTT ile gönder|Enviar archivo por MQTT|Datei per Internet-MQTT senden|Envoyer le fichier par MQTT
@@ -175,8 +175,8 @@
 1071|فێرموێر دەنێردرێت|در حال ارسال فریمور|Yazılım gönderiliyor|Enviando firmware|Firmware wird gesendet|Envoi du micrologiciel
 1072|بەستەری Google Maps و Apple Maps بۆ هەر کەسێک دەنێرێت.|پیوند Google Maps و Apple Maps را برای هر کسی می‌فرستد.|Herkese Google ve Apple Haritalar bağlantısı gönderir.|Envía un enlace de Google Maps y Apple Maps a cualquiera.|Sendet jedem einen Google- und Apple-Karten-Link.|Envoie un lien Google Maps et Plans à qui vous voulez.
 1073|بە بلوتووس نێردرا. ئامێرەکە پاشەکەوتی دەکات و لە چەند چرکەیەکدا دەبەسترێتەوە.|با بلوتوث ارسال شد. دستگاه ذخیره و ظرف چند ثانیه وصل می‌شود.|Bluetooth ile gönderildi. Cihaz kaydedip saniyeler içinde bağlanır.|Enviado por Bluetooth. El equipo lo guarda y conecta en segundos.|Per Bluetooth gesendet. Das Gerät speichert und verbindet in Sekunden.|Envoyé en Bluetooth. L'appareil enregistre et se connecte en quelques secondes.
-1074|نێردرا؛ چاوەڕێی ESP|ارسال شد؛ منتظر ESP|Gönderildi; ESP bekleniyor|Enviado; esperando al ESP|Gesendet; warte auf ESP|Envoyé ; en attente de l'ESP
-1075|نێردرا؛ چاوەڕێی دڵنیاکردنەوەی ESP|ارسال شد؛ منتظر تأیید ESP|Gönderildi; ESP onayı bekleniyor|Enviado; esperando confirmación del ESP|Gesendet; warte auf ESP-Bestätigung|Envoyé ; en attente de confirmation
+1074|نێردرا؛ چاوەڕێی بۆرد|ارسال شد؛ منتظر برد|Gönderildi; kart bekleniyor|Enviado; esperando a la placa|Gesendet; warte auf Board|Envoyé ; en attente de la carte
+1075|نێردرا؛ چاوەڕێی دڵنیاکردنەوەی بۆرد|ارسال شد؛ منتظر تأیید برد|Gönderildi; kart onayı bekleniyor|Enviado; esperando confirmación de la placa|Gesendet; warte auf Board-Bestätigung|Envoyé ; en attente de confirmation
 1076|ناونیشانی سێرڤەر|نشانی سرور|Sunucu adresi|Dirección del servidor|Serveradresse|Adresse du serveur
 1077|ڕێکخستنەکانی سێرڤەر|تنظیمات سرور|Sunucu ayarları|Ajustes del servidor|Servereinstellungen|Réglages serveur
 1078|سێرڤیس|سرویس|Bakım|Mantenimiento|Wartung|Entretien
@@ -184,10 +184,10 @@
 1080|سێرڤیس دواکەوتووە|سرویس عقب افتاده|Bakım gecikti|Mantenimiento vencido|Wartung überfällig|Entretien en retard
 1081|تۆ دیاریت کردووە|تنظیم شما|sizin ayarınız|fijado por usted|von Ihnen festgelegt|défini par vous
 1082|ڕێکخستنەکان|تنظیمات|Ayarlar|Ajustes|Einstellungen|Réglages
-1083|ڕێکخستنەکان لە ESP پاشەکەوت دەکرێن و دوای کوژانەوە دەمێنن. کۆمپیوتەر پێویست نییە.|تنظیمات در ESP ذخیره و پس از قطع برق می‌ماند. رایانه لازم نیست.|Ayarlar ESP'de saklanır ve güç kesilince kalır. Bilgisayar gerekmez.|Los ajustes se guardan en el ESP y se conservan sin corriente. No hace falta ordenador.|Einstellungen liegen auf dem ESP und bleiben bei Stromausfall. Kein Computer nötig.|Les réglages restent sur l'ESP même sans courant. Aucun ordinateur requis.
-1084|ڕێکخستنەکان لە ESP پاشەکەوت کران|تنظیمات در ESP ذخیره شد|Ayarlar ESP'ye kaydedildi|Ajustes guardados en el ESP|Einstellungen auf ESP gespeichert|Réglages enregistrés sur l'ESP
-1085|ڕێکخستنەکان نێردران بۆ ESP|تنظیمات به ESP ارسال شد|Ayarlar ESP'ye gönderildi|Ajustes enviados al ESP|Einstellungen an ESP gesendet|Réglages envoyés à l'ESP
-1086|ڕێکخستنەکان نێردران بۆ ESP.|تنظیمات به ESP ارسال شد.|Ayarlar ESP'ye gönderildi.|Ajustes enviados al ESP.|Einstellungen an den ESP gesendet.|Réglages envoyés à l'ESP.
+1083|ڕێکخستنەکان لە بۆرد پاشەکەوت دەکرێن و دوای کوژانەوە دەمێنن. کۆمپیوتەر پێویست نییە.|تنظیمات در برد ذخیره و پس از قطع برق می‌ماند. رایانه لازم نیست.|Ayarlar kartta saklanır ve güç kesilince kalır. Bilgisayar gerekmez.|Los ajustes se guardan en la placa y se conservan sin corriente. No hace falta ordenador.|Einstellungen liegen auf dem Board und bleiben bei Stromausfall. Kein Computer nötig.|Les réglages restent sur la carte même sans courant. Aucun ordinateur requis.
+1084|ڕێکخستنەکان لە بۆرد پاشەکەوت کران|تنظیمات در برد ذخیره شد|Ayarlar karta kaydedildi|Ajustes guardados en la placa|Einstellungen auf Board gespeichert|Réglages enregistrés sur la carte
+1085|ڕێکخستنەکان نێردران بۆ بۆرد|تنظیمات به برد ارسال شد|Ayarlar karta gönderildi|Ajustes enviados a la placa|Einstellungen an Board gesendet|Réglages envoyés à la carte
+1086|ڕێکخستنەکان نێردران بۆ بۆرد.|تنظیمات به برد ارسال شد.|Ayarlar karta gönderildi.|Ajustes enviados a la placa.|Einstellungen an das Board gesendet.|Réglages envoyés à la carte.
 1087|چەند ئۆتۆمبێل لە یەک بەرنامە|چند خودرو در یک برنامه|Tek uygulamada birkaç araç|Varios coches en una app|Mehrere Autos in einer App|Plusieurs voitures dans une app
 1088|چەند شتێک پێویستیان بە چاودێرییە|چند مورد نیاز به توجه دارد|Birkaç şey dikkat istiyor|Varias cosas requieren atención|Mehrere Punkte brauchen Aufmerksamkeit|Plusieurs points à surveiller
 1089|هاوبەشکردنی شوێنی ئۆتۆمبێل|اشتراک موقعیت خودرو|Araç konumunu paylaş|Compartir ubicación del coche|Fahrzeugstandort teilen|Partager la position
@@ -198,6 +198,6 @@
 1094|لەسەر نەخشە پیشانی بدە|نمایش روی نقشه|Haritada göster|Ver en el mapa|Auf Karte zeigen|Voir sur la carte
 1095|دەستبەجێ RPM پیشان بدە|نمایش فوری دور موتور|Devri hemen göster|Mostrar RPM ya|Drehzahl sofort zeigen|Afficher le régime
 1096|دەستبەجێ پلەی گەرمی پیشان بدە|نمایش فوری دما|Sıcaklığı hemen göster|Mostrar temperatura ya|Temperatur sofort zeigen|Afficher la température
-1097|پەنجەرەیەکی تاقیکاری جیا بۆ دەرگا و چرا و بزوێنەر پیشان دەدات. هیچ فەرمانێک نانێرێت.|پنل آزمایشی جدا برای درها، چراغ‌ها و موتور نشان می‌دهد. هیچ فرمانی نمی‌فرستد.|Kapılar, farlar ve motor için ayrı test paneli gösterir. ESP'ye veya araca komut göndermez.|Muestra un panel de prueba aislado. Nunca envía órdenes al ESP ni al coche.|Zeigt ein isoliertes Testfeld. Sendet nie Befehle an ESP oder Fahrzeug.|Affiche un panneau de test isolé. N'envoie jamais de commande.
+1097|پەنجەرەیەکی تاقیکاری جیا بۆ دەرگا و چرا و بزوێنەر پیشان دەدات. هیچ فەرمانێک نانێرێت.|پنل آزمایشی جدا برای درها، چراغ‌ها و موتور نشان می‌دهد. هیچ فرمانی نمی‌فرستد.|Kapılar, farlar ve motor için ayrı test paneli gösterir. karta veya araca komut göndermez.|Muestra un panel de prueba aislado. Nunca envía órdenes a la placa ni al coche.|Zeigt ein isoliertes Testfeld. Sendet nie Befehle an Board oder Fahrzeug.|Affiche un panneau de test isolé. N'envoie jamais de commande.
 1098|خوێندنەوەکانی OBD ئێستا بە بلوتووس پیشان دەدات.|مقادیر فعلی OBD را با بلوتوث نشان می‌دهد.|Güncel OBD değerlerini Bluetooth ile gösterir.|Muestra las lecturas OBD actuales por Bluetooth.|Zeigt aktuelle OBD-Werte per Bluetooth.|Affiche les valeurs OBD actuelles en Bluetooth.
 1099|نیشانەی لاوازی باتری یان پیسی سەرەکان.|نشانه ضعف باتری یا کثیف بودن سر باتری.|Zayıf akü veya kirli kutup belirtisi.|Señal de batería débil o bornes sucios.|Hinweis auf schwache Batterie oder schmutzige Pole.|Signe de batterie faible ou de cosses sales.

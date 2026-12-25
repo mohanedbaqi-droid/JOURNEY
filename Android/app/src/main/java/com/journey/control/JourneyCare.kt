@@ -480,7 +480,7 @@ object VehicleEvents {
         "theft_moved" -> if (en) JourneyI18n.t("Alert: the car moved while switched off") else "تنبيه: السيارة تحركت وهي طافية"
         "keyless_unlock" -> if (en) JourneyI18n.t("Approaching vehicle — unlocked") else "اقتربت من السيارة — تم فتح السيارة"
         "keyless_lock", "keyless_lock_departure" -> if (en) JourneyI18n.t("Leaving vehicle — locked") else "ابتعدت عن السيارة — تم قفل السيارة"
-        "esp_temperature_high" -> if (en) JourneyI18n.t("Warning: high ESP chip temperature") else "تنبيه: حرارة شريحة ESP مرتفعة"
+        "esp_temperature_high" -> if (en) JourneyI18n.t("Warning: high board chip temperature") else "تنبيه: حرارة شريحة البورد مرتفعة"
         else -> null
     }
     /** Returns true when shown (or deliberately skipped), so the ESP may drop it. */

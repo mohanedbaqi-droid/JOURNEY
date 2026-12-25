@@ -79,16 +79,16 @@ internal val Language=staticCompositionLocalOf{"ar"}
     }
     JourneyDuoGauge(
      ringLevel=JourneyGaugeMath.carLevel(s.battery),dots=JourneyGaugeMath.espDots(if(s.online)s.espBatteryPercent else null),
-     label=JourneyGaugeMath.carLabel(s.battery),labelActive=s.battery in 6.0..18.0,description="ESP",onClick=esp)
+     label=JourneyGaugeMath.carLabel(s.battery),labelActive=s.battery in 6.0..18.0,description=L("البورد","Board"),onClick=esp)
    }
   }
   if(!s.online&&!demo)Row(Modifier.fillMaxWidth().padding(top=4.dp),Arrangement.SpaceBetween,Alignment.CenterVertically){
    Text(statusText(status),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelSmall,modifier=Modifier.widthIn(max=240.dp),maxLines=2)
-   TextButton({vm.connect()},contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)){Text(L("ربط ESP","Connect ESP"),style=MaterialTheme.typography.labelMedium)}
+   TextButton({vm.connect()},contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)){Text(L("ربط البورد","Connect board"),style=MaterialTheme.typography.labelMedium)}
   }
  }
 }
-@Composable private fun statusText(s:String):String=when(s){"MQTT_CONNECTED"->L("إنترنت متصل عبر MQTT","Internet MQTT connected");"MQTT_CONNECTING"->L("جاري ربط MQTT","Connecting MQTT");"DEMO"->"DEMO • "+L("محاكاة آمنة","Safe simulation");"CONNECTED"->L("BLE متصل","BLE connected");"SEARCHING"->L("جاري البحث عن ESP","Searching for ESP");"CONNECTING"->L("جاري الربط","Connecting");"SENT_WAITING_ESP"->L("تم الإرسال؛ بانتظار رد ESP","Sent; waiting for ESP");"BLE_PERMISSION"->L("اسمح بالبلوتوث من إعدادات التطبيق","Allow Bluetooth in app settings");"BLE_DISABLED"->L("فعّل البلوتوث","Enable Bluetooth");"NOT_FOUND"->L("لم نجد ESP؛ أعد البحث","ESP not found; search again");"NO_CONNECTION","DISCONNECTED"->L("غير متصل","Disconnected");else->s}
+@Composable private fun statusText(s:String):String=when(s){"MQTT_CONNECTED"->L("إنترنت متصل عبر MQTT","Internet MQTT connected");"MQTT_CONNECTING"->L("جاري ربط MQTT","Connecting MQTT");"DEMO"->"DEMO • "+L("محاكاة آمنة","Safe simulation");"CONNECTED"->L("BLE متصل","BLE connected");"SEARCHING"->L("جاري البحث عن البورد","Searching for the board");"CONNECTING"->L("جاري الربط","Connecting");"SENT_WAITING_ESP"->L("تم الإرسال؛ بانتظار رد البورد","Sent; waiting for the board");"BLE_PERMISSION"->L("اسمح بالبلوتوث من إعدادات التطبيق","Allow Bluetooth in app settings");"BLE_DISABLED"->L("فعّل البلوتوث","Enable Bluetooth");"NOT_FOUND"->L("لم نجد البورد؛ أعد البحث","Board not found; search again");"NO_CONNECTION","DISCONNECTED"->L("غير متصل","Disconnected");else->s}
 // 2.4.114: iPhone liquid tab bar. Glass capsule, big home circle in the middle
 // sticking out above and below, a glass droplet that slides to the selected
 // tab and follows the finger when dragged. Order matches the iPhone:
@@ -190,7 +190,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
 @Composable private fun QuickNav(go:(Int)->Unit){
  val ink=MaterialTheme.colorScheme.onSurface
  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.22f),Cyan.copy(alpha=.24f))),RoundedCornerShape(25.dp))){
-  val items=listOf(Triple("OBD",Icons.Default.Hub,1),Triple("ESP",Icons.Default.Memory,6),Triple("NFC",Icons.Default.Nfc,8),Triple("HUD",Icons.Default.Monitor,7))
+  val items=listOf(Triple("OBD",Icons.Default.Hub,1),Triple(L("البورد","Board"),Icons.Default.Memory,6),Triple("NFC",Icons.Default.Nfc,8),Triple("HUD",Icons.Default.Monitor,7))
   items.forEachIndexed{i,(t,icon,tab)->
    Column(Modifier.weight(1f).clickable{go(tab)}.padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
     Icon(icon,t,Modifier.size(22.dp),tint=Cyan);Text(t,fontSize=12.sp,fontWeight=FontWeight.Bold,color=ink.copy(alpha=.85f))
@@ -228,7 +228,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
   }
   BigControl(
    if(s.remotePowered)L("إطفاء طاقة الريموت","Turn remote power off")else L("تشغيل طاقة الريموت","Turn remote power on"),
-   if(!s.online)L("ESP غير متصل","ESP disconnected")else if(s.remotePowered)L("مشتغل الآن • اضغط للإطفاء","On now • Tap to turn off")else L("طافي • اضغط للتشغيل","Off • Tap to turn on"),
+   if(!s.online)L("البورد غير متصل","Board disconnected")else if(s.remotePowered)L("مشتغل الآن • اضغط للإطفاء","On now • Tap to turn off")else L("طافي • اضغط للتشغيل","Off • Tap to turn on"),
    Icons.Default.VpnKey,if(s.remotePowered)Color(0xFF22C55E)else Color(0xFFF97316),s.online&&s.remotePowered,Modifier.fillMaxWidth(),
    status=if(!s.online)L("غير متاح","Unavailable")else if(s.remotePowered)L("مشتغل","On")else L("طافي","Off")
   ){vm.send(if(s.remotePowered)"remote_power_off" else "remote_power_on")}
@@ -259,7 +259,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
   Box(Modifier.size(42.dp).clip(CircleShape).background(Cyan.copy(alpha=.14f)),contentAlignment=Alignment.Center){Icon(Icons.Default.Key,null,tint=Cyan)}
   Column(Modifier.weight(1f)){
    Text(L("الدخول الذكي","Smart entry"),fontWeight=FontWeight.Bold)
-   Text(L("فتح عند الاقتراب وقفل عند الابتعاد — يقرر الـ ESP","Unlock nearby and lock on departure — decided by the ESP"),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.5f))
+   Text(L("فتح عند الاقتراب وقفل عند الابتعاد — يقرر البورد","Unlock nearby and lock on departure — decided by the board"),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.5f))
   }
  }
 }
@@ -291,7 +291,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
  val isAdmin=s.adminPhone.isNotBlank()&&s.adminPhone==vm.phoneId
  val small=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f)
  when{
-  !s.ownerKnown->Text(L("جاري التحقق من المدير المحفوظ في ESP…","Checking the administrator saved on ESP…"),fontSize=12.sp,color=small)
+  !s.ownerKnown->Text(L("جاري التحقق من المدير المحفوظ في البورد…","Checking the administrator saved on the board…"),fontSize=12.sp,color=small)
   s.ownerCount==0->{Text(L("لا يوجد مالك مسجّل. سجّل هذا الهاتف كمدير.","No registered owner. Register this phone as administrator."),fontSize=12.sp,color=Color(0xFFF97316));Button({vm.send("owner_register")},enabled=s.online){Text(L("تسجيل هذا الهاتف كمدير","Register this phone as administrator"))}}
   isAdmin->{
    Text(L("هذا الهاتف هو المدير. الأجهزة الجديدة تحتاج موافقتك.","This phone is the administrator. New devices require your approval."),fontSize=12.sp,color=small)
@@ -318,7 +318,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
 @Composable private fun DemoControls(vm:JourneyViewModel)=CardX(L("التحكم بالديمو تحت صورة الجورني","Demo controls below Journey image")){
  val d by vm.demoState.collectAsState()
  val context=LocalContext.current
- Text(L("كل الأزرار محاكاة فقط — ماكو إرسال إلى ESP.","All buttons are local only — no ESP commands are sent."),style=MaterialTheme.typography.bodySmall,color=Color(0xFFFFB05C))
+ Text(L("كل الأزرار محاكاة فقط — ماكو إرسال إلى البورد.","All buttons are local only — no board commands are sent."),style=MaterialTheme.typography.bodySmall,color=Color(0xFFFFB05C))
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
   Action(L("فتح","Unlock"),Icons.Default.LockOpen,true,!d.locked,Modifier.weight(1f)){vm.setDemoLocked(false)}
   Action(L("قفل","Lock"),Icons.Default.Lock,true,d.locked,Modifier.weight(1f)){vm.setDemoLocked(true)}
@@ -369,7 +369,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
   else Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)){Icon(i,null,Modifier.size(27.dp));Text(t,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)}
  }
 }
-@Composable private fun telemetryStatus(s:VehicleState)=when{!s.online->L("ESP غير متصل","ESP disconnected");!s.rpmValid->L("قراءة المحرك غير متاحة","Engine reading unavailable");s.obdConnected&&s.engineRunning->L("OBD مباشر • المحرك شغال","Live OBD • Engine running");s.obdConnected->L("OBD مباشر","Live OBD");else->L("بانتظار OBD","Waiting for OBD")}
+@Composable private fun telemetryStatus(s:VehicleState)=when{!s.online->L("البورد غير متصل","Board disconnected");!s.rpmValid->L("قراءة المحرك غير متاحة","Engine reading unavailable");s.obdConnected&&s.engineRunning->L("OBD مباشر • المحرك شغال","Live OBD • Engine running");s.obdConnected->L("OBD مباشر","Live OBD");else->L("بانتظار OBD","Waiting for OBD")}
 // iPhone vehicle data card: 3 + 3 values, then GPS / OBD and the source note.
 @Composable private fun Telemetry(s:VehicleState)=GlassCard{
  val ink=MaterialTheme.colorScheme.onSurface
@@ -451,8 +451,8 @@ internal val Language=staticCompositionLocalOf{"ar"}
 @Composable private fun NfcPage(s:VehicleState)=Page{
  GlassCard{
   Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Nfc,null,Modifier.size(32.dp),tint=Cyan);Spacer(Modifier.width(10.dp));Text(L("بطاقة NFC","NFC card"),fontWeight=FontWeight.Bold,fontSize=18.sp)}
-  Text(L("قارئ NFC موجود على لوحة الـ ESP الرئيسية. قرّب البطاقة أو الهاتف من القارئ حتى يفتح أو يقفل.","The NFC reader is on the main ESP board. Hold the card or phone near the reader to unlock or lock."),fontSize=13.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.65f))
-  Text(if(s.online)L("الـ ESP متصل","ESP connected")else L("الـ ESP غير متصل","ESP disconnected"),fontSize=12.sp,color=if(s.online)Color(0xFF22C55E)else Color(0xFFF97316))
+  Text(L("قارئ NFC موجود على لوحة البورد الرئيسية. قرّب البطاقة أو الهاتف من القارئ حتى يفتح أو يقفل.","The NFC reader is on the main board. Hold the card or phone near the reader to unlock or lock."),fontSize=13.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.65f))
+  Text(if(s.online)L("البورد متصل","Board connected")else L("البورد غير متصل","Board disconnected"),fontSize=12.sp,color=if(s.online)Color(0xFF22C55E)else Color(0xFFF97316))
  }
 }
 @Composable internal fun Segments(items:List<String>,sel:Int,set:(Int)->Unit){
@@ -601,7 +601,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Spacer(Modifier.width(8.dp))
   Text(if(on&&s.obdConnected)L("OBD متصل","OBD connected")else L("بانتظار قطعة OBD","Waiting for OBD adapter"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,color=if(on&&s.obdConnected)Color(0xFF22C55E)else Color(0xFFF97316))
  }
- Text(L("ESP يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.","ESP sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ Text(L("البورد يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.","The board sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."),fontSize=12.sp,color=ink.copy(alpha=.6f))
  GlassCard{
   Row2(L("الحالة","Status"),if(on)obdStatusText(s.obdStatus)else "—")
   Row2(L("الردود بالثانية","Responses per second"),"${s.obdRate}")
@@ -623,7 +623,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  }
  GlassCard{
   SectionTitle(L("قطعة OBD المعتمدة","Assigned OBD adapter"),Icons.Default.Bluetooth)
-  Text(L("يتصل ESP مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.","ESP automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("يتصل البورد مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.","The board automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   Row2(L("القطعة","Adapter"),s.obdAdapterName.ifBlank{"KONNWEI"})
   Row2(L("الاتصال","Connection"),if(on&&s.obdConnected)L("متصل","Connected")else L("بانتظار الاتصال التلقائي","Waiting for automatic connection"))
  }
@@ -687,7 +687,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  val effLock=maxOf(lockD,unlockD+1.5f)
  SectionTitle(L("الدخول الذكي","Smart entry"),Icons.Default.Key)
  Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("تفعيل الدخول الذكي","Enable smart entry"),modifier=Modifier.weight(1f));Switch(enabled,{enabled=it;result=null})}
- Text(L("عند الاتصال الآمن بالـESP: يفتح عند الاقتراب ويقفل بعد الابتعاد. القرار داخل الـ ESP حتى لو التطبيق مسدود.","With a secure ESP connection it unlocks when you approach and locks after you leave. The ESP decides, even with the app closed."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+ Text(L("عند الاتصال الآمن بالبورد: يفتح عند الاقتراب ويقفل بعد الابتعاد. القرار داخل البورد حتى لو التطبيق مسدود.","With a secure board connection it unlocks when you approach and locks after you leave. The board decides, even with the app closed."),fontSize=12.sp,color=ink.copy(alpha=.6f))
  @Composable fun slider(title:String,v:Float,range:ClosedFloatingPointRange<Float>,steps:Int,suffix:String,tint:Color,set:(Float)->Unit){
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween){Text(title,fontSize=14.sp);Text((if(suffix==L(" م"," m"))"%.1f" else "%.0f").format(java.util.Locale.US,v)+suffix,color=tint,fontWeight=FontWeight.Bold)}
   Slider(v,{set(it);result=null},valueRange=range,steps=steps,colors=SliderDefaults.colors(thumbColor=tint,activeTrackColor=tint))
@@ -708,7 +708,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   result=vm.send("keyless_config",JSONObject().put("keyless",JSONObject().put("enabled",enabled).put("unlockDistanceMeters",unlockD.toDouble()).put("lockDistanceMeters",effLock.toDouble())
    .put("unlockHoldSeconds",hold.toInt()).put("lockDelaySeconds",delay.toInt()).put("keepRemotePoweredWhilePresent",keepRemote).put("remoteWakeDelaySeconds",1).put("remotePowerOffDelaySeconds",2)))
  },enabled=s.online){Text(L("حفظ وإرسال","Save and send"))}
- if(result==true)Text(L("انرسلت الإعدادات للـ ESP.","Settings sent to the ESP."),fontSize=12.sp,color=Color(0xFF22C55E))
+ if(result==true)Text(L("انرسلت الإعدادات للبورد.","Settings sent to the board."),fontSize=12.sp,color=Color(0xFF22C55E))
  if(result==false)Text(L("ما انرسلت؛ تأكد من الاتصال.","Not sent; check the connection."),fontSize=12.sp,color=Color(0xFFF97316))
 }
 
@@ -774,8 +774,8 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  CareSettingsCard()
  OwnerCard(vm,s)
  GlassCard{
-  Text(L("الربط بالـ ESP","ESP connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
-  Text(L("التحكم عبر البلوتوث محلياً، والإنترنت عبر شريحة الـ ESP.","Local control over Bluetooth; internet through the ESP SIM."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
+  Text(L("الربط بالبورد","Board connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+  Text(L("التحكم عبر البلوتوث محلياً، والإنترنت عبر شريحة البورد.","Local control over Bluetooth; internet through the board SIM."),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
   var showSearch by remember{mutableStateOf(false)}
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
    Button({showSearch=true}){Text(L("بحث عن الأجهزة","Search devices"))}
@@ -836,11 +836,11 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   confirmButton={TextButton({round++}){Text(L("بحث بالبلوتوث","Search Bluetooth"))}},
   dismissButton={TextButton(onClose){Text(L("تم","Done"))}})
 }
-@Composable private fun EspHealth(vm:JourneyViewModel,s:VehicleState)=CardX(L("صحة ESP","ESP health")){
- InfoRow(L("فيرموير ESP","ESP firmware"),if(s.online)s.firmwareVersion.ifBlank{"—"}else "—")
+@Composable private fun EspHealth(vm:JourneyViewModel,s:VehicleState)=CardX(L("صحة البورد","Board health")){
+ InfoRow(L("فيرموير البورد","Board firmware"),if(s.online)s.firmwareVersion.ifBlank{"—"}else "—")
  val fresh=s.online && s.espTemperature!=null
- InfoRow(L("حرارة شريحة ESP","ESP chip temperature"),if(fresh)"%.1f °C".format(java.util.Locale.US,s.espTemperature)else "—")
- InfoRow(L("بطارية ESP","ESP battery"),if(s.online&&s.espBatteryPercent!=null)"%.0f%% · %.2f V".format(java.util.Locale.US,s.espBatteryPercent,s.espBatteryVoltage)else L("غير متاحة — تحتاج حساس بطارية","Unavailable — battery gauge required"))
+ InfoRow(L("حرارة شريحة البورد","Board chip temperature"),if(fresh)"%.1f °C".format(java.util.Locale.US,s.espTemperature)else "—")
+ InfoRow(L("بطارية البورد","Board battery"),if(s.online&&s.espBatteryPercent!=null)"%.0f%% · %.2f V".format(java.util.Locale.US,s.espBatteryPercent,s.espBatteryVoltage)else L("غير متاحة — تحتاج حساس بطارية","Unavailable — battery gauge required"))
  val diagnosis=when{!fresh->L("بانتظار قراءة حرارة فعلية","Waiting for a live temperature reading");s.espThermalLevel>=2->L("حرارة مرتفعة جداً؛ افحص التهوية والتغذية","Very high temperature; check ventilation and power");s.espThermalLevel==1->L("حرارة مرتفعة؛ افحص التهوية","High temperature; check ventilation");else->L("الحرارة دون حد التنبيه","Temperature below warning threshold")}
  Text(diagnosis,color=if(fresh&&s.espThermalLevel>0)Color(0xFFFF9C51)else MaterialTheme.colorScheme.onSurfaceVariant)
  var warning by rememberSaveable{mutableFloatStateOf(50f)}
@@ -855,16 +855,16 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   }
  }
  LaunchedEffect(pending){if(pending!=null){kotlinx.coroutines.delay(10000);if(pending!=null){pending=null;saveState=3}}}
- InfoRow(L("حد التنبيه المحفوظ","Saved warning threshold"),s.espTempWarningC?.let{"$it °C"}?:L("بانتظار ESP v12.78","Waiting for ESP v12.78"))
+ InfoRow(L("حد التنبيه المحفوظ","Saved warning threshold"),s.espTempWarningC?.let{"$it °C"}?:L("بانتظار البورد v12.78","Waiting for the board v12.78"))
  InfoRow(L("بداية تنبيه الحرارة","Temperature warning starts at"),"${warning.toInt()} °C")
  Slider(value=warning,onValueChange={warning=it;dirty=true;saveState=0},valueRange=35f..75f,steps=39,enabled=s.online&&s.espTempWarningC!=null&&pending==null)
  Button({
   val target=warning.toInt()
   if(vm.send("esp_settings",JSONObject().put("espSettings",JSONObject().put("espTempWarningC",target)))){pending=target;saveState=1}else saveState=3
- },enabled=s.online&&s.espTempWarningC!=null&&pending==null&&warning.toInt()!=s.espTempWarningC){Text(L("حفظ حد التنبيه على ESP","Save warning threshold to ESP"))}
+ },enabled=s.online&&s.espTempWarningC!=null&&pending==null&&warning.toInt()!=s.espTempWarningC){Text(L("حفظ حد التنبيه على البورد","Save warning threshold to the board"))}
  when(saveState){
-  1->Text(L("تم الإرسال؛ بانتظار تأكيد ESP","Sent; waiting for ESP confirmation"))
-  2->Text(L("أكد ESP حفظ حد التنبيه","ESP confirmed the saved warning threshold"))
+  1->Text(L("تم الإرسال؛ بانتظار تأكيد البورد","Sent; waiting for board confirmation"))
+  2->Text(L("أكد البورد حفظ حد التنبيه","The board confirmed the saved warning threshold"))
   3->Text(L("لم يصل تأكيد؛ تحقق من الاتصال وأعد المحاولة","No confirmation received; check the connection and retry"))
  }
  Text(L("الافتراضي 50°C؛ التصعيد عند 80°C. حرارة الشريحة لا تقيس حرارة البطارية أو المقصورة.","Default 50°C; escalation at 80°C. Chip temperature does not measure battery or cabin temperature."),style=MaterialTheme.typography.bodySmall)
@@ -879,13 +879,13 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  var user by rememberSaveable{mutableStateOf(vm.mqttUsername.value)}
  var device by rememberSaveable{mutableStateOf(vm.selectedDeviceID.value)}
  var password by remember{mutableStateOf("")}
- Text(L("الخادم يستخدم TLS؛ نفس مواضيع الآيفون: journey/DEVICE/state و journey/DEVICE/commands/control. اكتب Device ID الحقيقي للـESP.","The broker uses TLS and the same iPhone MQTT topics. Enter the exact ESP Device ID."),style=MaterialTheme.typography.bodySmall)
+ Text(L("الخادم يستخدم TLS؛ نفس مواضيع الآيفون: journey/DEVICE/state و journey/DEVICE/commands/control. اكتب Device ID الحقيقي للبورد.","The broker uses TLS and the same iPhone MQTT topics. Enter the exact board Device ID."),style=MaterialTheme.typography.bodySmall)
  InfoRow(L("الحالة","Status"),mqttStatus)
  Field(L("خادم MQTT","MQTT broker hostname"),host){host=it}
  Field(L("منفذ TLS","TLS port"),port){port=it.filter{ch->ch.isDigit()}.take(5)}
  Field(L("اسم المستخدم","Username"),user){user=it}
  SecretField(L("كلمة مرور الخادم","Broker password"),password){password=it}
- Field(L("هوية الجهاز Device ID","ESP Device ID"),device){device=it}
+ Field(L("هوية الجهاز Device ID","Board Device ID"),device){device=it}
  Button({vm.configureMqtt(host,port.toIntOrNull()?:8883,user,password,device);password=""},enabled=!demo&&host.isNotBlank()&&device.isNotBlank()&&(port.toIntOrNull()?:0) in 1..65535){
   Text(L("حفظ والاتصال بالإنترنت","Save and connect via Internet"))
  }
@@ -899,11 +899,11 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  Button({vm.send("cellular_config",JSONObject().put("cellularSettings",JSONObject().put("enabled",true).put("apn",apn).put("username","").put("password","").put("simPin","").put("hotspotEnabled",s.hotspotEnabled)))},enabled=s.online){Text(L("حفظ وتشغيل الشريحة","Save and enable SIM"))}
  OutlinedButton({vm.send("cellular_config",JSONObject().put("cellularSettings",JSONObject().put("enabled",false)))},enabled=s.online){Text(L("إطفاء الشريحة","Disable SIM"))}
 }
-@Composable private fun OtaSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("تحديث ESP عبر الإنترنت","ESP internet update")){
+@Composable private fun OtaSettings(vm:JourneyViewModel,s:VehicleState)=CardX(L("تحديث البورد عبر الإنترنت","Board internet update")){
  var url by remember{mutableStateOf("https://raw.githubusercontent.com/mohanedbaqi-droid/JOURNEY/main/firmware/v12.78/firmware.bin")};var confirm by remember{mutableStateOf(false)}
  Field(L("رابط firmware.bin","firmware.bin URL"),url){url=it}
- Button({confirm=true},enabled=s.online&&url.startsWith("https://")&&url.endsWith(".bin")){Text(L("تحديث ESP","Update ESP"))}
- Text(L("الـESP يحتاج إنترنت عبر Wi-Fi أو شريحة حتى ينزل الملف.","ESP needs internet through Wi-Fi or SIM to download the file."),style=MaterialTheme.typography.bodySmall)
+ Button({confirm=true},enabled=s.online&&url.startsWith("https://")&&url.endsWith(".bin")){Text(L("تحديث البورد","Update board"))}
+ Text(L("البورد يحتاج إنترنت عبر Wi-Fi أو شريحة حتى ينزل الملف.","The board needs internet through Wi-Fi or SIM to download the file."),style=MaterialTheme.typography.bodySmall)
  if(confirm)AlertDialog({confirm=false},title={Text(L("تثبيت الفيرموير","Install firmware"))},text={Text(url)},confirmButton={TextButton({confirm=false;vm.send("ota_url",JSONObject().put("firmwareURL",url))}){Text(L("تحديث","Update"))}},dismissButton={TextButton({confirm=false}){Text(L("إلغاء","Cancel"))}})
 }
 @Composable private fun InfoRow(label:String,value:String){
@@ -912,7 +912,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun AboutContent(s:VehicleState)=CardX(L("النظام والإصدار","System and version")){
  InfoRow(L("إصدار التطبيق","App version"),"${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
  HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.5f))
- InfoRow(L("فيرموير ESP","ESP firmware"),if(!s.online)L("غير متصل","Disconnected")else s.firmwareVersion.ifBlank{L("لم يرسل الجهاز الإصدار","Not reported by device")})
+ InfoRow(L("فيرموير البورد","Board firmware"),if(!s.online)L("غير متصل","Disconnected")else s.firmwareVersion.ifBlank{L("لم يرسل الجهاز الإصدار","Not reported by device")})
  if(s.online&&s.firmwareVersion.isBlank())Text(L("الرقم يظهر إذا الفيرموير يرسله، بدون افتراض إصدار ثابت.","The version appears when firmware reports it."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

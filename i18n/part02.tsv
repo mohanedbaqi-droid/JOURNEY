@@ -48,8 +48,8 @@
 232|پشکنین دەکرێت|در حال بررسی|Kontrol ediliyor|Comprobando|Wird geprüft|Vérification
 233|پشکنینی هەڵسانی CAN|بررسی بیدار شدن CAN|CAN uyanışı kontrol ediliyor|Comprobando activación CAN|CAN-Aufwachen wird geprüft|Vérification du réveil CAN
 234|پشکنینی مۆدێم و تۆڕ|بررسی مودم و شبکه|Modem ve ağ kontrol ediliyor|Comprobando módem y red|Modem und Netz werden geprüft|Vérification du modem et du réseau
-235|پشکنینی بەڕێوەبەری پاشەکەوتکراو لە ESP…|بررسی مدیر ذخیره‌شده در ESP…|ESP'deki yönetici kontrol ediliyor…|Comprobando el administrador guardado en el ESP…|Gespeicherter Administrator im ESP wird geprüft…|Vérification de l'administrateur enregistré sur l'ESP…
-236|پشکنینی دەسەڵاتی ئەم ئایفۆنە لە ESP…|بررسی مجوزهای این آیفون در ESP…|Bu iPhone'un ESP izinleri kontrol ediliyor…|Comprobando permisos de este iPhone en el ESP…|ESP-Berechtigungen dieses iPhones werden geprüft…|Vérification des autorisations de cet iPhone…
+235|پشکنینی بەڕێوەبەری پاشەکەوتکراو لە بۆرد…|بررسی مدیر ذخیره‌شده در برد…|Karttaki yönetici kontrol ediliyor…|Comprobando el administrador guardado en la placa…|Gespeicherter Administrator im Board wird geprüft…|Vérification de l'administrateur enregistré sur la carte…
+236|پشکنینی دەسەڵاتی ئەم ئایفۆنە لە بۆرد…|بررسی مجوزهای این آیفون در برد…|Bu iPhone'un kart izinleri kontrol ediliyor…|Comprobando permisos de este iPhone en la placa…|Board-Berechtigungen dieses iPhones werden geprüft…|Vérification des autorisations de cet iPhone…
 237|وێنەی ئۆتۆمبێل هەڵبژێرە|عکس خودرو را انتخاب کنید|Araç fotoğrafı seç|Elegir foto del coche|Fahrzeugfoto wählen|Choisir une photo de la voiture
 238|وێنەیەک هەڵبژێرە|انتخاب عکس|Fotoğraf seç|Elegir foto|Foto wählen|Choisir une photo
 239|بلوتووس بۆ پشکنینی نزیک یان ئینتەرنێت بۆ دوور هەڵبژێرە. هەر ڕێگەیەک سەربەخۆیە و خۆکار ناگۆڕێت.|برای عیب‌یابی محلی بلوتوث و از راه دور اینترنت را انتخاب کنید. هر مسیر مستقل است و خودکار عوض نمی‌شود.|Yerel tanı için Bluetooth, uzaktan için internet seçin. Her yol bağımsızdır, sessizce değişmez.|Elija Bluetooth para diagnóstico local o Internet para remoto. Cada vía es independiente y no cambia sola.|Bluetooth für lokale, Internet für Ferndiagnose wählen. Jeder Weg ist unabhängig und wechselt nie von selbst.|Choisissez Bluetooth en local ou Internet à distance. Chaque voie est indépendante et ne bascule jamais seule.
@@ -76,7 +76,7 @@
 260|پشکنینی کۆد تەنها بە دەستییە. هیچ پشکنینی خۆکار نییە.|اسکن کد فقط دستی است. اسکن دوره‌ای در پس‌زمینه نیست.|Kod taraması yalnızca elle yapılır. Arka planda periyodik tarama yoktur.|El escaneo de códigos es solo manual. No hay escaneo periódico.|Codeprüfung nur manuell. Kein regelmäßiger Hintergrundscan.|La lecture des codes est manuelle. Aucune lecture périodique.
 261|کۆدەکان|کدها|Kodlar|Códigos|Codes|Codes
 262|کۆدەکان هەر 15 خولەک خۆکار دەخوێندرێنەوە کاتێک بزوێنەر کار دەکات؛ دەستی لێبدە بۆ پشکنینی ئێستا.|کدها هر ۱۵ دقیقه با موتور روشن خودکار خوانده می‌شوند؛ برای اسکن فوری بزنید.|Motor çalışırken kodlar 15 dakikada bir otomatik okunur; şimdi taramak için dokunun.|Los códigos se leen cada 15 minutos con el motor en marcha; toque para escanear ahora.|Codes werden bei laufendem Motor alle 15 Minuten gelesen; zum Sofortscan tippen.|Les codes sont lus toutes les 15 minutes moteur en marche ; touchez pour lire maintenant.
-263|فەرمان نێردرا بۆ ESP|فرمان به ESP ارسال شد|Komut ESP'ye gönderildi|Orden enviada al ESP|Befehl an ESP gesendet|Commande envoyée à l'ESP
+263|فەرمان نێردرا بۆ بۆرد|فرمان به برد ارسال شد|Komut karta gönderildi|Orden enviada a la placa|Befehl an Board gesendet|Commande envoyée à la carte
 264|کێشەی پەیوەندی لەنێوان کۆمپیوتەرەکانی ئۆتۆمبێل|ایراد ارتباط بین ماژول‌های خودرو|Araç modülleri arasında iletişim arızası|Fallo de comunicación entre módulos|Kommunikationsfehler zwischen Steuergeräten|Défaut de communication entre calculateurs
 265|پوخت|فشرده|Kompakt|Compacto|Kompakt|Compact
 266|دۆخی پوخت گرنگترینەکان و قفڵ پیشان دەدات. درێژ RPM و دەرگا و چرا زیاد دەکات. iOS بەرزی سنووردار دەکات.|حالت فشرده موارد اصلی و قفل را نشان می‌دهد. مفصل دور موتور، درها و چراغ‌ها را اضافه می‌کند. iOS ارتفاع را محدود می‌کند.|Kompakt temel bilgileri ve kilidi gösterir. Ayrıntılı devir, kapılar ve farları ekler. iOS yüksekliği sınırlar.|Compacto muestra lo esencial y el bloqueo. Detallado añade RPM, puertas y luces. iOS limita la altura.|Kompakt zeigt das Wichtigste und Verriegeln. Detailliert ergänzt Drehzahl, Türen und Licht. iOS begrenzt die Höhe.|Compact affiche l'essentiel et le verrouillage. Détaillé ajoute régime, portes et feux. iOS limite la hauteur.
@@ -84,7 +84,7 @@
 268|دڵنیاکردنەوەی سڕینەوەی کۆدەکان|تأیید پاک کردن کدها|Kod silmeyi onayla|Confirmar borrado de códigos|Löschen der Codes bestätigen|Confirmer l'effacement des codes
 269|دڵنیاکردنەوەی سڕینەوەی هەڵەکانی OBDی Sayarti IQ|تأیید پاک کردن کدهای OBD خودروی Sayarti IQ|Sayarti IQ OBD kod silmeyi onayla|Confirmar borrado de códigos OBD de Sayarti IQ|Löschen der Sayarti-IQ-OBD-Codes bestätigen|Confirmer l'effacement des codes OBD Sayarti IQ
 270|دڵنیاکردنەوەی داگیرساندنی تاقیکاری|تأیید استارت آزمایشی|Demo motor çalıştırmayı onayla|Confirmar arranque de demostración|Demo-Motorstart bestätigen|Confirmer le démarrage de démo
-271|دڵنیاکردنەوەی وەرگرتنی ڕووداوی ESP|تأیید دریافت رویداد ESP|ESP olayının alındığını onayla|Confirmar recepción del evento del ESP|ESP-Ereignis bestätigen|Confirmer la réception de l'événement ESP
+271|دڵنیاکردنەوەی وەرگرتنی ڕووداوی بۆرد|تأیید دریافت رویداد برد|Kart olayının alındığını onayla|Confirmar recepción del evento de la placa|Board-Ereignis bestätigen|Confirmer la réception de l'événement de la carte
 272|دڵنیابوون لە نزیکی پێش کردنەوە|تأیید نزدیکی قبل از باز کردن|Kilit açmadan önce yakınlığı doğrula|Confirmar proximidad antes de abrir|Nähe vor dem Entriegeln bestätigen|Confirmer la proximité avant d'ouvrir
 273|دڵنیاکردنەوەی ڕەتکردنەوەی ئامێری خاوەن|تأیید رد دستگاه مالک|Sahip cihazı reddini onayla|Confirmar rechazo del dispositivo|Ablehnung des Geräts bestätigen|Confirmer le refus de l'appareil
 274|دڵنیاکردنەوەی داگیرساندن لە دوورەوە|تأیید استارت از راه دور|Uzaktan çalıştırmayı onayla|Confirmar arranque remoto|Fernstart bestätigen|Confirmer le démarrage à distance
@@ -95,8 +95,8 @@
 279|دڵنیاکردنەوە سەرکەوتوو نەبوو|تأیید ناموفق بود|Onaylanamadı|Fallo de confirmación|Bestätigung fehlgeschlagen|Échec de la confirmation
 280|دڵنیاکردنەوەی فەرمانی BLE ({0} بایت)|در حال تأیید فرمان BLE ({0} بایت)|BLE komutu onaylanıyor ({0} bayt)|Confirmando orden BLE ({0} bytes)|BLE-Befehl wird bestätigt ({0} Byte)|Confirmation de la commande BLE ({0} octets)
 281|پەیوەستبوون|اتصال|Bağlan|Conectar|Verbinden|Connecter
-282|ESP ببەستەوە|اتصال ESP|ESP'ye bağlan|Conectar ESP|ESP verbinden|Connecter l'ESP
-283|سەرەتا بە بلوتووس بە ESP ببەستەوە|ابتدا با بلوتوث به ESP وصل شوید|Önce ESP'ye Bluetooth ile bağlanın|Conéctese primero al ESP por Bluetooth|Zuerst per Bluetooth mit dem ESP verbinden|Connectez-vous d'abord à l'ESP en Bluetooth
+282|بۆرد ببەستەوە|اتصال برد|Karta bağlan|Conectar de la placa|Board verbinden|Connecter la carte
+283|سەرەتا بە بلوتووس بە بۆرد ببەستەوە|ابتدا با بلوتوث به برد وصل شوید|Önce karta Bluetooth ile bağlanın|Conéctese primero a la placa por Bluetooth|Zuerst per Bluetooth mit dem Board verbinden|Connectez-vous d'abord à la carte en Bluetooth
 284|سەرەتا بە سێرڤەر ببەستەوە|ابتدا به سرور MQTT وصل شوید|Önce MQTT sunucusuna bağlanın|Conéctese primero al servidor MQTT|Zuerst mit dem MQTT-Server verbinden|Connectez-vous d'abord au serveur MQTT
 285|بەستراوە|متصل|Bağlı|Conectado|Verbunden|Connecté
 286|تەلەفۆنە بەستراوەکان|گوشی‌های متصل|Bağlı telefonlar|Teléfonos conectados|Verbundene Telefone|Téléphones connectés
@@ -104,7 +104,7 @@
 288|پەیوەست دەبێت|در حال اتصال|Bağlanıyor|Conectando|Verbinde|Connexion
 289|BLE پەیوەست دەبێت|در حال اتصال BLE|BLE bağlanıyor|Conectando BLE|BLE verbindet|Connexion BLE
 290|MQTT پەیوەست دەبێت|در حال اتصال MQTT|MQTT bağlanıyor|Conectando MQTT|MQTT verbindet|Connexion MQTT
-291|پەیوەست دەبێت بە ESP…|در حال اتصال به ESP…|ESP'ye bağlanıyor…|Conectando al ESP…|Verbinde mit ESP…|Connexion à l'ESP…
+291|پەیوەست دەبێت بە بۆرد…|در حال اتصال به برد…|Karta bağlanıyor…|Conectando a la placa…|Verbinde mit Board…|Connexion à la carte…
 292|پەیوەست دەبێت بە KONNWEI|در حال اتصال به KONNWEI|KONNWEI'ye bağlanıyor|Conectando a KONNWEI|Verbinde mit KONNWEI|Connexion à KONNWEI
 293|پەیوەست دەبێت بە کۆمپیوتەری ئۆتۆمبێل|اتصال به کامپیوتر خودرو|Araç bilgisayarına bağlanılıyor|Conectando a la centralita|Verbinde mit dem Steuergerät|Connexion au calculateur
 294|پەیوەندی|اتصال|Bağlantı|Conexión|Verbindung|Connexion
@@ -121,7 +121,7 @@
 305|پلەی ئاوی ڕادیەیتەر زۆر بەرزە|دمای آب بسیار بالاست|Soğutma suyu sıcaklığı çok yüksek|Temperatura del refrigerante muy alta|Kühlmitteltemperatur sehr hoch|Température du liquide très élevée
 306|کۆپی تۆماری پاشبنەما|کپی گزارش پس‌زمینه|Arka plan günlüğünü kopyala|Copiar registro de fondo|Hintergrundprotokoll kopieren|Copier le journal d'arrière-plan
 307|کۆپی ڕاپۆرتی پشکنین|کپی گزارش عیب‌یابی|Tanı raporunu kopyala|Copiar diagnóstico|Diagnose kopieren|Copier le diagnostic
-308|نەتوانرا بە ESP ببەسترێتەوە بەپێی ڕیزبەندی|اتصال به ESP با ترتیب انتخابی ممکن نشد|Seçilen sırayla ESP'ye bağlanılamadı|No se pudo conectar al ESP en el orden elegido|Keine ESP-Verbindung in der gewählten Reihenfolge|Connexion à l'ESP impossible dans l'ordre choisi
+308|نەتوانرا بە بۆرد ببەسترێتەوە بەپێی ڕیزبەندی|اتصال به برد با ترتیب انتخابی ممکن نشد|Seçilen sırayla karta bağlanılamadı|No se pudo conectar a la placa en el orden elegido|Keine Board-Verbindung in der gewählten Reihenfolge|Connexion à la carte impossible dans l'ordre choisi
 309|وێنەکە نەکرایەوە.|عکس باز نشد.|Fotoğraf açılamadı.|No se pudo abrir la foto.|Foto konnte nicht geöffnet werden.|Impossible d'ouvrir la photo.
 310|نەتوانرا فەرمانی BLE ئامادە بکرێت|آماده‌سازی فرمان BLE ممکن نشد|BLE komutu hazırlanamadı|No se pudo preparar la orden BLE|BLE-Befehl konnte nicht vorbereitet werden|Impossible de préparer la commande BLE
 311|نەتوانرا فایلەکە بخوێندرێتەوە|خواندن فایل ممکن نشد|Seçilen dosya okunamadı|No se pudo leer el archivo|Datei konnte nicht gelesen werden|Impossible de lire le fichier
@@ -135,12 +135,12 @@
 319|داواکاری پشکنینی کۆد نەنێردرا|ارسال درخواست اسکن کد ممکن نشد|Kod tarama isteği gönderilemedi|No se pudo pedir el escaneo|Scananfrage nicht gesendet|Demande de lecture non envoyée
 320|فەرمان نەنێردرا|ارسال فرمان ممکن نشد|Komut gönderilemedi|No se pudo enviar la orden|Befehl nicht gesendet|Commande non envoyée
 321|پەسەندکردنی FRESH BLE نەنێردرا|ارسال تأیید FRESH BLE ممکن نشد|FRESH BLE onayı gönderilemedi|No se pudo enviar la aprobación FRESH BLE|FRESH-BLE-Freigabe nicht gesendet|Approbation FRESH BLE non envoyée
-322|داواکاری گەڕان نەنێردرا بۆ ESP|ارسال درخواست جستجو به ESP ممکن نشد|ESP'ye arama isteği gönderilemedi|No se pudo pedir la búsqueda al ESP|Suchanfrage nicht an ESP gesendet|Recherche non envoyée à l'ESP
-323|هەڵبژاردن نەنێردرا بۆ ESP|ارسال انتخاب به ESP ممکن نشد|Seçim ESP'ye gönderilemedi|No se pudo enviar la selección al ESP|Auswahl nicht an ESP gesendet|Sélection non envoyée à l'ESP
+322|داواکاری گەڕان نەنێردرا بۆ بۆرد|ارسال درخواست جستجو به برد ممکن نشد|Karta arama isteği gönderilemedi|No se pudo pedir la búsqueda a la placa|Suchanfrage nicht an Board gesendet|Recherche non envoyée à la carte
+323|هەڵبژاردن نەنێردرا بۆ بۆرد|ارسال انتخاب به برد ممکن نشد|Seçim karta gönderilemedi|No se pudo enviar la selección a la placa|Auswahl nicht an Board gesendet|Sélection non envoyée à la carte
 324|ڕێکخستن نەنێردرا|ارسال تنظیمات ممکن نشد|Ayarlar gönderilemedi|No se pudieron enviar los ajustes|Einstellungen nicht gesendet|Réglages non envoyés
 325|ڕێکخستنی چوونەژوورەوەی زیرەک نەنێردرا|ارسال تنظیمات ورود هوشمند ممکن نشد|Akıllı giriş ayarları gönderilemedi|No se pudieron enviar los ajustes de acceso|Keyless-Einstellungen nicht gesendet|Réglages d'accès intelligent non envoyés
 326|داواکاری گەڕان نەنێردرا|ارسال درخواست جاروب ممکن نشد|Tarama isteği gönderilemedi|No se pudo pedir el barrido|Suchlauf nicht gesendet|Balayage non envoyé
-327|فەرمان نەنێردرا بۆ ESP.|ارسال فرمان به ESP ممکن نشد.|Komut ESP'ye gönderilemedi.|No se pudo enviar la orden al ESP.|Befehl nicht an den ESP gesendet.|Commande non envoyée à l'ESP.
+327|فەرمان نەنێردرا بۆ بۆرد.|ارسال فرمان به برد ممکن نشد.|Komut karta gönderilemedi.|No se pudo enviar la orden a la placa.|Befehl nicht an das Board gesendet.|Commande non envoyée à la carte.
 328|فەرمانی داگیرساندن نەنێردرا: پارچەکە بەستراو نییە.|فرمان استارت ارسال نشد: دستگاه خودرو متصل نیست.|Çalıştırma komutu gönderilemedi: araç ünitesi bağlı değil.|No se envió el arranque: la unidad no está conectada.|Startbefehl nicht gesendet: Fahrzeugeinheit nicht verbunden.|Démarrage non envoyé : le boîtier n'est pas connecté.
 329|بەستەری نوێکردنەوە نەنێردرا|ارسال نشانی به‌روزرسانی ممکن نشد|Güncelleme adresi gönderilemedi|No se pudo enviar la URL|Update-URL nicht gesendet|Adresse de mise à jour non envoyée
 330|نەنێردرا؛ پەیوەندی بپشکنە|ارسال نشد؛ اتصال را بررسی کنید|Gönderilemedi; bağlantıyı kontrol edin|No enviado; revise la conexión|Nicht gesendet; Verbindung prüfen|Non envoyé ; vérifiez la connexion
@@ -153,7 +153,7 @@
 337|پەیوەندی داتا سەرکەوتوو نەبوو|اتصال داده ناموفق|Veri bağlantısı başarısız|Falló la conexión de datos|Datenverbindung fehlgeschlagen|Échec de la connexion de données
 338|بەروار|تاریخ|Tarih|Fecha|Datum|Date
 339|ڕۆژ|روز|Gün|Día|Tag|Jour
-340|بڕیار نێردرا — چاوەڕێی دڵنیاکردنەوەی ESP|تصمیم ارسال شد — منتظر تأیید ESP|Karar gönderildi — ESP onayı bekleniyor|Decisión enviada — esperando confirmación del ESP|Entscheidung gesendet — warte auf ESP-Bestätigung|Décision envoyée — en attente de l'ESP
+340|بڕیار نێردرا — چاوەڕێی دڵنیاکردنەوەی بۆرد|تصمیم ارسال شد — منتظر تأیید برد|Karar gönderildi — kart onayı bekleniyor|Decisión enviada — esperando confirmación de la placa|Entscheidung gesendet — warte auf Board-Bestätigung|Décision envoyée — en attente de la carte
 341|ڤۆڵت لەکاتی سلف زۆر دادەبەزێت|افت شدید ولتاژ هنگام استارت|Marşta derin voltaj düşüşü|Caídas fuertes de voltaje al arrancar|Starke Spannungseinbrüche beim Start|Fortes chutes de tension au démarrage
 342|بنەڕەت 50°C؛ لە 80°C بەرز دەبێتەوە. پلەی گەرمی چیپ هی باتری یان ناو ئۆتۆمبێل نییە.|پیش‌فرض ۵۰ درجه؛ تشدید در ۸۰. دمای تراشه دمای باتری یا کابین نیست.|Varsayılan 50°C; 80°C'de yükseltilir. Çip sıcaklığı akü veya kabin sıcaklığı değildir.|Por defecto 50 °C; escalada a 80 °C. La temperatura del chip no mide batería ni habitáculo.|Standard 50 °C; Eskalation bei 80 °C. Die Chiptemperatur misst weder Batterie noch Innenraum.|Par défaut 50 °C ; alerte renforcée à 80 °C. La température de la puce ne mesure ni batterie ni habitacle.
 343|بنەڕەت 50°C؛ لە 80°C بەرز دەبێتەوە. ئەمە پلەی گەرمی چیپە نەک باتری یان ناو ئۆتۆمبێل.|پیش‌فرض ۵۰ درجه؛ تشدید در ۸۰. این دمای تراشه است، نه باتری یا کابین.|Varsayılan 50°C; 80°C'de yükseltilir. Bu çip sıcaklığıdır, akü veya kabin değil.|Por defecto 50 °C; escalada a 80 °C. Es la temperatura del chip, no de la batería ni del habitáculo.|Standard 50 °C; Eskalation bei 80 °C. Das ist die Chiptemperatur, nicht Batterie oder Innenraum.|Par défaut 50 °C ; renforcée à 80 °C. C'est la température de la puce, pas de la batterie ni de l'habitacle.

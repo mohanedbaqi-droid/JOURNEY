@@ -75,11 +75,11 @@ final class MQTTService: ObservableObject {
             return false
         }
         guard !defaults.bool(forKey: "journey.demo.enabled") else {
-            firmwareTransferStatus = JL("أطفئ وضع الديمو قبل تحديث ESP", "Turn off demo mode before updating ESP")
+            firmwareTransferStatus = JL("أطفئ وضع الديمو قبل تحديث البورد", "Turn off demo mode before updating board")
             return false
         }
         guard !deviceID.isEmpty, cloudPathAvailable(for: deviceID) else {
-            firmwareTransferStatus = JL("لا يوجد اتصال MQTT فعّال بهذه السيارة. تأكد من اتصال ESP بالإنترنت", "No active MQTT connection to this vehicle. Check ESP Internet connectivity")
+            firmwareTransferStatus = JL("لا يوجد اتصال MQTT فعّال بهذه السيارة. تأكد من اتصال البورد بالإنترنت", "No active MQTT connection to this vehicle. Check board Internet connectivity")
             return false
         }
         guard (262_144...3_145_728).contains(data.count) else {
@@ -88,7 +88,7 @@ final class MQTTService: ObservableObject {
         }
         // ESP32 application images start with the 0xE9 image magic byte.
         guard data.first == 0xE9 else {
-            firmwareTransferStatus = JL("الملف المختار ليس صورة firmware.bin صالحة لـ ESP32", "Selected file is not an ESP32 firmware image")
+            firmwareTransferStatus = JL("الملف المختار ليس صورة firmware.bin صالحة للبورد", "Selected file is not a board firmware image")
             return false
         }
         let transferID = UUID().uuidString
@@ -102,7 +102,7 @@ final class MQTTService: ObservableObject {
         firmwareTransferWatchdog = nil
         firmwareTransferProgress = 0
         firmwareTransferBusy = true
-        firmwareTransferStatus = JL("بانتظار موافقة ESP على استقبال التحديث", "Waiting for ESP OTA receiver")
+        firmwareTransferStatus = JL("بانتظار موافقة البورد على استقبال التحديث", "Waiting for board OTA receiver")
         if let client { subscribeToSelectedVehicle(using: client) }
         let sha = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         let packet: [String: Any] = [
@@ -118,7 +118,7 @@ final class MQTTService: ObservableObject {
             try? await Task.sleep(for: .seconds(90))
             guard let self, self.firmwareTransferID == transferID,
                   self.firmwareTransferBusy, self.firmwareTransferLastAck < 0 else { return }
-            self.firmwareTransferStatus = JL("ESP لم يؤكد دعم استقبال OTA. لم تُرسل بيانات الفيرموير.", "ESP did not confirm OTA streaming support. No firmware bytes were sent.")
+            self.firmwareTransferStatus = JL("البورد لم يؤكد دعم استقبال OTA. لم تُرسل بيانات الفيرموير.", "The board did not confirm OTA streaming support. No firmware bytes were sent.")
             self.cancelFirmwareTransfer()
         }
         return true
@@ -163,7 +163,7 @@ final class MQTTService: ObservableObject {
               let id = packet["id"] as? String, id == firmwareTransferID,
               let state = packet["state"] as? String else { return }
         if state == "error" {
-            firmwareTransferStatus = JL("ESP رفض التحديث: ", "ESP rejected OTA: ") + (packet["reason"] as? String ?? "unknown")
+            firmwareTransferStatus = JL("البورد رفض التحديث: ", "The board rejected OTA: ") + (packet["reason"] as? String ?? "unknown")
             finishFirmwareTransfer()
             return
         }
@@ -172,12 +172,12 @@ final class MQTTService: ObservableObject {
                   let nextOffset = packet["nextOffset"] as? Int,
                   nextOffset == source.count,
                   firmwareTransferLastAck >= 0 else {
-                firmwareTransferStatus = JL("تأكيد اكتمال غير متوقع من ESP", "Unexpected ESP completion acknowledgment")
+                firmwareTransferStatus = JL("تأكيد اكتمال غير متوقع من البورد", "Unexpected board completion acknowledgment")
                 cancelFirmwareTransfer()
                 return
             }
             firmwareTransferProgress = 1
-            firmwareTransferStatus = JL("ESP تحقق من الملف وأرسل تأكيد الاكتمال؛ نجاح الإقلاع بالإصدار الجديد غير مؤكد بعد", "ESP verified the image and acknowledged completion; booting the new version has not yet been confirmed")
+            firmwareTransferStatus = JL("البورد تحقق من الملف وأرسل تأكيد الاكتمال؛ نجاح الإقلاع بالإصدار الجديد غير مؤكد بعد", "The board verified the image and acknowledged completion; booting the new version has not yet been confirmed")
             finishFirmwareTransfer()
             return
         }
@@ -202,7 +202,7 @@ final class MQTTService: ObservableObject {
         }
         firmwareTransferProgress = Double(offset) / Double(source.count)
         if offset == source.count {
-            firmwareTransferStatus = JL("بانتظار تحقق ESP من الملف", "Waiting for ESP integrity verification")
+            firmwareTransferStatus = JL("بانتظار تحقق البورد من الملف", "Waiting for the board integrity verification")
             return
         }
         let end = min(offset + firmwareChunkSize, source.count)
@@ -282,11 +282,11 @@ final class MQTTService: ObservableObject {
                 return true
             }
             if remotePowerRejections[deviceID, default: 0] > rejectionBaseline {
-                lastError = JL("هذا الآيفون غير مسجّل كمالك على ESP. سجّله من أجهزة المالك.", "This iPhone is not registered as an ESP owner. Register it in Owner devices.")
+                lastError = JL("هذا الآيفون غير مسجّل كمالك على البورد. سجّله من أجهزة المالك.", "This iPhone is not registered as a board owner. Register it in Owner devices.")
                 return false
             }
         }
-        lastError = JL("وصل طلب طاقة الريموت لمسار الاتصال، لكن ESP لم يؤكد تغيير الحالة. راجع الاتصال وإصدار ESP.", "The remote power request was sent, but ESP did not confirm the state change. Check the connection and ESP firmware.")
+        lastError = JL("وصل طلب طاقة الريموت لمسار الاتصال، لكن البورد لم يؤكد تغيير الحالة. راجع الاتصال وإصدار البورد.", "The remote power request was sent, but the board did not confirm the state change. Check the connection and board firmware.")
         return false
     }
     @Published private(set) var lastStateAt: [String: Date] = [:]
@@ -323,7 +323,7 @@ final class MQTTService: ObservableObject {
         let useBLE = bluetooth.isConnected(to: deviceID)
         guard (route == .bluetooth && useBLE) || (route == .cloud && connection == .connected) else {
             diagnosticTransferStatus = route == .bluetooth
-                ? JL("اتصل بالـ ESP عبر البلوتوث أولاً", "Connect to ESP over Bluetooth first")
+                ? JL("اتصل بالبورد عبر البلوتوث أولاً", "Connect to the board over Bluetooth first")
                 : JL("اتصل بالسيرفر عبر الإنترنت أولاً", "Connect to the MQTT server first")
             return false
         }
@@ -500,8 +500,8 @@ final class MQTTService: ObservableObject {
                     self.freshRequests[deviceID] = (self.freshRequests[deviceID] ?? [])
                         .filter { $0.deviceIdentity != event.id }
                     self.freshMessages[deviceID] = event.kind == "owner_approved"
-                        ? JL("أكد ESP قبول الجهاز الجديد", "ESP confirmed the new owner's approval")
-                        : JL("أكد ESP رفض طلب الجهاز", "ESP confirmed rejection")
+                        ? JL("أكد البورد قبول الجهاز الجديد", "The board confirmed the new owner's approval")
+                        : JL("أكد البورد رفض طلب الجهاز", "The board confirmed rejection")
                     _ = self.bluetooth.sendFresh("STATUS", to: deviceID)
                 case "owner_revoked":
                     self.freshMessages[deviceID] = JL("تم إلغاء صلاحية الجهاز", "Device access revoked")
@@ -1174,7 +1174,7 @@ final class MQTTService: ObservableObject {
         }
         let ok = bluetooth.sendFresh((approve ? "APPROVE|" : "REJECT|") + token, to: deviceID)
         if ok {
-            freshMessages[deviceID] = JL("أُرسل القرار — بانتظار تأكيد ESP", "Decision sent — awaiting ESP confirmation")
+            freshMessages[deviceID] = JL("أُرسل القرار — بانتظار تأكيد البورد", "Decision sent — awaiting board confirmation")
         }
         return ok
     }
@@ -1275,8 +1275,8 @@ final class MQTTService: ObservableObject {
         guard let chunks = makeFirmwareChunks(firmware, sha256: sha256) else {
             return JL("ملف التحديث أو SHA-256 غير صالح", "Invalid firmware or SHA-256")
         }
-        return JL("الملف جاهز (\\(chunks.count) دفعة)، لكن مستقبل OTA على ESP غير مفعّل بعد",
-                  "File ready (\\(chunks.count) chunks); ESP OTA receiver not yet enabled")
+        return JL("الملف جاهز (\\(chunks.count) دفعة)، لكن مستقبل OTA على البورد غير مفعّل بعد",
+                  "File ready (\\(chunks.count) chunks); board OTA receiver not yet enabled")
     }
 
     @discardableResult
@@ -1291,7 +1291,7 @@ final class MQTTService: ObservableObject {
             applyLocal(command.action, to: deviceID)
             return true
         }
-        lastError = JL("تعذر الاتصال بـ ESP حسب الأولوية المحددة", "Could not connect to ESP using the selected order")
+        lastError = JL("تعذر الاتصال بالبورد حسب الأولوية المحددة", "Could not connect to the board using the selected order")
         return false
     }
 

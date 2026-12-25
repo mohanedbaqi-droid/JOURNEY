@@ -279,19 +279,19 @@ private struct JourneyWidgetView: View {
                 }
             }.frame(height: 80)
             HStack { metric("RPM", integer(s.rpm ?? 0)); metric(t("السرعة", "Speed"), speed); metric(temperatureLabel, temperature) }
-            HStack { metric(t("البنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—"); metric(t("بطارية السيارة", "Vehicle battery"), s.battery.map { decimal($0) + " V" } ?? "—"); metric(t("حرارة ESP", "ESP temperature"), s.espTemperature.map { decimal($0) + "°C" } ?? "—") }
+            HStack { metric(t("البنزين", "Fuel"), s.fuel.map { "\($0)%" } ?? "—"); metric(t("بطارية السيارة", "Vehicle battery"), s.battery.map { decimal($0) + " V" } ?? "—"); metric(t("حرارة البورد", "Board temperature"), s.espTemperature.map { decimal($0) + "°C" } ?? "—") }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 4) {
                 door(t("باب السائق", "Driver door"), 2); door(t("باب الراكب", "Passenger door"), 4)
                 door(t("خلف السائق", "Rear driver"), 8); door(t("خلف الراكب", "Rear passenger"), 16)
                 door(t("الصندوق", "Liftgate"), 64)
                 door(t("البنيد", "Hood"), 32)
-                row(t("بطارية ESP", "ESP battery"), s.espBattery.map { decimal($0) + "%" } ?? "—")
+                row(t("بطارية البورد", "Board battery"), s.espBattery.map { decimal($0) + "%" } ?? "—")
                 lightRow(t("الواطي", "Low beam"), s.lowBeam, "headlight.low.beam.fill", on: t("شغال", "On"), off: t("طافي", "Off"), color: .green)
                 lightRow(t("السكن", "Parking lights"), s.parking, "parkinglight.fill", on: t("شغال", "On"), off: t("طافي", "Off"), color: .green)
                 lightRow(t("إشارة يسار", "Left signal"), s.leftTurn, "arrow.left.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
                 lightRow(t("إشارة يمين", "Right signal"), s.rightTurn, "arrow.right.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
             }
-            HStack { Text(s.latitude.flatMap { lat in s.longitude.map { String(format: "GPS %.4f, %.4f", lat, $0) } } ?? t("GPS غير متاح", "GPS unavailable")); Spacer(); Text(s.firmware.isEmpty ? "ESP —" : "ESP " + s.firmware) }.font(.system(size: 8)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            HStack { Text(s.latitude.flatMap { lat in s.longitude.map { String(format: "GPS %.4f, %.4f", lat, $0) } } ?? t("GPS غير متاح", "GPS unavailable")); Spacer(); Text(s.firmware.isEmpty ? "Board —" : "Board " + s.firmware) }.font(.system(size: 8)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             actions; footer
         }
     }

@@ -1,5 +1,5 @@
-"NSBluetoothAlwaysUsageDescription" = "Se conecta a la placa ESP32 para controlar el coche y leer su estado cuando no hay Internet ni datos móviles.";
-"NSLocalNetworkUsageDescription" = "Se conecta a la red local del ESP32 para subir actualizaciones de firmware desde este iPhone.";
-"NSFaceIDUsageDescription" = "Usa Face ID para confirmar atajos y solicitudes NFC antes de enviar una orden al ESP.";
+"NSBluetoothAlwaysUsageDescription" = "Se conecta a la placa placa para controlar el coche y leer su estado cuando no hay Internet ni datos móviles.";
+"NSLocalNetworkUsageDescription" = "Se conecta a la red local de la placa para subir actualizaciones de firmware desde este iPhone.";
+"NSFaceIDUsageDescription" = "Usa Face ID para confirmar atajos y solicitudes NFC antes de enviar una orden a la placa.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "La app sigue activa en segundo plano para mantenerse conectada al coche y avisarle si se abre una puerta o arranca, incluso cerrada.";
 "NSLocationWhenInUseUsageDescription" = "Muestra la ubicación de su teléfono en el mapa y traza la ruta hasta el coche.";

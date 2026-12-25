@@ -238,7 +238,7 @@ struct JourneyBatteryGauge: View {
         .animation(.easeInOut(duration: 0.35), value: carLevel)
         .animation(.easeInOut(duration: 0.3), value: espDots)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Car battery \(label), ESP battery \(Int(espPercent ?? 0)) percent")
+        .accessibilityLabel("Car battery \(label), board battery \(Int(espPercent ?? 0)) percent")
     }
 
     private var stroke: StrokeStyle { StrokeStyle(lineWidth: 3.2, lineCap: .round) }

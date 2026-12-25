@@ -141,7 +141,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
 
         let command: BenchAction = action == "lock" ? .lock : .unlock
         guard MQTTService.shared.send(command, to: deviceID) else {
-            return ["ok": false, "message": JL("تعذّر إرسال الأمر للـ ESP", "Could not send the command to the ESP")]
+            return ["ok": false, "message": JL("تعذّر إرسال الأمر للبورد", "Could not send the command to the board")]
         }
         // Sending over a transport does not prove the doors actually locked.
         return ["ok": true, "message": JL("أُرسل الطلب؛ ننتظر تأكيد السيارة", "Request sent; waiting for the car")]

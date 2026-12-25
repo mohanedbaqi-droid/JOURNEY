@@ -38,7 +38,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يعرض التطبيق موقع تلفونك على الخريطة ويرسم خط السير من مكانك إلى السيارة.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>يتصل التطبيق مباشرةً ببورد ESP32 للتحكم المحلي بالسيارة وقراءة حالتها عند عدم توفر الإنترنت أو الشريحة.</string>
+	<string>يتصل التطبيق مباشرةً بالبورد للتحكم المحلي بالسيارة وقراءة حالتها عند عدم توفر الإنترنت أو الشريحة.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -69,7 +69,7 @@
 		<string>com.sayarti.iq.refresh</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
-	<string>يستخدم التطبيق Face ID لتأكيد اختصارات الشاشة الرئيسية ومفتاح NFC قبل إرسال أمر إلى ESP.</string>
+	<string>يستخدم التطبيق Face ID لتأكيد اختصارات الشاشة الرئيسية ومفتاح NFC قبل إرسال أمر إلى البورد.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

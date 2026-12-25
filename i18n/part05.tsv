@@ -45,7 +45,7 @@
 774|ئۆتۆمبێلەکانم|خودروهای من|Araçlarım|Mis coches|Meine Autos|Mes voitures
 775|وێنەکەم|عکس من|Fotoğrafım|Mi foto|Mein Foto|Ma photo
 776|ناو|نام|Ad|Nombre|Name|Nom
-777|ناو پاشەکەوت کرا؛ ESP خۆکار دەگەڕێت و دەبەسترێتەوە.|نام ذخیره شد؛ ESP خودکار جستجو و وصل می‌شود.|Ad kaydedildi; ESP otomatik arayıp bağlanacak.|Nombre guardado; el ESP buscará y conectará solo.|Name gespeichert; der ESP sucht und verbindet automatisch.|Nom enregistré ; l'ESP cherchera et se connectera seul.
+777|ناو پاشەکەوت کرا؛ بۆرد خۆکار دەگەڕێت و دەبەسترێتەوە.|نام ذخیره شد؛ برد خودکار جستجو و وصل می‌شود.|Ad kaydedildi; kart otomatik arayıp bağlanacak.|Nombre guardado; la placa buscará y conectará solo.|Name gespeichert; das Board sucht und verbindet automatisch.|Nom enregistré ; la carte cherchera et se connectera seul.
 778|نزیک|نزدیک|Yakın|Cerca|Nah|Proche
 779|ئامێری BLE نزیک دۆزرایەوە. پارچەی OBD هەڵبژێرە و دوایی «هەڵبژێرە و پاشەکەوت و پەیوەست» دابگرە.|دستگاه‌های BLE نزدیک پیدا شدند. آداپتور OBD را انتخاب و سپس «انتخاب، ذخیره و اتصال» را بزنید.|Yakında BLE cihazları bulundu. OBD adaptörünü seçip "Seç, kaydet ve bağlan"a dokunun.|Dispositivos BLE encontrados. Elija un adaptador OBD y toque Seleccionar, guardar y conectar.|BLE-Geräte gefunden. OBD-Adapter wählen und „Wählen, speichern, verbinden“ tippen.|Appareils BLE trouvés. Choisissez l'adaptateur OBD puis « Choisir, enregistrer et connecter ».
 780|پێویستی بە چاودێرییە|نیاز به توجه|Dikkat gerektiriyor|Requiere atención|Braucht Aufmerksamkeit|À surveiller
@@ -59,7 +59,7 @@
 788|تۆمارکردنی تۆڕ سەرکەوتوو نەبوو|ثبت در شبکه ناموفق|Ağa kayıt başarısız|Falló el registro en la red|Netzregistrierung fehlgeschlagen|Échec d'enregistrement réseau
 789|تۆڕ دۆزرایەوە|شبکه‌های یافت‌شده|Bulunan ağlar|Redes encontradas|Gefundene Netze|Réseaux trouvés
 790|کۆدی پشکنینی نوێ دەرکەوت|کد عیب‌یابی جدید یافت شد|Yeni arıza kodu|Nuevo código de diagnóstico|Neuer Diagnosecode|Nouveau code de diagnostic
-791|خوێندنەوەی نوێی ESP وەرگیرا|خوانش جدید ESP دریافت شد|Yeni ESP verisi alındı|Nueva lectura del ESP|Neuer ESP-Wert empfangen|Nouvelle mesure ESP reçue
+791|خوێندنەوەی نوێی بۆرد وەرگیرا|خوانش جدید برد دریافت شد|Yeni kart verisi alındı|Nueva lectura de la placa|Neuer Board-Wert empfangen|Nouvelle mesure de la carte reçue
 792|بەنزین تێکردنی نوێ|سوخت‌گیری جدید|Yeni yakıt alımı|Nuevo repostaje|Neuer Tankvorgang|Nouveau plein
 793|داواکاری نوێ: {0}…|درخواست جدید: {0}…|Yeni istek: {0}…|Nueva solicitud: {0}…|Neue Anfrage: {0}…|Nouvelle demande : {0}…
 794|نوێکردنەوەیەکی نوێ لە ئۆتۆمبێلەوە|خبر جدیدی از خودرو|Araçtan yeni güncelleme|Nueva actualización del coche|Neues vom Fahrzeug|Du nouveau de la voiture
@@ -67,7 +67,7 @@
 796|ڕێگەی NFC فەرمانی کوژاندنەوە نانێرێت|مسیر NFC فرمان خاموش کردن موتور ندارد|NFC motor durdurma komutu göndermez|NFC no envía orden de parar el motor|NFC sendet keinen Motorstopp|Le NFC n'envoie pas d'arrêt moteur
 797|کلیلەکانی NFC|کلیدهای NFC|NFC anahtarları|Llaves NFC|NFC-Schlüssel|Clés NFC
 798|NFC Tag بەرنامە دەکاتەوە، دوایی Face ID و BLE|تگ NFC برنامه را باز می‌کند، سپس Face ID و BLE|NFC etiketi uygulamayı açar, sonra Face ID ve BLE|La etiqueta NFC abre la app, luego Face ID y BLE|NFC-Tag öffnet die App, dann Face ID und BLE|Le tag NFC ouvre l'app, puis Face ID et BLE
-799|هیچ پەیوەندیەکی MQTTی چالاک بەم ئۆتۆمبێلە نییە. ئینتەرنێتی ESP بپشکنە|اتصال MQTT فعالی با این خودرو نیست. اینترنت ESP را بررسی کنید|Araçla etkin MQTT bağlantısı yok. ESP internetini kontrol edin|Sin conexión MQTT activa con este vehículo. Revise el Internet del ESP|Keine aktive MQTT-Verbindung zum Fahrzeug. ESP-Internet prüfen|Aucune connexion MQTT active. Vérifiez l'Internet de l'ESP
+799|هیچ پەیوەندیەکی MQTTی چالاک بەم ئۆتۆمبێلە نییە. ئینتەرنێتی بۆرد بپشکنە|اتصال MQTT فعالی با این خودرو نیست. اینترنت برد را بررسی کنید|Araçla etkin MQTT bağlantısı yok. kart internetini kontrol edin|Sin conexión MQTT activa con este vehículo. Revise el Internet de la placa|Keine aktive MQTT-Verbindung zum Fahrzeug. Board-Internet prüfen|Aucune connexion MQTT active. Vérifiez l'Internet de la carte
 800|هێشتا هیچ چالاکییەک نییە|هنوز فعالیتی نیست|Henüz etkinlik yok|Aún no hay actividad|Noch keine Aktivität|Aucune activité
 801|هیچ ئامێری BLE نەدۆزرایەوە. بلوتووس چالاک بکە و دڵنیابە ئامێرە نزیکەکە ڕادەگەیەنێت.|دستگاه BLE پیدا نشد. بلوتوث را روشن و مطمئن شوید دستگاه قابل دیدن است.|BLE cihazı bulunamadı. Bluetooth'u açın ve cihazın yayın yaptığından emin olun.|No se hallaron dispositivos BLE. Active Bluetooth y compruebe que el equipo se anuncie.|Keine BLE-Geräte gefunden. Bluetooth einschalten und Sichtbarkeit prüfen.|Aucun appareil BLE. Activez le Bluetooth et vérifiez que l'appareil émet.
 802|هیچ بۆردێک نەدۆزرایەوە. دووبارە «گەڕان» دابگرە|بردی پیدا نشد. دوباره جستجو را بزنید|Kart bulunamadı. Tekrar Ara'ya dokunun|No se hallaron placas. Toque Buscar de nuevo|Keine Platinen gefunden. Erneut suchen|Aucune carte trouvée. Relancez la recherche
@@ -80,7 +80,7 @@
 809|دڵنیاکردنەوە نەگەیشت؛ پەیوەندی بپشکنە و دووبارە هەوڵبدەرەوە|تأییدی نرسید؛ اتصال را بررسی و دوباره تلاش کنید|Onay gelmedi; bağlantıyı kontrol edip yeniden deneyin|Sin confirmación; revise la conexión y reintente|Keine Bestätigung; Verbindung prüfen und wiederholen|Aucune confirmation ; vérifiez et réessayez
 810|هیچ پەیوەندییەکی پشتڕاستکراو بە ئۆتۆمبێل نییە|اتصال تأییدشده‌ای با خودرو از اینترنت یا بلوتوث نیست|İnternet veya Bluetooth ile onaylı araç bağlantısı yok|Sin conexión confirmada con el coche por Internet o Bluetooth|Keine bestätigte Verbindung per Internet oder Bluetooth|Aucune connexion confirmée par Internet ou Bluetooth
 811|هیچ ڕێگەیەکی پەیوەندی بەپێی ڕیزبەندی بەردەست نییە|در ترتیب انتخابی مسیری در دسترس نیست|Seçilen sırada kullanılabilir yol yok|No hay ruta disponible en el orden elegido|Kein Weg in der gewählten Reihenfolge verfügbar|Aucune voie disponible dans l'ordre choisi
-812|هیچ ESP هەڵنەبژێردراوە|ESP انتخاب نشده|ESP seçilmedi|Ningún ESP seleccionado|Kein ESP gewählt|Aucun ESP sélectionné
+812|هیچ بۆرد هەڵنەبژێردراوە|برد انتخاب نشده|Kart seçilmedi|Ningún de la placa seleccionado|Kein Board gewählt|Aucun de la carte sélectionné
 813|بێ GPS|بدون GPS|GPS yok|Sin GPS|Kein GPS|Pas de GPS
 814|GPS شوێنی نییە|GPS موقعیت ندارد|GPS konumu yok|Sin posición GPS|Kein GPS-Fix|Pas de position GPS
 815|هیچ تۆڕێک نەدۆزرایەوە|شبکه‌ای پیدا نشد|Ağ bulunamadı|No se hallaron redes|Keine Netze gefunden|Aucun réseau trouvé
@@ -103,7 +103,7 @@
 832|ڕێک نەخراوە|کالیبره نشده|Kalibre edilmedi|Sin calibrar|Nicht kalibriert|Non calibré
 833|ڕێک نەخراوە|پیکربندی نشده|Yapılandırılmadı|No configurado|Nicht konfiguriert|Non configuré
 834|داتای بزوێنەر بەس نییە بۆ تەواوکردنی شیکاری.|داده موتور برای تکمیل تحلیل کافی نیست.|Analizi tamamlamak için yeterli motor verisi yok.|No hay datos suficientes del motor para el análisis.|Nicht genug Motordaten für die Analyse.|Données moteur insuffisantes pour l'analyse.
-835|خوێندنەوەی ESP بەس نییە. دڵنیابە بلوتووس بەستراوە.|خوانش کافی از ESP نیست. اتصال بلوتوث را بررسی کنید.|Yeterli ESP verisi yok. Bluetooth bağlantısını kontrol edin.|Faltan lecturas del ESP. Compruebe el Bluetooth.|Nicht genug ESP-Werte. Bluetooth-Verbindung prüfen.|Pas assez de mesures ESP. Vérifiez le Bluetooth.
+835|خوێندنەوەی بۆرد بەس نییە. دڵنیابە بلوتووس بەستراوە.|خوانش کافی از برد نیست. اتصال بلوتوث را بررسی کنید.|Yeterli kart verisi yok. Bluetooth bağlantısını kontrol edin.|Faltan lecturas de la placa. Compruebe el Bluetooth.|Nicht genug Board-Werte. Bluetooth-Verbindung prüfen.|Pas assez de mesures de la carte. Vérifiez le Bluetooth.
 836|هێشتا خوێندنەوەی پێویست نییە.|هنوز داده کافی نیست.|Henüz yeterli veri yok.|Aún no hay lecturas suficientes.|Noch nicht genug Werte.|Pas encore assez de mesures.
 837|هێشتا خوێندنەوە کۆ نەبووەتەوە. بەرنامە هەر 5 خولەک یەک تۆمار دەکات کاتێک بەستراوە.|هنوز داده کافی نیست. برنامه هنگام اتصال هر ۵ دقیقه یکی ثبت می‌کند.|Henüz yeterli veri yok. Uygulama bağlıyken 5 dakikada bir kaydeder.|Aún no hay suficientes lecturas. La app registra una cada 5 minutos conectada.|Noch nicht genug Werte. Die App speichert verbunden alle 5 Minuten einen.|Pas assez de mesures. L'app en enregistre une toutes les 5 minutes.
 838|تۆمار نەکراوە|ثبت نشده|Kayıtlı değil|No registrado|Nicht registriert|Non enregistré
@@ -138,7 +138,7 @@
 867|باشە|باشه|Tamam|Aceptar|OK|OK
 868|داگیرساوە|روشن|Açık|Encendido|An|Allumé
 869|داگیرساوە|روشن|AÇIK|ENCENDIDO|AN|ALLUMÉ
-870|کاتی نزیکبوونەوە: ESP 3.3V بە ڕیمۆت دەدات، چرکەیەک چاوەڕێ دەکات، دواتر دەیکاتەوە. کاتی دوورکەوتنەوە: سەرەتا قفڵ، دوو چرکە، دواتر کارەبا دەبڕێت.|هنگام نزدیک شدن ESP به ریموت ۳٫۳ ولت می‌دهد، یک ثانیه صبر و سپس باز می‌کند. هنگام دور شدن اول قفل، دو ثانیه صبر و برق ریموت را قطع می‌کند.|Yaklaşınca ESP kumandaya 3,3 V verir, bir saniye bekler, açar. Uzaklaşınca önce kilitler, iki saniye bekler, gücü keser.|Al acercarse, el ESP alimenta el mando con 3,3 V, espera 1 s y abre. Al alejarse, cierra, espera 2 s y corta la alimentación.|Beim Annähern versorgt der ESP die Fernbedienung mit 3,3 V, wartet 1 s und entriegelt. Beim Entfernen verriegelt er, wartet 2 s und trennt.|À l'approche, l'ESP alimente la télécommande en 3,3 V, attend 1 s puis déverrouille. Au départ, il verrouille, attend 2 s puis coupe.
+870|کاتی نزیکبوونەوە: بۆرد 3.3V بە ڕیمۆت دەدات، چرکەیەک چاوەڕێ دەکات، دواتر دەیکاتەوە. کاتی دوورکەوتنەوە: سەرەتا قفڵ، دوو چرکە، دواتر کارەبا دەبڕێت.|هنگام نزدیک شدن برد به ریموت ۳٫۳ ولت می‌دهد، یک ثانیه صبر و سپس باز می‌کند. هنگام دور شدن اول قفل، دو ثانیه صبر و برق ریموت را قطع می‌کند.|Yaklaşınca kart kumandaya 3,3 V verir, bir saniye bekler, açar. Uzaklaşınca önce kilitler, iki saniye bekler, gücü keser.|Al acercarse, la placa alimenta el mando con 3,3 V, espera 1 s y abre. Al alejarse, cierra, espera 2 s y corta la alimentación.|Beim Annähern versorgt das Board die Fernbedienung mit 3,3 V, wartet 1 s und entriegelt. Beim Entfernen verriegelt er, wartet 2 s und trennt.|À l'approche, la carte alimente la télécommande en 3,3 V, attend 1 s puis déverrouille. Au départ, il verrouille, attend 2 s puis coupe.
 871|ئێستا داگیرساوە • دەستی لێبدە بۆ کوژاندنەوە|اکنون روشن • برای خاموشی بزنید|Şu an açık • kapatmak için dokunun|Encendido • toque para apagar|Jetzt an • zum Ausschalten tippen|Allumé • touchez pour éteindre
 872|ONLINE لە ڕێگەی ئینتەرنێت|آنلاین از طریق اینترنت|İnternet üzerinden ÇEVRİMİÇİ|EN LÍNEA por Internet|ONLINE über Internet|EN LIGNE via Internet
 873|کراوە|باز|Açık|Abierto|Offen|Ouvert
@@ -148,10 +148,10 @@
 877|ڕاپۆرتی کۆد بکەرەوە و هۆکار بپشکنە. یاریدەدەر کۆد ناسڕێتەوە و فەرمان نانێرێت.|گزارش کد را باز و علت را بررسی کنید. دستیار کد پاک نمی‌کند و فرمان نمی‌فرستد.|Kod raporunu açıp nedenini inceleyin. Asistan kod silmez, komut göndermez.|Abra el informe e investigue la causa. El asistente no borra códigos ni envía órdenes.|Codebericht öffnen und Ursache prüfen. Der Assistent löscht nichts und sendet keine Befehle.|Ouvrez le rapport et cherchez la cause. L'assistant n'efface rien et n'envoie aucune commande.
 878|لیستەکە دەکاتەوە|منو را باز می‌کند|Menüyü açar|Abre el menú|Öffnet das Menü|Ouvre le menu
 879|ناوەندی ئاگاداری دەکاتەوە|مرکز اعلان‌ها را باز می‌کند|Bildirim merkezini açar|Abre el centro de notificaciones|Öffnet die Mitteilungszentrale|Ouvre le centre de notifications
-880|ڕیزبەندی لە ئایفۆن پاشەکەوت کرا و نێردرا بۆ ESP|ترتیب روی آیفون ذخیره و به ESP ارسال شد|Sıra iPhone'da kaydedildi ve ESP'ye gönderildi|Orden guardado en el iPhone y enviado al ESP|Reihenfolge gespeichert und an ESP gesendet|Ordre enregistré et envoyé à l'ESP
+880|ڕیزبەندی لە ئایفۆن پاشەکەوت کرا و نێردرا بۆ بۆرد|ترتیب روی آیفون ذخیره و به برد ارسال شد|Sıra iPhone'da kaydedildi ve karta gönderildi|Orden guardado en el iPhone y enviado a la placa|Reihenfolge gespeichert und an Board gesendet|Ordre enregistré et envoyé à la carte
 881|ئەسڵی|اصلی|Orijinal|Original|Original|Original
-882|فەرمانی OTA نێردرا؛ چاوەڕێی دڵنیاکردنەوەی ESP بکە|فرمان OTA ارسال شد؛ منتظر تأیید ESP باشید|OTA komutu gönderildi; ESP onayını bekleyin|Orden OTA enviada; espere la confirmación del ESP|OTA-Befehl gesendet; ESP-Bestätigung abwarten|Commande OTA envoyée ; attendez la confirmation
-883|داوای دەستپێکردنی OTA نێردرا؛ چاوەڕێی ESP|درخواست OTA ارسال شد؛ منتظر تأیید ESP|OTA isteği gönderildi; ESP onayı bekleniyor|Negociación OTA enviada; esperando al ESP|OTA-Anfrage gesendet; warte auf ESP|Demande OTA envoyée ; en attente de l'ESP
+882|فەرمانی OTA نێردرا؛ چاوەڕێی دڵنیاکردنەوەی بۆرد بکە|فرمان OTA ارسال شد؛ منتظر تأیید برد باشید|OTA komutu gönderildi; kart onayını bekleyin|Orden OTA enviada; espere la confirmación de la placa|OTA-Befehl gesendet; Board-Bestätigung abwarten|Commande OTA envoyée ; attendez la confirmation
+883|داوای دەستپێکردنی OTA نێردرا؛ چاوەڕێی بۆرد|درخواست OTA ارسال شد؛ منتظر تأیید برد|OTA isteği gönderildi; kart onayı bekleniyor|Negociación OTA enviada; esperando a la placa|OTA-Anfrage gesendet; warte auf Board|Demande OTA envoyée ; en attente de la carte
 884|دەرەوە|هوای بیرون|Dış hava|Exterior|Außen|Extérieur
 885|پلەی گەرمی دەرەوە|دمای بیرون|Dış sıcaklık|Temperatura exterior|Außentemperatur|Température extérieure
 886|سێرڤیسی دواکەوتوو: |سرویس عقب‌افتاده: |Geciken bakım: |Mantenimiento atrasado: |Überfällige Wartung: |Entretien en retard :
