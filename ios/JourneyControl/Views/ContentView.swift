@@ -1029,7 +1029,7 @@ struct ContentView: View {
                 if CarPresence.shows(.coolant) { metric(appText(JL("الحرارة", "Temperature"), "Temperature"), value: coolantText(state)) }
                 if state.batteryVoltage > 0 { metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—") }
                 if CarPresence.shows(.fuel) { metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—") }
-                if state.gearSelectorValid && !state.gearSelector.isEmpty { metric(JL("الكير", "Gear"), value: state.gearSelector) }
+                metric(JL("الكير", "Gear"), value: state.gearSelectorValid && !state.gearSelector.isEmpty ? state.gearSelector : "P")
             }
             HStack {
                 Label(state.gpsValid ? JL("GPS متصل", "GPS connected") : JL("بانتظار GPS", "Waiting for GPS"), systemImage: "location.fill")

@@ -140,7 +140,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let speedText = s.speedValid ? "\(s.speedKph) كم/س" : "—"
         let coolantText = s.coolantValid ? "\(s.coolantC)°C" : "—"
         let batteryText = s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—"
-        let gearText = s.gearSelectorValid ? s.gearSelector : "—"
+        let gearText = s.gearSelectorValid && !s.gearSelector.isEmpty ? s.gearSelector : "P"
         let engineText = !s.rpmValid ? "—" : (s.rpm > 0 ? "المحرك شغال" : "المحرك طافي")
 
         // CarPlay rate-limits template updates: rebuild only on a visible change.
