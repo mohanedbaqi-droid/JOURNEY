@@ -81,7 +81,7 @@
 634|ڕێگەی ئینتەرنێت|مسیر اینترنت|İnternet yolu|Ruta por Internet|Internetweg|Voie Internet
 635|ڕیزبەندی پەیوەندی هەڵەیە|ترتیب اتصال نامعتبر|Geçersiz bağlantı sırası|Orden de conexión no válido|Ungültige Verbindungsreihenfolge|Ordre de connexion invalide
 636|وەڵامی ECU هەڵەیە|پاسخ ECU نامعتبر|Geçersiz ECU yanıtı|Respuesta de ECU no válida|Ungültige ECU-Antwort|Réponse ECU invalide
-637|فایلی BIN فێرموێری بۆرد نییە|فایل BIN فریمور برد نیست|Geçersiz kart yazılım dosyası|BIN de de la placa no válido|Ungültige Board-Firmware|Micrologiciel de la carte invalide
+637|فایلی BIN فێرموێری بۆرد نییە|فایل BIN فریمور برد نیست|Geçersiz kart yazılım dosyası|BIN de la placa no válido|Ungültige Board-Firmware|Micrologiciel de la carte invalide
 638|فایلی نوێکردنەوە یان SHA-256 هەڵەیە|فایل یا SHA-256 نامعتبر|Geçersiz yazılım veya SHA-256|Firmware o SHA-256 no válidos|Ungültige Firmware oder SHA-256|Micrologiciel ou SHA-256 invalide
 639|ژمارەی پۆرت هەڵەیە|شماره پورت نامعتبر|Geçersiz port numarası|Número de puerto no válido|Ungültige Portnummer|Numéro de port invalide
 640|بەستەر هەڵەیە: دەبێت HTTPS و firmware.bin بێت|نشانی نامعتبر: باید HTTPS و مسیر firmware.bin باشد|Geçersiz adres: HTTPS ve firmware.bin gerekli|URL no válida: se requiere HTTPS y firmware.bin|Ungültige URL: HTTPS und firmware.bin nötig|Adresse invalide : HTTPS et firmware.bin requis

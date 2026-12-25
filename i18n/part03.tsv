@@ -157,7 +157,7 @@
 526|بەستەری firmware.bin|نشانی firmware.bin|firmware.bin adresi|URL de firmware.bin|firmware.bin-URL|Adresse firmware.bin
 527|شوێنکەوتنی ئۆتۆمبێل|دنبال کردن خودرو|Aracı takip et|Seguir coche|Auto folgen|Suivre la voiture
 528|شوێن دەکەوێت|در حال دنبال کردن|Takip ediliyor|Siguiendo|Folgt|Suivi actif
-529|بۆ نوێکردنەوەی ناوخۆیی، ئایفۆن بە تۆڕی JOURNEY-بۆرد ببەستە و firmware.bin هەڵبژێرە.|برای به‌روزرسانی محلی، آیفون را به شبکه JOURNEY-برد وصل و firmware.bin را انتخاب کنید.|Yerel güncelleme için iPhone'u JOURNEY-kart ağına bağlayıp firmware.bin seçin.|Para actualizar en local, conecte el iPhone a JOURNEY-la placa y elija firmware.bin.|Für ein lokales Update iPhone mit JOURNEY-Board verbinden und firmware.bin wählen.|Pour une mise à jour locale, connectez l'iPhone à JOURNEY-la carte puis choisissez firmware.bin.
+529|بۆ نوێکردنەوەی ناوخۆیی، ئایفۆن بە تۆڕی بۆردەکە ببەستە و firmware.bin هەڵبژێرە.|برای به‌روزرسانی محلی، آیفون را به شبکه برد وصل و firmware.bin را انتخاب کنید.|Yerel güncelleme için iPhone'u kartın ağına bağlayıp firmware.bin seçin.|Para actualizar en local, conecte el iPhone a la red de la placa y elija firmware.bin.|Für ein lokales Update das iPhone mit dem Board-Netz verbinden und firmware.bin wählen.|Pour une mise à jour locale, connectez l’iPhone au réseau de la carte et choisissez firmware.bin.
 530|تۆڕەکە لەبیر بکە|فراموش کردن شبکه|Ağı unut|Olvidar red|Netz vergessen|Oublier le réseau
 531|فەرمانی لەبیرکردنی تۆڕ نێردرا|فرمان فراموشی شبکه ارسال شد|Ağı unutma komutu gönderildi|Orden de olvidar red enviada|Befehl „Netz vergessen“ gesendet|Commande d'oubli envoyée
 532|پارچەی OBD لەبیر بکە|فراموش کردن آداپتور OBD|OBD adaptörünü unut|Olvidar adaptador OBD|OBD-Adapter vergessen|Oublier l'adaptateur OBD
