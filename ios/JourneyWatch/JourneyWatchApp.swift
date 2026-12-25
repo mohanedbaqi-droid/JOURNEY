@@ -11,7 +11,7 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
     @Published private(set) var vehicle = JourneyWatchStatus()
     @Published private(set) var reachable = false
     @Published private(set) var busy = false
-    @Published private(set) var message = "بانتظار Sayarti IQ على الآيفون"
+    @Published private(set) var message = wt("بانتظار Sayarti IQ على الآيفون", "Waiting for Sayarti IQ on the iPhone")
 
     private let session = WCSession.default
     private let cachedKey = "journey.watch.lastVehicleStatus"
@@ -27,7 +27,7 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
 
     func activate() {
         guard WCSession.isSupported() else {
-            message = "Apple Watch غير مدعومة"
+            message = wt("Apple Watch غير مدعومة", "Apple Watch is not supported")
             return
         }
         session.delegate = self
@@ -44,15 +44,15 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
     func refresh() {
         guard session.activationState == .activated, session.isReachable else {
             reachable = false
-            message = "افتح Sayarti IQ على الآيفون لتحديث البيانات"
+            message = wt("افتح Sayarti IQ على الآيفون لتحديث البيانات", "Open Sayarti IQ on the iPhone to refresh")
             return
         }
         session.sendMessage(["type": "refresh"], replyHandler: { [weak self] reply in
             Task { @MainActor in
-                self?.message = reply["message"] as? String ?? "انطلب التحديث"
+                self?.message = reply["message"] as? String ?? wt("انطلب التحديث", "Refresh requested")
             }
         }, errorHandler: { [weak self] _ in
-            Task { @MainActor in self?.message = "تعذر التحديث؛ تأكد من اتصال الآيفون" }
+            Task { @MainActor in self?.message = wt("تعذر التحديث؛ تأكد من اتصال الآيفون", "Refresh failed; check the iPhone connection") }
         })
     }
 
@@ -62,17 +62,17 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
         // The watch itself never authorizes or sends a remote-start frame.
         guard !busy else { return }
         guard session.activationState == .activated, session.isReachable else {
-            message = "الآيفون غير متاح حالياً؛ ما انرسل أي أمر"
+            message = wt("الآيفون غير متاح حالياً؛ ما انرسل أي أمر", "iPhone unavailable; no command was sent")
             return
         }
         guard !vehicle.deviceID.isEmpty else {
-            message = "اختَر سيارة في Sayarti IQ أولاً"
+            message = wt("اختَر سيارة في Sayarti IQ أولاً", "Choose a car in Sayarti IQ first")
             return
         }
 
         busy = true
-        message = action == "lock" ? "جاري طلب القفل..." :
-            (action == "unlock" ? "جاري طلب الفتح..." : "جاري إرسال طلب Face ID للآيفون...")
+        message = action == "lock" ? wt("جاري طلب القفل...", "Requesting lock...") :
+            (action == "unlock" ? wt("جاري طلب الفتح...", "Requesting unlock...") : wt("جاري إرسال طلب Face ID للآيفون...", "Sending a Face ID request to the iPhone..."))
         session.sendMessage([
             "type": "command",
             "action": action,
@@ -81,14 +81,14 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
             Task { @MainActor in
                 guard let self else { return }
                 self.busy = false
-                self.message = reply["message"] as? String ?? "تم استلام الرد"
+                self.message = reply["message"] as? String ?? wt("تم استلام الرد", "Reply received")
                 // Wait for the authoritative snapshot; a successful message
                 // delivery does NOT prove the real vehicle locked/unlocked.
             }
         }, errorHandler: { [weak self] _ in
             Task { @MainActor in
                 self?.busy = false
-                self?.message = "ما وصل الأمر للآيفون؛ لم يتأكد تنفيذه"
+                self?.message = wt("ما وصل الأمر للآيفون؛ لم يتأكد تنفيذه", "The iPhone did not get the command; not confirmed")
             }
         })
     }
@@ -97,8 +97,9 @@ final class JourneyWatchConnection: NSObject, ObservableObject, WCSessionDelegat
         guard let status = try? JSONDecoder().decode(JourneyWatchStatus.self, from: data) else { return }
         vehicle = status
         UserDefaults.standard.set(data, forKey: cachedKey)
-        message = status.demoMode ? "وضع الديمو — بدون أوامر حقيقية" :
-            (status.fresh() ? "بيانات من الآيفون" : "آخر بيانات معروفة")
+        if let language = status.language { UserDefaults.standard.set(language, forKey: "journey.watch.language") }
+        message = status.demoMode ? wt("وضع الديمو — بدون أوامر حقيقية", "Demo mode — no real commands") :
+            (status.fresh() ? wt("بيانات من الآيفون", "Data from the iPhone") : wt("آخر بيانات معروفة", "Last known data"))
     }
 
     nonisolated func session(
@@ -187,28 +188,28 @@ private struct JourneyWatchHome: View {
 
                 HStack(spacing: 5) {
                     statusTile(
-                        vehicle.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "—",
-                        caption: "القفل",
+                        vehicle.locked.map { $0 ? wt("مقفلة", "Locked") : wt("مفتوحة", "Unlocked") } ?? "—",
+                        caption: wt("القفل", "Lock"),
                         symbol: vehicle.locked == true ? "lock.fill" : "lock.open.fill"
                     )
                     statusTile(
-                        vehicle.running.map { $0 ? "شغال" : "مطفأ" } ?? "—",
-                        caption: "المحرك", symbol: "engine.combustion.fill"
+                        vehicle.running.map { $0 ? wt("شغال", "Running") : wt("مطفأ", "Off") } ?? "—",
+                        caption: wt("المحرك", "Engine"), symbol: "engine.combustion.fill"
                     )
                 }
 
                 HStack(spacing: 6) {
-                    statusTile("\(vehicle.openDoorCount)", caption: "أبواب مفتوحة", symbol: "door.left.hand.open")
+                    statusTile("\(vehicle.openDoorCount)", caption: wt("أبواب مفتوحة", "Open doors"), symbol: "door.left.hand.open")
                     statusTile(vehicle.rpm.map(String.init) ?? "—", caption: "RPM", symbol: "gauge.with.dots.needle.67percent")
                 }
 
                 HStack(spacing: 6) {
-                    statusTile(vehicle.fuelPercent.map { "\($0)%" } ?? "—", caption: "البانزين", symbol: "fuelpump.fill")
-                    statusTile(vehicle.vehicleBattery.map { String(format: "%.1fV", $0) } ?? "—", caption: "البطارية", symbol: "minus.plus.batteryblock.fill")
+                    statusTile(vehicle.fuelPercent.map { "\($0)%" } ?? "—", caption: wt("البانزين", "Fuel"), symbol: "fuelpump.fill")
+                    statusTile(vehicle.vehicleBattery.map { String(format: "%.1fV", $0) } ?? "—", caption: wt("البطارية", "Battery"), symbol: "minus.plus.batteryblock.fill")
                 }
 
                 if let at = vehicle.readingAt, !live {
-                    (Text("آخر تحديث ") + Text(at, style: .relative))
+                    (Text(wt("آخر تحديث ", "Last update ")) + Text(at, style: .relative))
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
@@ -217,7 +218,7 @@ private struct JourneyWatchHome: View {
                     NavigationLink {
                         WatchCarMap(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon), name: vehicle.vehicleName)
                     } label: {
-                        Label("وين السيارة", systemImage: "map.fill")
+                        Label(wt("وين السيارة", "Find the car"), systemImage: "map.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .tint(cyan)
@@ -225,12 +226,12 @@ private struct JourneyWatchHome: View {
 
                 HStack(spacing: 5) {
                     Button { bridge.command("unlock") } label: {
-                        Label("فتح", systemImage: "lock.open.fill")
+                        Label(wt("فتح", "Unlock"), systemImage: "lock.open.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .tint(cyan)
                     Button { bridge.command("lock") } label: {
-                        Label("قفل", systemImage: "lock.fill")
+                        Label(wt("قفل", "Lock"), systemImage: "lock.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .tint(.orange)
@@ -240,7 +241,7 @@ private struct JourneyWatchHome: View {
                 .disabled(bridge.busy || !live || !bridge.reachable)
 
                 Button { bridge.command("start") } label: {
-                    Label("تشغيل — Face ID على الآيفون", systemImage: "engine.combustion.fill")
+                    Label(wt("تشغيل — Face ID على الآيفون", "Start — Face ID on the iPhone"), systemImage: "engine.combustion.fill")
                         .font(.system(size: 11, weight: .semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -308,6 +309,12 @@ private struct WatchCarMap: View {
             Marker(name, systemImage: "car.fill", coordinate: coordinate).tint(.cyan)
             UserAnnotation()
         }
-        .navigationTitle("السيارة")
+        .navigationTitle(wt("السيارة", "Car"))
     }
+}
+
+/// The language the iPhone app last sent; Arabic until the first reading.
+private func wt(_ ar: String, _ en: String) -> String {
+    let code = UserDefaults.standard.string(forKey: "journey.watch.language") ?? "ar"
+    return JourneyI18n.pick(ar, en, code: code)
 }

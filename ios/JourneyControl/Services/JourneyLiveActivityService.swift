@@ -59,7 +59,8 @@ final class JourneyLiveActivityService {
             leftTurn: value.leftTurn,
             rightTurn: value.rightTurn,
             lastReading: value.stateAt,
-            layoutStyle: defaults.string(forKey: "journey.liveActivity.layout") ?? "detailed"
+            layoutStyle: defaults.string(forKey: "journey.liveActivity.layout") ?? "detailed",
+            language: JourneyI18n.code
         )
         let now = Date()
         var comparable = state

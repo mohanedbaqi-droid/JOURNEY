@@ -8,9 +8,7 @@ import Foundation
 private func siriDeviceID() -> String? { DeviceStore().selectedDevice?.deviceID }
 
 @MainActor
-private func siriText(_ ar: String, _ en: String) -> String {
-    JL(ar, en)
-}
+private func siriText(_ ar: String, _ en: String) -> String { JL(ar, en) }
 
 @MainActor
 private func siriRun(_ action: String) async -> String {

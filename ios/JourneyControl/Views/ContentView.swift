@@ -2770,6 +2770,14 @@ private struct MQTTSettingsView: View {
     @AppStorage("journey.settings.appearance") private var appearance = "dark"
     @AppStorage("journey.settings.textSize") private var textSize = "normal"
     @AppStorage("journey.settings.language") private var language = "ar"
+    @AppStorage("journey.settings.languageMode") private var languageMode = "system"
+    private var languageChoice: Binding<String> {
+        Binding(get: { languageMode == "system" ? "system" : language },
+                set: { value in
+                    languageMode = value == "system" ? "system" : "manual"
+                    language = value == "system" ? JourneyI18n.deviceLanguage() : value
+                })
+    }
     @AppStorage("journey.settings.speedUnit") private var speedUnit = "kmh"
     @AppStorage("journey.settings.temperatureUnit") private var temperatureUnit = "c"
     @AppStorage("journey.settings.notifyEngine") private var notifyEngine = true
@@ -2809,7 +2817,8 @@ private struct MQTTSettingsView: View {
                         Text(JL("كبير", "Large")).tag("large")
                         Text(JL("أكبر", "Extra large")).tag("xlarge")
                     }
-                    Picker(JL("اللغة", "Language"), selection: $language) {
+                    Picker(JL("اللغة", "Language"), selection: languageChoice) {
+                        Text(JL("لغة الجهاز", "Device language")).tag("system")
                         Text(JL("العربية", "العربية")).tag("ar")
                         Text("English").tag("en")
                         Text("کوردی").tag("ckb")
@@ -2818,6 +2827,9 @@ private struct MQTTSettingsView: View {
                         Text("Español").tag("es")
                         Text("Deutsch").tag("de")
                         Text("Français").tag("fr")
+                    }
+                    Button(JL("تغيير اللغة من إعدادات الآيفون", "Change language in iPhone Settings")) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
                 } header: {
                     Label(JL("المظهر واللغة", "Appearance and language"), systemImage: "paintbrush.pointed.fill")
@@ -3062,6 +3074,7 @@ private struct MQTTSettingsView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+            .id(language)
             .navigationTitle(JL("الإعدادات", "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

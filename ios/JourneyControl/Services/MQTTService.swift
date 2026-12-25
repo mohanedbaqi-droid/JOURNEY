@@ -608,6 +608,7 @@ final class MQTTService: ObservableObject {
             snapshot.name = "SAYARTI IQ DEMO"
             snapshot.deviceID = "journey-demo"
             snapshot.english = JourneyI18n.code != "ar"
+            snapshot.language = JourneyI18n.code
             snapshot.speedUnit = d.string(forKey: "journey.settings.speedUnit") ?? "kmh"
             snapshot.temperatureUnit = d.string(forKey: "journey.settings.temperatureUnit") ?? "c"
             snapshot.online = true
@@ -672,6 +673,7 @@ final class MQTTService: ObservableObject {
         var snapshot = JourneyWidgetSnapshot()
         snapshot.deviceID = device.deviceID; snapshot.name = device.name
         snapshot.english = JourneyI18n.code != "ar"
+        snapshot.language = JourneyI18n.code
         snapshot.speedUnit = defaults.string(forKey: "journey.settings.speedUnit") ?? "kmh"
         snapshot.temperatureUnit = defaults.string(forKey: "journey.settings.temperatureUnit") ?? "c"
         snapshot.stateAt = lastStateAt[device.deviceID]

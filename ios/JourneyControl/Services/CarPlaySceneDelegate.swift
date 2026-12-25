@@ -52,8 +52,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         let map = CPMapTemplate()
         map.automaticallyHidesNavigationBar = false
-        let lockBar = CPBarButton(title: "قفل") { [weak self] _ in self?.send(.lock) }
-        let unlockBar = CPBarButton(title: "فتح") { [weak self] _ in self?.confirmUnlock() }
+        let lockBar = CPBarButton(title: JL("قفل", "Lock")) { [weak self] _ in self?.send(.lock) }
+        let unlockBar = CPBarButton(title: JL("فتح", "Unlock")) { [weak self] _ in self?.confirmUnlock() }
         map.leadingNavigationBarButtons = [lockBar]
         map.trailingNavigationBarButtons = [unlockBar]
         let lockButton = CPMapButton { [weak self] _ in self?.send(.lock) }
@@ -94,15 +94,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                                  headlights: s.lightsValid && s.headlightsOn,
                                  locked: s.doorsValid ? s.simulatedLocked : nil,
                                  engineRunning: s.rpmValid && s.rpm > 0),
-            lock: s.doorsValid ? (s.simulatedLocked ? "مقفلة" : "مفتوحة") : "—",
-            doors: !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? "مسدودة" : "باب مفتوح"),
-            engine: !s.rpmValid ? "—" : (s.rpm > 0 ? "شغال" : "طافي"),
+            lock: s.doorsValid ? (s.simulatedLocked ? JL("مقفلة", "Locked") : JL("مفتوحة", "Unlocked")) : "—",
+            doors: !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? JL("مسدودة", "Closed") : JL("باب مفتوح", "Door open")),
+            engine: !s.rpmValid ? "—" : (s.rpm > 0 ? JL("شغال", "Running") : JL("طافي", "Off")),
             rpm: s.rpmValid ? "\(s.rpm)" : "—",
-            speed: s.speedValid ? "\(s.speedKph) كم/س" : "—",
+            speed: s.speedValid ? "\(s.speedKph) " + JL("كم/س", "km/h") : "—",
             gear: s.gearSelectorValid ? s.gearSelector : "—",
             coolant: s.coolantValid ? "\(s.coolantC)°C" : "—",
             battery: s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—",
-            lights: !s.lightsValid ? "—" : (s.headlightsOn ? "شغالة" : "طافية"),
+            lights: !s.lightsValid ? "—" : (s.headlightsOn ? JL("شغالة", "On") : JL("طافية", "Off")),
             link: MQTTService.shared.bluetoothStatus)
     }
 
@@ -119,7 +119,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func refresh(force: Bool) {
         guard let deviceID else {
             rootTemplate.updateSections([CPListSection(items: [
-                CPListItem(text: "لا توجد سيارة", detailText: "أضف السيارة من تطبيق الآيفون")
+                CPListItem(text: JL("لا توجد سيارة", "No car"), detailText: JL("أضف السيارة من تطبيق الآيفون", "Add the car in the iPhone app"))
             ])])
             return
         }
@@ -133,15 +133,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             locked: s.doorsValid ? s.simulatedLocked : nil,
             engineRunning: s.rpmValid && s.rpm > 0)
 
-        let lockText = car.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "حالة القفل غير معروفة"
-        let doorsText = !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? "الأبواب مسدودة" : "باب مفتوح")
-        let lightsText = !s.lightsValid ? "—" : (s.headlightsOn ? "الأضوية شغالة" : "الأضوية طافية")
+        let lockText = car.locked.map { $0 ? JL("مقفلة", "Locked") : JL("مفتوحة", "Unlocked") } ?? JL("حالة القفل غير معروفة", "Lock state unknown")
+        let doorsText = !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? JL("الأبواب مسدودة", "Doors closed") : JL("باب مفتوح", "Door open"))
+        let lightsText = !s.lightsValid ? "—" : (s.headlightsOn ? JL("الأضوية شغالة", "Lights on") : JL("الأضوية طافية", "Lights off"))
         let rpmText = s.rpmValid ? "\(s.rpm)" : "—"
-        let speedText = s.speedValid ? "\(s.speedKph) كم/س" : "—"
+        let speedText = s.speedValid ? "\(s.speedKph) " + JL("كم/س", "km/h") : "—"
         let coolantText = s.coolantValid ? "\(s.coolantC)°C" : "—"
         let batteryText = s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—"
         let gearText = s.gearSelectorValid && !s.gearSelector.isEmpty ? s.gearSelector : "P"
-        let engineText = !s.rpmValid ? "—" : (s.rpm > 0 ? "المحرك شغال" : "المحرك طافي")
+        let engineText = !s.rpmValid ? "—" : (s.rpm > 0 ? JL("المحرك شغال", "Engine running") : JL("المحرك طافي", "Engine off"))
 
         // CarPlay rate-limits template updates: rebuild only on a visible change.
         let signature = [car.signature, lockText, doorsText, lightsText, rpmText, speedText,
@@ -157,10 +157,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         carItem.handler = { _, done in done() }
 
         // 2) Controls.
-        let lockItem = CPListItem(text: "قفل الأبواب", detailText: nil,
+        let lockItem = CPListItem(text: JL("قفل الأبواب", "Lock doors"), detailText: nil,
                                   image: UIImage(systemName: "lock.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal))
         lockItem.handler = { [weak self] _, done in self?.send(.lock); done() }
-        let unlockItem = CPListItem(text: "فتح الأبواب", detailText: "يطلب تأكيد",
+        let unlockItem = CPListItem(text: JL("فتح الأبواب", "Unlock doors"), detailText: JL("يطلب تأكيد", "Asks to confirm"),
                                     image: UIImage(systemName: "lock.open.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal))
         unlockItem.handler = { [weak self] _, done in self?.confirmUnlock(); done() }
 
@@ -173,15 +173,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         rootTemplate.updateSections([
             CPListSection(items: [carItem]),
-            CPListSection(items: [lockItem, unlockItem], header: "التحكم", sectionIndexTitle: nil),
+            CPListSection(items: [lockItem, unlockItem], header: JL("التحكم", "Controls"), sectionIndexTitle: nil),
             CPListSection(items: [
-                row("الدورات RPM", rpmText, "gauge.with.dots.needle.33percent"),
-                row("السرعة", speedText, "speedometer"),
-                row("الكير", gearText, "car.side"),
-                row("حرارة المحرك", coolantText, "thermometer.medium"),
-                row("فولتية البطارية", batteryText, "minus.plus.batteryblock"),
-                row("الاتصال", link, "antenna.radiowaves.left.and.right")
-            ], header: "بيانات السيارة", sectionIndexTitle: nil)
+                row(JL("الدورات RPM", "Engine RPM"), rpmText, "gauge.with.dots.needle.33percent"),
+                row(JL("السرعة", "Speed"), speedText, "speedometer"),
+                row(JL("الكير", "Gear"), gearText, "car.side"),
+                row(JL("حرارة المحرك", "Coolant temperature"), coolantText, "thermometer.medium"),
+                row(JL("فولتية البطارية", "Battery voltage"), batteryText, "minus.plus.batteryblock"),
+                row(JL("الاتصال", "Connection"), link, "antenna.radiowaves.left.and.right")
+            ], header: JL("بيانات السيارة", "Vehicle data"), sectionIndexTitle: nil)
         ])
     }
 
@@ -190,19 +190,19 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func send(_ action: BenchAction) {
         guard let deviceID else { return }
         if !MQTTService.shared.send(action, to: deviceID) {
-            showAlert("ما وصل الأمر — تأكد من الاتصال بالسيارة")
+            showAlert(JL("ما وصل الأمر — تأكد من الاتصال بالسيارة", "Command not sent — check the car connection"))
         }
     }
 
     /// Unlocking from the car screen asks once more, so a stray tap while
     /// driving never opens the doors.
     private func confirmUnlock() {
-        let alert = CPAlertTemplate(titleVariants: ["فتح الأبواب؟"], actions: [
-            CPAlertAction(title: "فتح", style: .default) { [weak self] _ in
+        let alert = CPAlertTemplate(titleVariants: [JL("فتح الأبواب؟", "Unlock the doors?")], actions: [
+            CPAlertAction(title: JL("فتح", "Unlock"), style: .default) { [weak self] _ in
                 self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
                 self?.send(.unlock)
             },
-            CPAlertAction(title: "إلغاء", style: .cancel) { [weak self] _ in
+            CPAlertAction(title: JL("إلغاء", "Cancel"), style: .cancel) { [weak self] _ in
                 self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
             }
         ])
@@ -211,7 +211,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func showAlert(_ text: String) {
         let alert = CPAlertTemplate(titleVariants: [text], actions: [
-            CPAlertAction(title: "حسناً", style: .cancel) { [weak self] _ in
+            CPAlertAction(title: JL("حسناً", "OK"), style: .cancel) { [weak self] _ in
                 self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
             }
         ])
@@ -396,7 +396,7 @@ final class CarDashboardView: UIView {
         g.drawLinearGradient(bg, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: bounds.height), options: [])
 
         guard let m = model else {
-            draw("لا توجد سيارة — أضفها من تطبيق الآيفون", in: area, size: 18, color: .lightGray, align: .center)
+            draw(JL("لا توجد سيارة — أضفها من تطبيق الآيفون", "No car — add it in the iPhone app"), in: area, size: 18, color: .lightGray, align: .center)
             return
         }
 
@@ -406,16 +406,16 @@ final class CarDashboardView: UIView {
         // Readings on the right.
         let panel = CGRect(x: carRect.maxX + 14, y: area.minY, width: area.maxX - carRect.maxX - 14, height: area.height)
         let rows: [(String, String, UIColor)] = [
-            ("القفل", m.lock, m.car.locked == true ? .systemBlue : (m.car.locked == false ? .systemGreen : .white)),
-            ("الأبواب", m.doors, m.car.doorMask != 0 ? .systemRed : .white),
-            ("المحرك", m.engine, m.car.engineRunning ? .systemGreen : .white),
-            ("الدورات", m.rpm, .white),
-            ("السرعة", m.speed, .white),
-            ("الكير", m.gear, .white),
-            ("الحرارة", m.coolant, .white),
-            ("البطارية", m.battery, .white),
-            ("الأضوية", m.lights, m.car.headlights ? .systemYellow : .white),
-            ("الاتصال", m.link, .lightGray)
+            (JL("القفل", "Lock"), m.lock, m.car.locked == true ? .systemBlue : (m.car.locked == false ? .systemGreen : .white)),
+            (JL("الأبواب", "Doors"), m.doors, m.car.doorMask != 0 ? .systemRed : .white),
+            (JL("المحرك", "Engine"), m.engine, m.car.engineRunning ? .systemGreen : .white),
+            (JL("الدورات", "Revs"), m.rpm, .white),
+            (JL("السرعة", "Speed"), m.speed, .white),
+            (JL("الكير", "Gear"), m.gear, .white),
+            (JL("الحرارة", "Temperature"), m.coolant, .white),
+            (JL("البطارية", "Battery"), m.battery, .white),
+            (JL("الأضوية", "Lights"), m.lights, m.car.headlights ? .systemYellow : .white),
+            (JL("الاتصال", "Connection"), m.link, .lightGray)
         ]
         let rowH = panel.height / CGFloat(rows.count)
         let fontSize = max(11, min(20, rowH * 0.5))

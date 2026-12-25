@@ -1,0 +1,69 @@
+1480|کۆنترۆڵ|کنترل|Kontroller|Controles|Steuerung|Commandes
+1481|پلەی گەرمی ئاوی ڕادیەیتەر|دمای مایع خنک‌کننده|Soğutma suyu sıcaklığı|Temperatura del refrigerante|Kühlmitteltemperatur|Température du liquide
+1482|داوای دڵنیاکردنەوە دەکات|تأیید می‌خواهد|Onay ister|Pide confirmación|Fragt nach Bestätigung|Demande confirmation
+1483|دۆخی دیمۆ — بەبێ فەرمانی ڕاستەقینە|حالت دمو — بدون فرمان واقعی|Demo modu — gerçek komut yok|Modo demo — sin órdenes reales|Demomodus — keine echten Befehle|Mode démo — aucune commande réelle
+1484|داوای نوێکردنەوە کرا|درخواست تازه‌سازی شد|Yenileme istendi|Actualización solicitada|Aktualisierung angefordert|Actualisation demandée
+1485|Sayarti IQ لە ئایفۆن بکەرەوە بۆ نوێکردنەوە|برای تازه‌سازی Sayarti IQ را روی آیفون باز کنید|Yenilemek için iPhone'da Sayarti IQ'yu açın|Abra Sayarti IQ en el iPhone para actualizar|Zum Aktualisieren Sayarti IQ am iPhone öffnen|Ouvrez Sayarti IQ sur l'iPhone pour actualiser
+1486|داوای قفڵکردن دەکرێت...|درخواست قفل...|Kilitleme isteniyor...|Pidiendo cierre...|Verriegeln wird angefordert...|Demande de verrouillage...
+1487|قفڵکردنی دەرگاکان|قفل کردن درها|Kapıları kilitle|Cerrar puertas|Türen verriegeln|Verrouiller les portes
+1488|ئۆتۆمبێل نییە — لە بەرنامەی ئایفۆن زیادی بکە|خودرویی نیست — در برنامه آیفون اضافه کنید|Araç yok — iPhone uygulamasından ekleyin|Sin coche — añádalo en la app del iPhone|Kein Auto — in der iPhone-App hinzufügen|Aucune voiture — ajoutez-la dans l'app iPhone
+1489|فەرمان نەگەیشت — پەیوەندی ئۆتۆمبێل بپشکنە|فرمان نرسید — اتصال خودرو را بررسی کنید|Komut gitmedi — araç bağlantısını kontrol edin|Orden no enviada — revise la conexión del coche|Befehl nicht gesendet — Verbindung zum Auto prüfen|Commande non envoyée — vérifiez la connexion
+1490|دوایین داتای زانراو|آخرین داده موجود|Bilinen son veri|Últimos datos conocidos|Letzte bekannte Daten|Dernières données connues
+1491|ئایفۆن بەردەست نییە؛ هیچ فەرمانێک نەنێردرا|آیفون در دسترس نیست؛ فرمانی ارسال نشد|iPhone erişilemiyor; komut gönderilmedi|iPhone no disponible; no se envió nada|iPhone nicht erreichbar; nichts gesendet|iPhone indisponible ; rien envoyé
+1492|داوای کردنەوە دەکرێت...|درخواست باز کردن...|Açma isteniyor...|Pidiendo apertura...|Entriegeln wird angefordert...|Demande de déverrouillage...
+1493|داتا لە ئایفۆنەوە|داده از آیفون|iPhone'dan veri|Datos del iPhone|Daten vom iPhone|Données de l'iPhone
+1494|ئاگادارییەکەی Sayarti IQ لە ئایفۆن ببینە بۆ دڵنیاکردنەوە بە Face ID|اعلان Sayarti IQ روی آیفون را برای تأیید با Face ID ببینید|Face ID ile onaylamak için iPhone'daki Sayarti IQ bildirimine bakın|Revise la notificación en el iPhone para confirmar con Face ID|Zur Bestätigung mit Face ID die Mitteilung am iPhone öffnen|Ouvrez la notification sur l'iPhone pour confirmer avec Face ID
+1495|ئۆتۆمبێلەکە لە کوێیە|خودرو کجاست|Aracı bul|Buscar el coche|Auto finden|Trouver la voiture
+1496|چرا داگیرساوە|چراغ روشن|Farlar açık|Luces encendidas|Licht an|Phares allumés
+1497|ئۆتۆمبێل بەستراو نییە؛ هیچ فەرمانێک نەنێردرا|خودرو متصل نیست؛ فرمانی ارسال نشد|Araç bağlı değil; komut gönderilmedi|Coche sin conexión; no se envió nada|Auto nicht verbunden; nichts gesendet|Voiture non connectée ; rien envoyé
+1498|فەرمان نەگەیشتە ئایفۆن؛ پشتڕاست نەکرایەوە|فرمان به آیفون نرسید؛ تأیید نشد|Komut iPhone'a ulaşmadı; onaylanmadı|El iPhone no recibió la orden; sin confirmar|Befehl kam nicht am iPhone an; unbestätigt|L'iPhone n'a pas reçu la commande ; non confirmé
+1499|لە دیمۆ قفڵ کرا|در دمو قفل شد|Demoda kilitlendi|Cerrado en demo|In der Demo verriegelt|Verrouillé en démo
+1500|دۆخ گۆڕا؛ کاتژمێر نوێ بکەرەوە|حالت تغییر کرد؛ ساعت را تازه کنید|Mod değişti; saati yenileyin|El modo cambió; actualice el reloj|Modus geändert; Uhr aktualisieren|Mode changé ; actualisez la montre
+1501|داگیرساندن — Face ID لە ئایفۆن|استارت — Face ID روی آیفون|Çalıştır — iPhone'da Face ID|Arrancar — Face ID en el iPhone|Starten — Face ID am iPhone|Démarrer — Face ID sur l'iPhone
+1502|داواکاری نادروستە|درخواست نامعتبر|Geçersiz istek|Solicitud no válida|Ungültige Anfrage|Demande invalide
+1503|دوایین نوێکردنەوە |آخرین به‌روزرسانی |Son güncelleme |Última actualización |Zuletzt aktualisiert |Dernière mise à jour 
+1504|ناردنی فەرمان بۆ ESP سەرکەوتوو نەبوو|ارسال فرمان به ESP انجام نشد|Komut ESP'ye gönderilemedi|No se pudo enviar la orden al ESP|Befehl konnte nicht an den ESP gesendet werden|Envoi à l'ESP impossible
+1505|سەرەتا لە Sayarti IQ ئۆتۆمبێلێک هەڵبژێرە|ابتدا در Sayarti IQ خودرو انتخاب کنید|Önce Sayarti IQ'da araç seçin|Elija primero un coche en Sayarti IQ|Zuerst in Sayarti IQ ein Auto wählen|Choisissez d'abord une voiture dans Sayarti IQ
+1506|کردنەوەی دەرگاکان|باز کردن درها|Kapıları aç|Abrir puertas|Türen entriegeln|Déverrouiller les portes
+1507|نوێکردنەوەی پاشبنەما نەکرا؛ واژووی بەرنامە و ویدجێت بپشکنە|تازه‌سازی پس‌زمینه ناموفق؛ امضای برنامه و ویجت را بررسی کنید|Arka plan yenileme olmadı; uygulama ve widget imzasını kontrol edin|Falló la actualización; revise la firma de app y widget|Hintergrundaktualisierung fehlgeschlagen; Signatur prüfen|Actualisation échouée ; vérifiez la signature
+1508|فەرمانی نەزانراو|فرمان ناشناخته|Bilinmeyen komut|Orden desconocida|Unbekannter Befehl|Commande inconnue
+1509|داواکاری Face ID دەنێردرێت بۆ ئایفۆن...|ارسال درخواست Face ID به آیفون...|iPhone'a Face ID isteği gönderiliyor...|Enviando petición de Face ID al iPhone...|Face-ID-Anfrage ans iPhone...|Envoi de la demande Face ID à l'iPhone...
+1510|خوێندنەوە نوێ دەکرێتەوە|در حال تازه‌سازی داده|Veri yenileniyor|Actualizando la lectura|Messwert wird aktualisiert|Actualisation de la mesure
+1511|لە دیمۆ کرایەوە|در دمو باز شد|Demoda açıldı|Abierto en demo|In der Demo entriegelt|Déverrouillé en démo
+1512|داوای داگیرساندن لە کاتژمێرەوە. بەرنامە بکەرەوە و بە Face ID دڵنیای بکەرەوە.|درخواست استارت از ساعت. برنامه را باز و با Face ID تأیید کنید.|Saatten çalıştırma istendi. Uygulamayı açıp Face ID ile onaylayın.|Arranque pedido desde el reloj. Abra la app y confirme con Face ID.|Start von der Uhr angefordert. App öffnen und mit Face ID bestätigen.|Démarrage demandé depuis la montre. Ouvrez l'app et confirmez avec Face ID.
+1513|نوێکردنەوە نەکرا؛ پەیوەندی ئایفۆن بپشکنە|تازه‌سازی ناموفق؛ اتصال آیفون را بررسی کنید|Yenilenemedi; iPhone bağlantısını kontrol edin|No se pudo actualizar; revise el iPhone|Aktualisieren fehlgeschlagen; iPhone-Verbindung prüfen|Échec ; vérifiez la connexion à l'iPhone
+1514|دەرگای کراوە|درهای باز|Açık kapılar|Puertas abiertas|Offene Türen|Portes ouvertes
+1515|Apple Watch پشتگیری ناکرێت|Apple Watch پشتیبانی نمی‌شود|Apple Watch desteklenmiyor|Apple Watch no compatible|Apple Watch nicht unterstützt|Apple Watch non prise en charge
+1516|Sayarti IQ بکەرەوە بۆ کۆنترۆڵی ئۆتۆمبێلی ڕاستەقینە|برای کنترل خودرو واقعی Sayarti IQ را باز کنید|Gerçek aracı kontrol için Sayarti IQ'yu açın|Abra Sayarti IQ para controlar el coche real|Sayarti IQ öffnen, um das echte Auto zu steuern|Ouvrez Sayarti IQ pour commander la vraie voiture
+1517|ئۆتۆمبێل لە بەرنامەی ئایفۆن زیاد بکە|خودرو را در برنامه آیفون اضافه کنید|Aracı iPhone uygulamasından ekleyin|Añada el coche en la app del iPhone|Auto in der iPhone-App hinzufügen|Ajoutez la voiture dans l'app iPhone
+1518|داواکاری نێردرا؛ چاوەڕێی ئۆتۆمبێل|درخواست ارسال شد؛ در انتظار خودرو|İstek gönderildi; araç bekleniyor|Enviado; esperando al coche|Gesendet; warte auf das Auto|Demande envoyée ; attente de la voiture
+1519|دەرگاکان بکرێنەوە؟|درها باز شود؟|Kapılar açılsın mı?|¿Abrir las puertas?|Türen entriegeln?|Déverrouiller les portes ?
+1520|چاوەڕێی Sayarti IQ لە ئایفۆن|در انتظار Sayarti IQ روی آیفون|iPhone'daki Sayarti IQ bekleniyor|Esperando a Sayarti IQ en el iPhone|Warte auf Sayarti IQ am iPhone|En attente de Sayarti IQ sur l'iPhone
+1521|وەڵام وەرگیرا|پاسخ دریافت شد|Yanıt alındı|Respuesta recibida|Antwort erhalten|Réponse reçue
+1522|ئۆتۆمبێل نییە|خودرویی نیست|Araç yok|Sin coche|Kein Auto|Aucune voiture
+1523|دەورەکان|دور|Devir|RPM|Drehzahl|Régime
+1524|چرا کوژاوە|چراغ خاموش|Farlar kapalı|Luces apagadas|Licht aus|Phares éteints
+1525|دەرگا|در|kapı|puertas|Türen|portes
+1526|هیچ ئۆتۆمبێلێک لە بەرنامەدا زیاد نەکراوە.|خودرویی در برنامه اضافه نشده.|Uygulamada ekli araç yok.|No hay coche configurado en la app.|Kein Auto in der App eingerichtet.|Aucune voiture dans l'app.
+1527|ئۆتۆمبێلەکە قفڵە|خودرو قفل است|Araç kilitli|El coche está cerrado|Das Auto ist verriegelt|La voiture est verrouillée
+1528|ئۆتۆمبێلەکە کراوەیە|خودرو باز است|Araç açık|El coche está abierto|Das Auto ist entriegelt|La voiture est déverrouillée
+1529|بزوێنەر کار دەکات|موتور روشن است|motor çalışıyor|el motor está en marcha|der Motor läuft|le moteur tourne
+1530|بزوێنەر کوژاوە|موتور خاموش است|motor kapalı|el motor está apagado|der Motor ist aus|le moteur est coupé
+1531|بەنزین {0} لە سەدا|بنزین {0} درصد|yakıt yüzde {0}|combustible {0} por ciento|Kraftstoff {0} Prozent|carburant {0} pour cent
+1532|و دەرگایەک کراوەیە|و یک در باز است|ve bir kapı açık|y hay una puerta abierta|und eine Tür ist offen|et une porte est ouverte
+1533|ئێستا هیچ خوێندنەوەیەک لە ئۆتۆمبێل نییە.|فعلاً داده‌ای از خودرو نیست.|Şu an araçtan veri yok.|Ahora no hay lecturas del coche.|Gerade keine Werte vom Auto.|Aucune mesure de la voiture pour l'instant.
+1534|هێشتا شوێنی ئۆتۆمبێلم نییە.|هنوز موقعیت خودرو را ندارم.|Aracın konumu henüz yok.|Aún no tengo la ubicación del coche.|Ich habe den Standort noch nicht.|Je n'ai pas encore la position de la voiture.
+1535|چاوەڕێی داتای ویدجێت|در انتظار داده ویجت|Widget verisi bekleniyor|Esperando datos del widget|Warte auf Widget-Daten|En attente des données
+1536|لە Sayarti IQ نوێی بکەرەوە. ئەگەر نیشانەی هاوبەشی Keychain سەوز بوو و ئەم دیمەنە مایەوە، ویدجێت لاببە و دووبارە زیادی بکە.|از Sayarti IQ تازه‌سازی کنید. اگر اشتراک Keychain سبز است ولی این نما مانده، ویجت را حذف و دوباره اضافه کنید.|Sayarti IQ'dan yenileyin. Keychain paylaşımı yeşil olduğu halde bu görünüm kalırsa widget'ı kaldırıp yeniden ekleyin.|Actualice desde Sayarti IQ. Si Keychain sale en verde y sigue así, quite y vuelva a añadir el widget.|In Sayarti IQ aktualisieren. Ist die Keychain-Prüfung grün und bleibt die Ansicht, Widget entfernen und neu hinzufügen.|Actualisez depuis Sayarti IQ. Si le trousseau est au vert et que rien ne change, retirez puis rajoutez le widget.
+1537|دوگمەکان بەرنامە دەکەنەوە؛ داگیرساندن Face ID ی دەوێت.|دکمه‌ها برنامه را باز می‌کنند؛ استارت Face ID می‌خواهد.|Düğmeler uygulamayı açar; çalıştırma Face ID ister.|Los botones abren la app; arrancar requiere Face ID.|Tasten öffnen die App; Motorstart braucht Face ID.|Les boutons ouvrent l'app ; le démarrage exige Face ID.
+1538|دوایین خوێندنەوە|آخرین داده|Son veri|Última lectura|Letzter Wert|Dernière mesure
+1539|هاوبەشی بەردەست نییە|اشتراک در دسترس نیست|Paylaşım yok|Compartir no disponible|Freigabe nicht verfügbar|Partage indisponible
+1540|بەنزین |بنزین |Yakıt |Combustible |Sprit |Essence 
+1541|کار دەکات |روشن |Çalışıyor |En marcha |Läuft |En marche 
+1542|قفڵ|قفل‌ها|Kilitler|Cierres|Schlösser|Serrures
+1543|باتری ئۆتۆمبێل|باتری خودرو|Araç aküsü|Batería del coche|Autobatterie|Batterie voiture
+1544|گەرمی ESP|دمای ESP|ESP sıcaklığı|Temperatura del ESP|ESP-Temperatur|Température ESP
+1545|دەرگای شۆفێر|در راننده|Sürücü kapısı|Puerta del conductor|Fahrertür|Porte conducteur
+1546|دەرگای سەرنشین|در سرنشین|Yolcu kapısı|Puerta del pasajero|Beifahrertür|Porte passager
+1547|چرای نزم|نور پایین|Kısa far|Luces de cruce|Abblendlicht|Feux de croisement
+1548|چرای وەستان|چراغ پارک|Park lambaları|Luces de posición|Standlicht|Feux de position

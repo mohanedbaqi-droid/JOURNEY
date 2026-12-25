@@ -598,7 +598,7 @@ object TroubleCodes {
     private class K(val ar: String, val en: String, val aAr: String, val aEn: String, val sev: Int)
     fun describe(en: Boolean, raw: String): Entry {
         val code = raw.trim().uppercase()
-        known[code]?.let { return Entry(code, if (en) it.en else it.ar, if (en) it.aEn else it.aAr, it.sev) }
+        known[code]?.let { return Entry(code, if (en) JourneyI18n.t(it.en) else it.ar, if (en) JourneyI18n.t(it.aEn) else it.aAr, it.sev) }
         if (code.startsWith("P030")) return Entry(code,
             if (en) JourneyI18n.t("Misfire in cylinder ${code.last()}") else "تقطيع (Misfire) بسلندر ${code.last()}",
             if (en) JourneyI18n.t("Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes.") else "افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)

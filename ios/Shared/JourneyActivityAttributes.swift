@@ -21,6 +21,7 @@ struct JourneyActivityAttributes: ActivityAttributes {
         var lastReading: Date?
         /// Optional so activities created by older builds decode safely.
         var layoutStyle: String? = nil
+        var language: String? = nil
 
         func door(_ bit: Int) -> Bool? {
             (doorKnownMask & bit) == 0 ? nil : (doorOpenMask & bit) != 0

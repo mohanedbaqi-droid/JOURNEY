@@ -33,10 +33,10 @@ struct JourneyVehicleLiveActivity: Widget {
                 if compact {
                     // Compact: one row for the essentials, one for the controls.
                     HStack(spacing: 7) {
-                        Label(context.state.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "—",
+                        Label(context.state.locked.map { $0 ? lt(context.state, "مقفلة", "Locked") : lt(context.state, "مفتوحة", "Unlocked") } ?? "—",
                               systemImage: context.state.locked == true ? "lock.fill" : "lock.open.fill")
                         Spacer(minLength: 0)
-                        Label(context.state.engineRunning.map { $0 ? "شغال" : "مطفأ" } ?? "—",
+                        Label(context.state.engineRunning.map { $0 ? lt(context.state, "شغال", "Running") : lt(context.state, "مطفأ", "Off") } ?? "—",
                               systemImage: "engine.combustion.fill")
                         Spacer(minLength: 0)
                         Label("\(context.state.openDoorCount)", systemImage: "door.left.hand.open")
@@ -50,13 +50,13 @@ struct JourneyVehicleLiveActivity: Widget {
                     // Detailed: larger readouts with lighting, signals and
                     // reading timestamp, using the height iOS actually grants.
                     HStack(spacing: 7) {
-                        metric(context.state.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "—",
-                               caption: "القفل",
+                        metric(context.state.locked.map { $0 ? lt(context.state, "مقفلة", "Locked") : lt(context.state, "مفتوحة", "Unlocked") } ?? "—",
+                               caption: lt(context.state, "القفل", "Lock"),
                                icon: context.state.locked == true ? "lock.fill" : "lock.open.fill")
-                        metric(context.state.engineRunning.map { $0 ? "شغال" : "مطفأ" } ?? "—",
-                               caption: "المحرك", icon: "engine.combustion.fill")
+                        metric(context.state.engineRunning.map { $0 ? lt(context.state, "شغال", "Running") : lt(context.state, "مطفأ", "Off") } ?? "—",
+                               caption: lt(context.state, "المحرك", "Engine"), icon: "engine.combustion.fill")
                         metric("\(context.state.openDoorCount)",
-                               caption: "أبواب مفتوحة", icon: "door.left.hand.open")
+                               caption: lt(context.state, "أبواب مفتوحة", "Open doors"), icon: "door.left.hand.open")
                         metric(context.state.rpm.map(String.init) ?? "—",
                                caption: "RPM", icon: "gauge.with.dots.needle.67percent")
                     }
@@ -64,7 +64,7 @@ struct JourneyVehicleLiveActivity: Widget {
                     HStack(spacing: 8) {
                         Image(systemName: "lightbulb.fill")
                             .foregroundStyle(context.state.lowBeam == true ? .cyan : .gray)
-                        Text(context.state.lowBeam.map { $0 ? "أيت شغال" : "أيت مطفأ" } ?? "—")
+                        Text(context.state.lowBeam.map { $0 ? lt(context.state, "أيت شغال", "Headlights on") : lt(context.state, "أيت مطفأ", "Headlights off") } ?? "—")
                         Image(systemName: "arrow.turn.up.left")
                             .foregroundStyle(context.state.leftTurn == true ? .orange : .gray)
                         Image(systemName: "arrow.turn.up.right")
@@ -82,13 +82,13 @@ struct JourneyVehicleLiveActivity: Widget {
                 // iOS may require device unlock before a real control runs.
                 HStack(spacing: 9) {
                     Button(intent: JourneyActivityUnlockIntent(deviceID: context.attributes.vehicleID)) {
-                        controlLabel("فتح", systemName: "lock.open.fill", tint: .cyan)
+                        controlLabel(lt(context.state, "فتح", "Unlock"), systemName: "lock.open.fill", tint: .cyan)
                     }
                     .buttonStyle(.plain)
                     .disabled(!context.state.online && !context.state.demoMode)
 
                     Button(intent: JourneyActivityLockIntent(deviceID: context.attributes.vehicleID)) {
-                        controlLabel("قفل", systemName: "lock.fill", tint: .orange)
+                        controlLabel(lt(context.state, "قفل", "Lock"), systemName: "lock.fill", tint: .orange)
                     }
                     .buttonStyle(.plain)
                     .disabled(!context.state.online && !context.state.demoMode)
@@ -112,11 +112,11 @@ struct JourneyVehicleLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text(context.state.locked.map { $0 ? "مقفلة" : "مفتوحة" } ?? "—")
+                        Text(context.state.locked.map { $0 ? lt(context.state, "مقفلة", "Locked") : lt(context.state, "مفتوحة", "Unlocked") } ?? "—")
                         Spacer()
-                        Text(context.state.engineRunning == true ? "محرك شغال" : "محرك مطفأ")
+                        Text(context.state.engineRunning == true ? lt(context.state, "محرك شغال", "Engine running") : lt(context.state, "محرك مطفأ", "Engine off"))
                         Spacer()
-                        Text("\(context.state.openDoorCount) أبواب")
+                        Text("\(context.state.openDoorCount) " + lt(context.state, "أبواب", "doors"))
                     }
                     .font(.caption)
                 }
@@ -156,4 +156,8 @@ struct JourneyVehicleLiveActivity: Widget {
         }
         .frame(maxWidth: .infinity)
     }
+}
+
+private func lt(_ state: JourneyActivityAttributes.ContentState, _ ar: String, _ en: String) -> String {
+    JourneyI18n.pick(ar, en, code: state.language ?? "ar")
 }

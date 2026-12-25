@@ -9,6 +9,7 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     var deviceID = "journey-esp32s3-01"
     var name = "سيارة جورني"
     var english = false
+    var language: String? = nil
     var stateAt: Date? = nil
     var obdAt: Date? = nil
     var bodyAt: Date? = nil
@@ -37,7 +38,8 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     var longitude: Double? = nil
     var speedUnit = "kmh"
     var temperatureUnit = "c"
-    func text(_ ar: String, _ en: String) -> String { english ? en : ar }
+    var languageCode: String { language ?? (english ? "en" : "ar") }
+    func text(_ ar: String, _ en: String) -> String { JourneyI18n.pick(ar, en, code: languageCode) }
     func door(_ bit: Int) -> Bool? { doorKnownMask & bit == 0 ? nil : doorOpenMask & bit != 0 }
     func fresh(_ date: Date?, at now: Date, seconds: Double) -> Bool {
         guard let date else { return false }
@@ -109,6 +111,8 @@ private struct JourneyWidgetPendingDemoLock: Codable {
 /// Storage priority: shared App Group file, then a signed shared Keychain
 /// access group. Both routes keep the data on-device and require entitlements.
 enum JourneyWidgetStore {
+    static var languageCode: String { read()?.languageCode ?? "ar" }
+
     static let declaredGroup = "group.com.sayarti.iq"
 
     /// App Groups this binary was actually signed with. Sideloading tools may

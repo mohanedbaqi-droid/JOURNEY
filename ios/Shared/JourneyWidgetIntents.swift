@@ -17,7 +17,7 @@ struct JourneyLockIntent: AppIntent {
             #else
             // The extension must never send a physical vehicle command.
             // Live-car controls use a deep link to the enrolled host app.
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح Sayarti IQ للتحكم بالسيارة الحقيقية")
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: itr("افتح Sayarti IQ للتحكم بالسيارة الحقيقية", "Open Sayarti IQ to control the real car"))
             #endif
         }
         return .result()
@@ -37,7 +37,7 @@ struct JourneyUnlockIntent: AppIntent {
             #if JOURNEY_APP
             await JourneyWidgetActions.run("unlock", deviceID: deviceID)
             #else
-            JourneyWidgetStore.setStatus(deviceID: deviceID, message: "افتح Sayarti IQ للتحكم بالسيارة الحقيقية")
+            JourneyWidgetStore.setStatus(deviceID: deviceID, message: itr("افتح Sayarti IQ للتحكم بالسيارة الحقيقية", "Open Sayarti IQ to control the real car"))
             #endif
         }
         return .result()
@@ -69,7 +69,7 @@ struct JourneyRefreshIntent: AppIntent {
         #if JOURNEY_APP
         await JourneyWidgetActions.run("refresh", deviceID: deviceID)
         #else
-        JourneyWidgetStore.setStatus(deviceID: deviceID, message: "تعذر التحديث بالخلفية؛ راجع توقيع التطبيق والويدجيت")
+        JourneyWidgetStore.setStatus(deviceID: deviceID, message: itr("تعذر التحديث بالخلفية؛ راجع توقيع التطبيق والويدجيت", "Background refresh failed; check app and widget signing"))
         #endif
         return .result()
     }
@@ -119,3 +119,7 @@ extension JourneyLockIntent: ForegroundContinuableIntent {}
 extension JourneyUnlockIntent: ForegroundContinuableIntent {}
 extension JourneyRefreshIntent: ForegroundContinuableIntent {}
 #endif
+
+private func itr(_ ar: String, _ en: String) -> String {
+    JourneyWidgetStore.languageCode == "ar" ? ar : JourneyI18n.tr(en, code: JourneyWidgetStore.languageCode)
+}

@@ -92,7 +92,7 @@ private struct JourneyWidgetView: View {
             }
         }
         .foregroundStyle(.white)
-        .environment(\.layoutDirection, s.english ? .leftToRight : .rightToLeft)
+        .environment(\.layoutDirection, JourneyI18n.isRTL(s.languageCode) ? .rightToLeft : .leftToRight)
         .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.02, green: 0.07, blue: 0.11), Color(red: 0.03, green: 0.17, blue: 0.21), .black], startPoint: .topLeading, endPoint: .bottomTrailing) }
         .widgetURL(URL(string: "journeycontrol://widget/open"))
     }

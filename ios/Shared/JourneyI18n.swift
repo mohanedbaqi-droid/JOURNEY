@@ -10,6 +10,28 @@ enum JourneyI18n {
     }
     static func isRTL(_ code: String) -> Bool { code == "ar" || code == "ckb" || code == "fa" }
 
+    /// The language iOS picks for this app: the one chosen in iPhone Settings ▸
+    /// Sayarti IQ ▸ Language, otherwise the phone's own language.
+    static func deviceLanguage() -> String {
+        let first = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
+        let prefix = String(first.prefix { $0 != "-" && $0 != "_" })
+        if prefix == "ku" { return "ckb" }
+        return prefix == "ar" || prefix == "en" || order.contains(prefix) ? prefix : "en"
+    }
+
+    /// Call at launch. "system" follows the device; "manual" keeps the in-app
+    /// choice until the language is changed in iPhone Settings.
+    static func syncWithDevice() {
+        let defaults = UserDefaults.standard
+        let device = deviceLanguage()
+        var mode = defaults.string(forKey: "journey.settings.languageMode")
+            ?? (defaults.string(forKey: "journey.settings.language") == nil ? "system" : "manual")
+        if let seen = defaults.string(forKey: "journey.settings.deviceLanguage"), seen != device { mode = "system" }
+        defaults.set(device, forKey: "journey.settings.deviceLanguage")
+        defaults.set(mode, forKey: "journey.settings.languageMode")
+        if mode == "system" { defaults.set(device, forKey: "journey.settings.language") }
+    }
+
     private static let table: [String: [String]] = {
         guard let url = Bundle.main.url(forResource: "i18n", withExtension: "json"),
               let data = try? Data(contentsOf: url),
@@ -30,7 +52,13 @@ enum JourneyI18n {
             return (regex, [key] + value)
         }
 
-    static func tr(_ english: String) -> String {
+    static func tr(_ english: String) -> String { tr(english, code: code) }
+
+    static func pick(_ ar: String, _ en: String, code: String) -> String {
+        code == "ar" ? ar : tr(en, code: code)
+    }
+
+    static func tr(_ english: String, code: String) -> String {
         guard let index = order.firstIndex(of: code) else { return english }
         if let exact = table[english], index < exact.count, !exact[index].isEmpty { return exact[index] }
         let text = english as NSString

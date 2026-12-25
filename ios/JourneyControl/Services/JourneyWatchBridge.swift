@@ -28,7 +28,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
         guard session.activationState == .activated,
               session.isPaired, session.isWatchAppInstalled else { return }
 
-        let status = JourneyWatchStatus(
+        var status = JourneyWatchStatus(
             deviceID: snapshot.deviceID,
             vehicleName: snapshot.name,
             demoMode: snapshot.demoMode,
@@ -50,6 +50,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
             readingAt: snapshot.stateAt,
             transferredAt: Date()
         )
+        status.language = JourneyI18n.code
 
         let now = Date()
         if let previous = lastVehicle {
@@ -85,18 +86,18 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
 
     private func perform(_ message: [String: Any]) -> [String: Any] {
         guard let type = message["type"] as? String else {
-            return ["ok": false, "message": "طلب غير صالح"]
+            return ["ok": false, "message": JL("طلب غير صالح", "Invalid request")]
         }
         if type == "refresh" {
             MQTTService.shared.syncSelectedWidget(force: true)
-            return ["ok": true, "message": "جاري تحديث القراءة"]
+            return ["ok": true, "message": JL("جاري تحديث القراءة", "Refreshing the reading")]
         }
         guard type == "command",
               let action = message["action"] as? String,
               ["lock", "unlock", "start"].contains(action),
               let deviceID = message["deviceID"] as? String,
               !deviceID.isEmpty else {
-            return ["ok": false, "message": "الأمر غير معروف"]
+            return ["ok": false, "message": JL("الأمر غير معروف", "Unknown command")]
         }
 
         // Watch start is a request to open the iPhone confirmation UI, never
@@ -105,7 +106,7 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
         if action == "start" {
             let content = UNMutableNotificationContent()
             content.title = "Sayarti IQ — Apple Watch"
-            content.body = "طلب تشغيل من الساعة. افتح التطبيق وأكد باستخدام Face ID."
+            content.body = JL("طلب تشغيل من الساعة. افتح التطبيق وأكد باستخدام Face ID.", "Start requested from the watch. Open the app and confirm with Face ID.")
             content.sound = .default
             content.userInfo = ["journey.watch.startRequest": true]
             let request = UNNotificationRequest(
@@ -114,18 +115,18 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
                 trigger: nil
             )
             UNUserNotificationCenter.current().addLogged(request)
-            return ["ok": true, "message": "تفقد إشعار Sayarti IQ على الآيفون لتأكيد Face ID"]
+            return ["ok": true, "message": JL("تفقد إشعار Sayarti IQ على الآيفون لتأكيد Face ID", "Check the Sayarti IQ notification on the iPhone to confirm with Face ID")]
         }
 
         let defaults = UserDefaults.standard
         let demoMode = defaults.bool(forKey: "journey.demo.enabled")
         if demoMode {
             guard deviceID == "journey-demo" else {
-                return ["ok": false, "message": "تغيّر الوضع؛ حدّث الساعة"]
+                return ["ok": false, "message": JL("تغيّر الوضع؛ حدّث الساعة", "Mode changed; refresh the watch")]
             }
             defaults.set(action == "lock", forKey: "journey.demo.locked")
             MQTTService.shared.syncSelectedWidget(force: true)
-            return ["ok": true, "message": action == "lock" ? "انقفل بالديمو" : "انفتح بالديمو"]
+            return ["ok": true, "message": action == "lock" ? JL("انقفل بالديمو", "Locked in demo") : JL("انفتح بالديمو", "Unlocked in demo")]
         }
 
         let devices = DeviceStore()
@@ -135,15 +136,15 @@ final class JourneyWatchBridge: NSObject, WCSessionDelegate {
               Date().timeIntervalSince(freshAt) >= 0,
               Date().timeIntervalSince(freshAt) < 6,
               MQTTService.shared.state(for: deviceID).online else {
-            return ["ok": false, "message": "السيارة غير متصلة؛ لم يُرسل أي أمر"]
+            return ["ok": false, "message": JL("السيارة غير متصلة؛ لم يُرسل أي أمر", "Car not connected; no command was sent")]
         }
 
         let command: BenchAction = action == "lock" ? .lock : .unlock
         guard MQTTService.shared.send(command, to: deviceID) else {
-            return ["ok": false, "message": "تعذّر إرسال الأمر للـ ESP"]
+            return ["ok": false, "message": JL("تعذّر إرسال الأمر للـ ESP", "Could not send the command to the ESP")]
         }
         // Sending over a transport does not prove the doors actually locked.
-        return ["ok": true, "message": "أُرسل الطلب؛ ننتظر تأكيد السيارة"]
+        return ["ok": true, "message": JL("أُرسل الطلب؛ ننتظر تأكيد السيارة", "Request sent; waiting for the car")]
     }
 
     nonisolated func session(

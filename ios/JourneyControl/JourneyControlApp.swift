@@ -10,6 +10,8 @@ struct JourneyControlApp: App {
     @StateObject private var nfcStore = NFCCredentialStore()
     @StateObject private var nfcRouter = NFCLaunchRouter.shared
 
+    init() { JourneyI18n.syncWithDevice() }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

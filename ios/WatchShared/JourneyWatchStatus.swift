@@ -24,6 +24,7 @@ struct JourneyWatchStatus: Codable, Equatable {
     var longitude: Double? = nil
     var readingAt: Date? = nil
     var transferredAt: Date = Date()
+    var language: String? = nil
 
     func door(_ bit: Int) -> Bool? {
         (doorKnownMask & bit) == 0 ? nil : (doorOpenMask & bit) != 0
