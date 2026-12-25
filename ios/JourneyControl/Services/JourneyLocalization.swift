@@ -180,7 +180,7 @@ private let journeyStoredTranslations: [String: String] = [
     "تأكيد التشغيل عن بُعد": "Confirm remote start",
     "إرسال الأمر": "Send command",
     "تأكيد التشغيل عن بُعد لسيارة Sayarti IQ": "Confirm Sayarti IQ remote start",
-    "سيرسل التطبيق أمر تشغيل حقيقي إلى ESP. تأكد أن السيارة بمكان آمن والقير على P.": "The app will send a real start command to ESP. Make sure the vehicle is in a safe location and the transmission is in P.",
+    "سيرسل التطبيق أمر تشغيل حقيقي إلى ESP. تأكد أن السيارة بمكان آمن والكير على P.": "The app will send a real start command to ESP. Make sure the vehicle is in a safe location and the transmission is in P.",
     "تعذر التأكيد": "Confirmation failed",
     "حسنًا": "OK",
     "معلومات": "About",

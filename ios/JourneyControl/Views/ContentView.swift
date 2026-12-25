@@ -261,7 +261,7 @@ struct ContentView: View {
                     }
                 }
             } message: {
-                Text(JL("سيرسل التطبيق أمر تشغيل حقيقي إلى ESP. تأكد أن السيارة بمكان آمن والقير على P.", "The app will send a real start command to ESP. Make sure the vehicle is in a safe location and the transmission is in P."))
+                Text(JL("سيرسل التطبيق أمر تشغيل حقيقي إلى ESP. تأكد أن السيارة بمكان آمن والكير على P.", "The app will send a real start command to ESP. Make sure the vehicle is in a safe location and the transmission is in P."))
             }
             .alert(JL("تعذر التأكيد", "Confirmation failed"), isPresented: Binding(
                 get: { faceIDError != nil },
@@ -1029,7 +1029,7 @@ struct ContentView: View {
                 if CarPresence.shows(.coolant) { metric(appText(JL("الحرارة", "Temperature"), "Temperature"), value: coolantText(state)) }
                 if state.batteryVoltage > 0 { metric(JL("فولت البطارية", "Battery voltage"), value: state.batteryVoltage > 0 ? String(format: "%.2f V", state.batteryVoltage) : "—") }
                 if CarPresence.shows(.fuel) { metric(JL("بنزين", "Fuel"), value: CarCareStore.shared.fuelShown(state).map { "\($0.percent)%" } ?? "—") }
-                if state.obdConnected { metric(JL("OBD رد/ث", "OBD responses/s"), value: state.obdConnected ? "\(state.obdResponseRate)" : "—") }
+                metric(JL("الكير", "Gear"), value: state.gearSelectorValid && !state.gearSelector.isEmpty ? state.gearSelector : "—")
             }
             HStack {
                 Label(state.gpsValid ? JL("GPS متصل", "GPS connected") : JL("بانتظار GPS", "Waiting for GPS"), systemImage: "location.fill")
@@ -1918,7 +1918,7 @@ private struct OBDStatusView: View {
                         obdRow(JL("الإشارات", "Turn signals"), vehicle.turnsValid ? "L:\(vehicle.leftSignalOn ? 1 : 0) R:\(vehicle.rightSignalOn ? 1 : 0)" : "—")
                         Text(vehicle.readDiagnostics).font(.caption.monospaced()).textSelection(.enabled)
                         obdRow("RPM", vehicle.rpmValid ? "\(vehicle.rpm)" : "—")
-                        obdRow(JL("القير", "Gear"), vehicle.gearSelectorValid ? vehicle.gearSelector : "—")
+                        obdRow(JL("الكير", "Gear"), vehicle.gearSelectorValid ? vehicle.gearSelector : "—")
                         obdRow(JL("السرعة", "Speed"), !vehicle.speedValid ? "—" : UserDefaults.standard.string(forKey: "journey.settings.speedUnit") == "mph" ? "\(Int((Double(vehicle.speedKph) * 0.621371).rounded())) mph" : "\(vehicle.speedKph) km/h")
                         obdRow(JL("فولت البطارية", "Battery voltage"), vehicle.batteryVoltage > 0 ? String(format: "%.2f V", vehicle.batteryVoltage) : "—")
                         obdRow(JL("حالة السويتش / ACC", "Ignition / ACC status"), ignitionStateArabic(vehicle.ignitionState))

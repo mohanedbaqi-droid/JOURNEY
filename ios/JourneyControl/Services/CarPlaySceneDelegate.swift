@@ -177,7 +177,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             CPListSection(items: [
                 row("الدورات RPM", rpmText, "gauge.with.dots.needle.33percent"),
                 row("السرعة", speedText, "speedometer"),
-                row("القير", gearText, "car.side"),
+                row("الكير", gearText, "car.side"),
                 row("حرارة المحرك", coolantText, "thermometer.medium"),
                 row("فولتية البطارية", batteryText, "minus.plus.batteryblock"),
                 row("الاتصال", link, "antenna.radiowaves.left.and.right")
@@ -411,7 +411,7 @@ final class CarDashboardView: UIView {
             ("المحرك", m.engine, m.car.engineRunning ? .systemGreen : .white),
             ("الدورات", m.rpm, .white),
             ("السرعة", m.speed, .white),
-            ("القير", m.gear, .white),
+            ("الكير", m.gear, .white),
             ("الحرارة", m.coolant, .white),
             ("البطارية", m.battery, .white),
             ("الأضوية", m.lights, m.car.headlights ? .systemYellow : .white),
