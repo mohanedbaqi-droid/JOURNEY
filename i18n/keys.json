@@ -1666,5 +1666,6 @@
 "Display",
 "Max speed",
 "Engine temperature",
-"Cost"
+"Cost",
+"Max RPM"
 ]

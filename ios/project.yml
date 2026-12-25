@@ -27,8 +27,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.202
-        CURRENT_PROJECT_VERSION: 231
+        MARKETING_VERSION: 2.4.203
+        CURRENT_PROJECT_VERSION: 232
     dependencies:
       - package: CocoaMQTT
       - target: JourneyWidgetExtension
@@ -56,8 +56,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.202
-        CURRENT_PROJECT_VERSION: 231
+        MARKETING_VERSION: 2.4.203
+        CURRENT_PROJECT_VERSION: 232
 
   JourneyWatchApp:
     type: application
@@ -80,5 +80,5 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 2.4.202
-        CURRENT_PROJECT_VERSION: 231
+        MARKETING_VERSION: 2.4.203
+        CURRENT_PROJECT_VERSION: 232

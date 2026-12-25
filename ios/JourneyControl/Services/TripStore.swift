@@ -14,6 +14,8 @@ struct TrackPoint: Codable, Hashable {
     let course: Double
     /// Engine coolant °C, only known for points received while the app was connected.
     var temp: Int? = nil
+    /// Highest engine RPM since the previous stored point.
+    var rpm: Int? = nil
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
     var location: CLLocation { CLLocation(latitude: lat, longitude: lon) }
 }
@@ -39,6 +41,7 @@ struct Trip: Identifiable, Hashable {
     }
     var maxSpeed: Double { points.map(\.kph).max() ?? 0 }
     var maxTemp: Int? { points.compactMap(\.temp).max() }
+    var maxRpm: Int? { points.compactMap(\.rpm).max() }
     static func == (a: Trip, b: Trip) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -51,6 +54,8 @@ final class TripStore: ObservableObject {
     @Published var syncStatus = ""
     private var points: [String: [TrackPoint]] = [:]
     private var dirty: Set<String> = []
+    /// RPM peaks between stored points would be lost by the thinning below.
+    private var rpmPeak: [String: Int] = [:]
     private var saveScheduled = false
     private let keepDays: Double = 90
     static let stopMinimum: TimeInterval = 180
@@ -113,6 +118,7 @@ final class TripStore: ObservableObject {
         let t = state.gpsTime > 1_700_000_000 ? TimeInterval(state.gpsTime) : Date().timeIntervalSince1970
         let p = TrackPoint(t: t, lat: state.latitude, lon: state.longitude, kph: state.gpsSpeed, course: state.gpsCourse,
                            temp: state.coolantValid && state.coolantC > 0 ? state.coolantC : nil)
+        if state.rpmValid && state.rpm > 0 { rpmPeak[deviceID] = max(rpmPeak[deviceID] ?? 0, state.rpm) }
         var list = allPoints(deviceID)
         if let last = list.last {
             if p.t <= last.t { return }
@@ -122,7 +128,9 @@ final class TripStore: ObservableObject {
             let far = p.location.distance(from: last.location) >= 20
             guard moving != wasMoving || (moving && (dt >= 3 || far)) || (!moving && dt >= 60) else { return }
         }
-        list.append(p)
+        var stored = p
+        stored.rpm = rpmPeak.removeValue(forKey: deviceID)
+        list.append(stored)
         points[deviceID] = list
         dirty.insert(deviceID)
         revision &+= 1

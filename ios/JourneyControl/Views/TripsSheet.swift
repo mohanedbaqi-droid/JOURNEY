@@ -192,6 +192,7 @@ struct TripStatsBar: View {
         let hours = trips.reduce(0) { $0 + $1.duration } / 3600
         let top = trips.map(\.maxSpeed).max() ?? 0
         let temp = trips.compactMap(\.maxTemp).max()
+        let rpm = trips.compactMap(\.maxRpm).max()
         let liters = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
         let kmh = JL("كم/س", "km/h")
         VStack(spacing: 6) {
@@ -201,6 +202,7 @@ struct TripStatsBar: View {
                 cell(JL("أعلى سرعة", "Max speed"), "\(Int(top.rounded())) \(kmh)")
             }
             HStack {
+                cell(JL("أعلى RPM", "Max RPM"), rpm.map { "\($0)" } ?? "—")
                 cell(JL("حرارة المحرك", "Engine temperature"), temp.map { "\($0) °C" } ?? "—")
                 cell(JL("البانزين", "Fuel"), "~" + CarCareFormat.liters(liters))
                 cell(JL("الكلفة", "Cost"), "~" + CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter))
