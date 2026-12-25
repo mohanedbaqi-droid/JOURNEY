@@ -56,11 +56,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let unlockBar = CPBarButton(title: JL("فتح", "Unlock")) { [weak self] _ in self?.confirmUnlock() }
         map.leadingNavigationBarButtons = [lockBar]
         map.trailingNavigationBarButtons = [unlockBar]
-        let lockButton = CPMapButton { [weak self] _ in self?.send(.lock) }
-        lockButton.image = UIImage(systemName: "lock.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal)
-        let unlockButton = CPMapButton { [weak self] _ in self?.confirmUnlock() }
-        unlockButton.image = UIImage(systemName: "lock.open.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal)
-        map.mapButtons = [lockButton, unlockButton]
         interfaceController.setRootTemplate(map, animated: false, completion: nil)
 
         updateDashboard()
@@ -99,10 +94,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             engine: !s.rpmValid ? "—" : (s.rpm > 0 ? JL("شغال", "Running") : JL("طافي", "Off")),
             rpm: s.rpmValid ? "\(s.rpm)" : "—",
             speed: s.speedValid ? "\(s.speedKph) " + JL("كم/س", "km/h") : "—",
-            gear: s.gearSelectorValid ? s.gearSelector : "—",
-            coolant: s.coolantValid ? "\(s.coolantC)°C" : "—",
-            battery: s.batteryVoltage > 0 ? String(format: "%.1f V", s.batteryVoltage) : "—",
+            gear: CarPresence.gear(s) ?? "—",
+            coolant: CarPresence.coolant(s).map { "\($0)°" } ?? "—",
+            battery: CarPresence.volts(s).map { String(format: "%.1f V", $0) } ?? "—",
             lights: !s.lightsValid ? "—" : (s.headlightsOn ? JL("شغالة", "On") : JL("طافية", "Off")),
+            fuel: s.fuelLevelValid ? "\(s.fuelLevelPercent)%" : "—",
+            coolantValue: CarPresence.coolant(s),
+            rpmValue: s.rpmValid ? s.rpm : nil,
+            speedValue: s.speedValid ? s.speedKph : nil,
+            fuelValue: s.fuelLevelValid ? s.fuelLevelPercent : nil,
             link: MQTTService.shared.bluetoothStatus)
     }
 
@@ -318,11 +318,16 @@ enum CarDrawing {
 
 struct CarDashboardModel: Equatable {
     var car: CarDrawingState
-    var lock, doors, engine, rpm, speed, gear, coolant, battery, lights, link: String
+    var lock, doors, engine, rpm, speed, gear, coolant, battery, lights, fuel: String
+    var coolantValue: Int?
+    var rpmValue: Int?
+    var speedValue: Int?
+    var fuelValue: Int?
+    var link: String
     static func == (a: Self, b: Self) -> Bool {
         a.car.signature == b.car.signature &&
-        [a.lock, a.doors, a.engine, a.rpm, a.speed, a.gear, a.coolant, a.battery, a.lights, a.link] ==
-        [b.lock, b.doors, b.engine, b.rpm, b.speed, b.gear, b.coolant, b.battery, b.lights, b.link]
+        [a.lock, a.doors, a.engine, a.rpm, a.speed, a.gear, a.coolant, a.battery, a.lights, a.fuel, a.link] ==
+        [b.lock, b.doors, b.engine, b.rpm, b.speed, b.gear, b.coolant, b.battery, b.lights, b.fuel, b.link]
     }
 }
 
@@ -374,10 +379,18 @@ private struct CarPlayCarView: View {
 final class CarDashboardView: UIView {
     var model: CarDashboardModel? { didSet { setNeedsDisplay() } }
 
-    /// Left side: the iPhone app's car model is placed here.
+    private var area: CGRect { bounds.inset(by: safeAreaInsets).insetBy(dx: 10, dy: 8) }
+    private var topHeight: CGFloat { area.height * 0.62 }
+
+    /// Middle of the upper part: the iPhone app's car is placed here.
     var carFrame: CGRect {
-        let area = bounds.inset(by: safeAreaInsets).insetBy(dx: 12, dy: 10)
-        return CGRect(x: area.minX, y: area.minY, width: area.width * 0.55, height: area.height)
+        CGRect(x: area.minX + area.width * 0.22, y: area.minY, width: area.width * 0.56, height: topHeight)
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsDisplay()
+        superview?.setNeedsLayout()
     }
 
     override init(frame: CGRect) {
@@ -388,10 +401,9 @@ final class CarDashboardView: UIView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func draw(_ rect: CGRect) {
-        let area = bounds.inset(by: safeAreaInsets).insetBy(dx: 12, dy: 10)
         guard let g = UIGraphicsGetCurrentContext() else { return }
         let bg = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                            colors: [UIColor(white: 0.10, alpha: 1).cgColor, UIColor.black.cgColor] as CFArray,
+                            colors: [UIColor(red: 0.09, green: 0.13, blue: 0.18, alpha: 1).cgColor, UIColor.black.cgColor] as CFArray,
                             locations: [0, 1])!
         g.drawLinearGradient(bg, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: bounds.height), options: [])
 
@@ -400,35 +412,79 @@ final class CarDashboardView: UIView {
             return
         }
 
-        // Car on the left: the iPhone app's model sits on top of this view.
-        let carRect = carFrame
-
-        // Readings on the right.
-        let panel = CGRect(x: carRect.maxX + 14, y: area.minY, width: area.maxX - carRect.maxX - 14, height: area.height)
-        let rows: [(String, String, UIColor)] = [
-            (JL("القفل", "Lock"), m.lock, m.car.locked == true ? .systemBlue : (m.car.locked == false ? .systemGreen : .white)),
-            (JL("الأبواب", "Doors"), m.doors, m.car.doorMask != 0 ? .systemRed : .white),
-            (JL("المحرك", "Engine"), m.engine, m.car.engineRunning ? .systemGreen : .white),
-            (JL("الدورات", "Revs"), m.rpm, .white),
-            (JL("السرعة", "Speed"), m.speed, .white),
-            (JL("الكير", "Gear"), m.gear, .white),
-            (JL("الحرارة", "Temperature"), m.coolant, .white),
-            (JL("البطارية", "Battery"), m.battery, .white),
-            (JL("الأضوية", "Lights"), m.lights, m.car.headlights ? .systemYellow : .white),
-            (JL("الاتصال", "Connection"), m.link, .lightGray)
-        ]
-        let rowH = panel.height / CGFloat(rows.count)
-        let fontSize = max(11, min(20, rowH * 0.5))
-        for (i, r) in rows.enumerated() {
-            let y = panel.minY + CGFloat(i) * rowH
-            let line = CGRect(x: panel.minX, y: y, width: panel.width, height: rowH)
-            draw(r.0, in: line, size: fontSize, color: UIColor(white: 0.6, alpha: 1), align: .right)
-            draw(r.1, in: line, size: fontSize, color: r.2, align: .left, bold: true)
-            if i < rows.count - 1 {
-                g.setFillColor(UIColor(white: 0.2, alpha: 1).cgColor)
-                g.fill(CGRect(x: panel.minX, y: y + rowH - 0.5, width: panel.width, height: 0.5))
-            }
+        // Gauges on both sides of the car. A reading that never arrived is not drawn.
+        let side = area.width * 0.22, half = topHeight / 2
+        let upperLeft = CGRect(x: area.minX, y: area.minY, width: side, height: half)
+        let upperRight = CGRect(x: area.maxX - side, y: area.minY, width: side, height: half)
+        if let c = m.coolantValue {
+            let color: UIColor = c >= 105 ? .systemRed : (c >= 100 ? .systemOrange : .systemGreen)
+            gauge(g, in: upperLeft, value: "\(c)°", unit: "C", title: JL("حرارة المحرك", "Coolant temperature"),
+                  fraction: CGFloat(c - 40) / 90, color: color)
         }
+        if let f = m.fuelValue {
+            gauge(g, in: upperLeft.offsetBy(dx: 0, dy: half), value: "\(f)%", unit: "E · F", title: JL("البانزين", "Fuel"),
+                  fraction: CGFloat(f) / 100, color: f <= 15 ? .systemRed : .systemYellow)
+        }
+        if let v = m.speedValue {
+            gauge(g, in: upperRight, value: "\(v)", unit: JL("كم/س", "km/h"), title: JL("السرعة", "Speed"),
+                  fraction: CGFloat(v) / 200, color: .systemBlue)
+        }
+        if let r = m.rpmValue {
+            gauge(g, in: upperRight.offsetBy(dx: 0, dy: half), value: "\(r)", unit: "RPM", title: JL("الدورات", "Revs"),
+                  fraction: CGFloat(r) / 6000, color: .systemTeal)
+        }
+
+        // Tiles under the car.
+        let tiles: [(String, String, String, UIColor)] = [
+            ("lock.fill", JL("القفل", "Lock"), m.lock, m.car.locked == false ? .systemGreen : .systemBlue),
+            ("car.side", JL("الأبواب", "Doors"), m.doors, m.car.doorMask != 0 ? .systemRed : .white),
+            ("engine.combustion.fill", JL("المحرك", "Engine"), m.engine, m.car.engineRunning ? .systemGreen : .white),
+            ("lightbulb.fill", JL("الأضوية", "Lights"), m.lights, m.car.headlights ? .systemYellow : .white),
+            ("minus.plus.batteryblock.fill", JL("البطارية", "Battery"), m.battery, .systemGreen),
+            ("gearshape.fill", JL("الكير", "Gear"), m.gear, .white)
+        ].filter { $0.2 != "—" }
+
+        let top = area.minY + topHeight + 6
+        let perRow = 3, gap: CGFloat = 6
+        let tileW = (area.width - gap * CGFloat(perRow - 1)) / CGFloat(perRow)
+        let tileH = (area.maxY - top - gap) / 2
+        let size = max(11, min(18, tileH * 0.36))
+        for (i, t) in tiles.enumerated() {
+            let tile = CGRect(x: area.minX + CGFloat(i % perRow) * (tileW + gap),
+                              y: top + CGFloat(i / perRow) * (tileH + gap), width: tileW, height: tileH)
+            UIColor(white: 1, alpha: 0.07).setFill()
+            UIBezierPath(roundedRect: tile, cornerRadius: 10).fill()
+            let icon = min(20, tileH * 0.45)
+            UIImage(systemName: t.0)?.withTintColor(t.3, renderingMode: .alwaysOriginal)
+                .draw(in: CGRect(x: tile.minX + 8, y: tile.midY - icon / 2, width: icon, height: icon))
+            let text = CGRect(x: tile.minX + icon + 12, y: tile.minY, width: tile.width - icon - 16, height: tile.height / 2)
+            draw(t.2, in: text.offsetBy(dx: 0, dy: 2), size: size, color: .white, align: .center, bold: true)
+            draw(t.1, in: text.offsetBy(dx: 0, dy: tile.height / 2 - 2), size: max(9, size - 4),
+                 color: UIColor(white: 0.62, alpha: 1), align: .center)
+        }
+    }
+
+    private func gauge(_ g: CGContext, in rect: CGRect, value: String, unit: String, title: String,
+                       fraction: CGFloat, color: UIColor) {
+        let radius = min(rect.width, rect.height - 18) * 0.42
+        let center = CGPoint(x: rect.midX, y: rect.midY - 9)
+        let start = CGFloat.pi * 0.75, sweep = CGFloat.pi * 1.5
+        g.setLineWidth(max(5, radius * 0.16))
+        g.setLineCap(.round)
+        g.setStrokeColor(UIColor(white: 1, alpha: 0.12).cgColor)
+        g.addArc(center: center, radius: radius, startAngle: start, endAngle: start + sweep, clockwise: false)
+        g.strokePath()
+        let filled = max(0.02, min(1, fraction))
+        g.setStrokeColor(color.cgColor)
+        g.addArc(center: center, radius: radius, startAngle: start, endAngle: start + sweep * filled, clockwise: false)
+        g.strokePath()
+        let size = max(12, radius * 0.48)
+        draw(value, in: CGRect(x: rect.minX, y: center.y - size * 0.7, width: rect.width, height: size * 1.4),
+             size: size, color: .white, align: .center, bold: true)
+        draw(unit, in: CGRect(x: rect.minX, y: center.y + radius * 0.4, width: rect.width, height: 14),
+             size: 10, color: UIColor(white: 0.6, alpha: 1), align: .center)
+        draw(title, in: CGRect(x: rect.minX, y: center.y + radius + 4, width: rect.width, height: 16),
+             size: 11, color: UIColor(white: 0.7, alpha: 1), align: .center)
     }
 
     private func draw(_ text: String, in rect: CGRect, size: CGFloat, color: UIColor,
