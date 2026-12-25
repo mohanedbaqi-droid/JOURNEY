@@ -1680,5 +1680,7 @@
 "Car colour",
 "Plate number (optional)",
 "Show the drawn car instead of the Journey photo",
-"Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."
+"Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour.",
+"Example",
+"These are example figures. Once the board is connected you see your own car's readings; what is available depends on the car."
 ]

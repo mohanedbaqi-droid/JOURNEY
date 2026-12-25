@@ -289,7 +289,7 @@ struct ContentView: View {
                 if device.deviceID.isEmpty {
                     AnyView(addCarButton)
                     AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
-                    AnyView(telemetryCard(vehicle))
+                    AnyView(sampleTelemetryCard)
                 } else {
                     AnyView(mainControls(device, state: vehicle))
                     AnyView(telemetryCard(vehicle))
@@ -1039,6 +1039,37 @@ struct ContentView: View {
             .font(.caption)
             .foregroundStyle(JourneyTheme.ink.opacity(0.47))
                 Label(JL("RPM والحرارة والأبواب واللايت والإشارات والسرعة والبانزين من إطارات CAN عبر OBD؛ البانزين بعد المعايرة", "RPM, coolant, doors, lights, signals, speed and fuel come from CAN frames through OBD; fuel after calibration."), systemImage: "info.circle.fill")
+                .font(.caption)
+                .foregroundStyle(JourneyTheme.accent)
+        }
+        .glassCard(padding: 16)
+    }
+
+    /// Before a car is added: example figures, clearly marked, so a new user
+    /// sees what the board gives them.
+    private var sampleTelemetryCard: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                Text(JL("بيانات السيارة", "Vehicle data")).font(.headline)
+                Spacer()
+                Text(JL("مثال للعرض", "Example"))
+                    .font(.caption.bold())
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(.orange.opacity(0.16), in: Capsule())
+            }
+            Divider().overlay(JourneyTheme.ink.opacity(0.08))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 13) {
+                metric("RPM", value: "850")
+                metric(JL("السرعة", "Speed"), value: appSpeedUnit == "mph" ? "0 mph" : "0 km/h")
+                metric(JL("الحرارة", "Temperature"), value: temperatureText(90))
+                metric(JL("فولت البطارية", "Battery voltage"), value: "14.10 V")
+                metric(JL("بنزين", "Fuel"), value: "65%")
+                metric(JL("الكير", "Gear"), value: "P")
+            }
+            Text(JL("هذي أرقام للعرض فقط. بعد ربط البورد تطلع قراءات سيارتك، والمتوفر منها يختلف حسب نوع السيارة.",
+                    "These are example figures. Once the board is connected you see your own car's readings; what is available depends on the car."))
                 .font(.caption)
                 .foregroundStyle(JourneyTheme.accent)
         }
