@@ -58,6 +58,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
  val linkRssi=if(phoneRssi<0&&phoneRssi>-120&&s.espSeenRssi!=null)minOf(phoneRssi,s.espSeenRssi) else phoneRssi
  val netActive=s.cloudConnected||(s.cellularRegistered&&s.cellularDataAttached)
  var showLog by remember{mutableStateOf(false)}
+ val demo by vm.demoEnabled.collectAsState()
  val logContext=LocalContext.current
  val logRevision=NotificationLog.revision.value
  val unread=remember(logRevision){NotificationLog.unread(logContext)}
