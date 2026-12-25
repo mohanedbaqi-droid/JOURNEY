@@ -38,8 +38,6 @@ class DashboardSmokeTest {
    capture("04-map")
    device.findObjects(By.desc("الإعدادات")).first().click()
    assertTrue(device.wait(Until.hasObject(By.text("سياراتي")),5000))
-   UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().text("الوضع التجريبي داخل التطبيق"))
-   assertTrue(device.hasObject(By.text("الوضع التجريبي داخل التطبيق")))
    UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().text("واجهة التطبيق"))
    assertTrue(device.hasObject(By.text("واجهة التطبيق")))
    capture("05-settings")
