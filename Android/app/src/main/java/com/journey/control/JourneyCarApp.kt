@@ -150,6 +150,8 @@ object CarPicture {
             layer(R.drawable.journey_layer_passenger_mirror, !s.doorOpen(0x04))
             layer(R.drawable.journey_layer_driver_door, s.doorOpen(0x02))
             layer(R.drawable.journey_layer_passenger_door, s.doorOpen(0x04))
+            // The project name and logo on the bonnet, as on the phone (18 of 1200 lower).
+            canvas.save(); canvas.translate(0f, 6f); layer(R.drawable.gen_hood_dark); canvas.restore()
             layer(R.drawable.journey_layer_low_beam, s.lowBeam)
             layer(R.drawable.journey_layer_projectors, s.projectors)
         } else {
@@ -169,7 +171,30 @@ object CarPicture {
             layer(R.drawable.gen_face)
             layer(if (CarPaint.isLight(id)) R.drawable.gen_hood_dark else R.drawable.gen_hood_light)
             layer(R.drawable.gen_lights, lights)
+            plate(c, canvas, CarList.load(c).firstOrNull { it.device == device }?.plate ?: "")
         }
         return out
+    }
+
+    /** The badge, or the typed number, where the plate sits (343 x 74 at 960.5, 976 of 1920 x 1200). */
+    private fun plate(c: android.content.Context, canvas: Canvas, number: String) {
+        val box = android.graphics.RectF(263f, 313f, 378f, 338f)
+        if (number.isBlank()) {
+            val badge = BitmapFactory.decodeResource(c.resources, R.drawable.gen_plate, BitmapFactory.Options().apply { inScaled = false })
+            canvas.drawBitmap(badge, null, box, Paint(Paint.FILTER_BITMAP_FLAG))
+            return
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawRoundRect(box, 3f, 3f, paint)
+        paint.color = android.graphics.Color.BLACK
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f
+        canvas.drawRoundRect(box, 3f, 3f, paint)
+        paint.style = Paint.Style.FILL; paint.textAlign = Paint.Align.CENTER
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        paint.textSize = 19f
+        val width = paint.measureText(number)
+        if (width > box.width() - 8) paint.textSize *= (box.width() - 8) / width
+        canvas.drawText(number, box.centerX(), box.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
     }
 }
