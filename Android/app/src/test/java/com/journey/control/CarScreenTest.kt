@@ -22,7 +22,11 @@ class CarScreenTest {
     @Test fun carScreenBuilds() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val vm = JourneyCore.acquire(app)
-        val screen = JourneyCarScreen(TestCarContext.createCarContext(app), vm)
+        val car = TestCarContext.createCarContext(app)
+        // A real car states its level on connect; the image in the pane needs 4.
+        @Suppress("RestrictedApi")
+        car.updateHandshakeInfo(androidx.car.app.HandshakeInfo("androidx.car.app.test", 5))
+        val screen = JourneyCarScreen(car, vm)
         assertTrue(screen.onGetTemplate() is MessageTemplate)   // no car yet
         val open = VehicleState(online = true, doorsValid = true, doorKnownMask = 0x7E, doorOpenMask = 0x02)
         val dir = File("build/test-results/testDebugUnitTest").also { it.mkdirs() }
