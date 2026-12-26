@@ -8,6 +8,9 @@ packages:
   CocoaMQTT:
     url: https://github.com/emqx/CocoaMQTT.git
     from: 2.1.0
+  GoogleMaps:
+    url: https://github.com/googlemaps/ios-maps-sdk
+    from: 11.0.0
 targets:
   JourneyControl:
     type: application
@@ -21,16 +24,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.sayarti.iq
         CODE_SIGN_ENTITLEMENTS: JourneyControl/JourneyControl.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) JOURNEY_APP"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
         INFOPLIST_FILE: JourneyControl/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: 5.9
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.215
-        CURRENT_PROJECT_VERSION: 244
+        MARKETING_VERSION: 2.4.216
+        CURRENT_PROJECT_VERSION: 245
     dependencies:
       - package: CocoaMQTT
+      - package: GoogleMaps
       - target: JourneyWidgetExtension
       - target: JourneyWatchApp
         embed: true
@@ -56,8 +61,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.215
-        CURRENT_PROJECT_VERSION: 244
+        MARKETING_VERSION: 2.4.216
+        CURRENT_PROJECT_VERSION: 245
 
   JourneyWatchApp:
     type: application
@@ -80,5 +85,5 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 2.4.215
-        CURRENT_PROJECT_VERSION: 244
+        MARKETING_VERSION: 2.4.216
+        CURRENT_PROJECT_VERSION: 245

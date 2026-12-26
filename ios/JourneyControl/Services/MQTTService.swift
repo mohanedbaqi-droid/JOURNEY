@@ -1633,6 +1633,7 @@ final class MQTTService: ObservableObject {
                 if state.gpsValid {
                     merged.latitude = state.latitude; merged.longitude = state.longitude
                     merged.gpsSpeed = state.gpsSpeed; merged.gpsCourse = state.gpsCourse; merged.gpsTime = state.gpsTime
+                    merged.roadLimit = state.roadLimit
                 }
             } else {
                 // Discovery-only partial packets.
@@ -1730,10 +1731,11 @@ final class MQTTService: ObservableObject {
     /// change. A phone where they were never touched sends nothing.
     private func syncAlertLimits(_ deviceID: String) {
         let store = UserDefaults.standard
-        guard store.object(forKey: CarKey.k("journey.alert.coolantLimit", deviceID)) != nil
+        guard store.object(forKey: CarKey.k("journey.alert.roadLimit", deviceID)) != nil
+                || store.object(forKey: CarKey.k("journey.alert.coolantLimit", deviceID)) != nil
                 || store.object(forKey: CarKey.k("journey.alert.rpmLimit", deviceID)) != nil else { return }
         let notices = VehicleNotificationService.shared
-        let wanted = "\(notices.coolantLimit(deviceID)),\(notices.rpmLimit(deviceID))"
+        let wanted = "\(notices.coolantLimit(deviceID)),\(notices.rpmLimit(deviceID)),\(notices.roadLimitOn(deviceID) ? 1 : 0)"
         guard sentAlertLimits[deviceID] != wanted, Date().timeIntervalSince(alertLimitsTriedAt) > 10 else { return }
         alertLimitsTriedAt = Date()
         if sendESPCommand(VehicleCommand(action: .alertLimits, ownerTarget: wanted), to: deviceID) {

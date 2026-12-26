@@ -9,6 +9,8 @@ struct CarAlertsSection: View {
     // 2.4.152: every setting belongs to this car.
     @AppStorage private var lowFuel: Bool
     @AppStorage private var speedLimit: Int
+    @AppStorage private var roadLimit: Bool
+    @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
     @AppStorage private var cabinHot: Int
     @AppStorage private var coolantLimit: Int
     @AppStorage private var rpmLimit: Int
@@ -28,6 +30,7 @@ struct CarAlertsSection: View {
         func k(_ b: String) -> String { CarKey.k(b, deviceID) }
         _lowFuel = AppStorage(wrappedValue: true, k("journey.alert.lowFuel"))
         _speedLimit = AppStorage(wrappedValue: 0, k("journey.alert.speedLimit"))
+        _roadLimit = AppStorage(wrappedValue: true, k("journey.alert.roadLimit"))
         _cabinHot = AppStorage(wrappedValue: 45, k("journey.alert.cabinHot"))
         _coolantLimit = AppStorage(wrappedValue: 105, k("journey.alert.coolantLimit"))
         _rpmLimit = AppStorage(wrappedValue: 0, k("journey.alert.rpmLimit"))
@@ -61,6 +64,17 @@ struct CarAlertsSection: View {
             Label(JL("التشغيل المجدول", "Scheduled start"), systemImage: "alarm.fill")
         }
 
+        if GoogleLiveMap.builtInKey.isEmpty { Section {
+            SecureField(JL("مفتاح خرائط Google", "Google Maps key"), text: $googleKey)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Text(JL("الصق المفتاح حتى تصير الخريطة من Google وبيها الازدحام. فارغ = خريطة Apple. إذا غيرت المفتاح، سد التطبيق وافتحه.",
+                    "Paste your key to use Google's map with traffic. Empty = Apple's map. After changing the key, close and reopen the app."))
+                .font(.footnote).foregroundStyle(.secondary)
+        } header: {
+            Label(JL("الخريطة", "Map"), systemImage: "map.fill")
+        } }
+
         Section {
             Toggle(JL("البانزين قليل (15%)", "Low fuel (15%)"), isOn: $lowFuel)
             Stepper(value: $speedLimit, in: 0...200, step: 10) {
@@ -70,6 +84,10 @@ struct CarAlertsSection: View {
                     Text(speedLimit == 0 ? JL("طافي", "Off") : "\(speedLimit) " + JL("كم/س", "km/h")).foregroundStyle(.secondary)
                 }
             }
+            Toggle(JL("استخدام سرعة الشارع", "Use the road's speed limit"), isOn: $roadLimit)
+            Text(JL("ينبهك من تعبر حد الشارع بأكثر من 5 كم/س. الحدود من خرائط OpenStreetMap ومو كل الشوارع مسجلة، والشارع اللي ما إله حد يمشي على الرقم اللي حطيته فوك.",
+                    "Alerts when you are more than 5 km/h over the road's limit. Limits come from OpenStreetMap and many roads have none; those follow the number you set above."))
+                .font(.footnote).foregroundStyle(.secondary)
             // 0 = off.
             Stepper {
                 HStack {

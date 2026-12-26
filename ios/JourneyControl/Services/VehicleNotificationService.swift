@@ -53,6 +53,11 @@ final class VehicleNotificationService {
             }
         }
 
+        if type == "road_limit", !roadLimitOn(deviceID) {
+            defaults.set(true, forKey: key)
+            return true
+        }
+
         // 2.4.140: the start log is recorded silently; only a weak start alerts.
         if type == "battery_start" {
             let nums = text.split(whereSeparator: { !"0123456789.".contains($0) }).compactMap { Double($0) }.filter { $0 > 5 && $0 < 20 }
@@ -100,6 +105,10 @@ final class VehicleNotificationService {
         defaults.object(forKey: CarKey.k("journey.alert.coolantLimit", id)) as? Int ?? 105
     }
 
+    func roadLimitOn(_ id: String) -> Bool {
+        defaults.object(forKey: CarKey.k("journey.alert.roadLimit", id)) as? Bool ?? true
+    }
+
     func rpmLimit(_ id: String) -> Int {
         defaults.object(forKey: CarKey.k("journey.alert.rpmLimit", id)) as? Int ?? 0
     }
@@ -128,6 +137,12 @@ final class VehicleNotificationService {
             line = eventText(for: type)
             if let value = reading.map({ Int($0) }) ?? coolantC, value > 0 {
                 line = coolantLine(value)
+            }
+        } else if type == "road_limit" {
+            // The board's text carries two numbers: the limit, then the speed.
+            let n = text.split(whereSeparator: { !"0123456789".contains($0) }).compactMap { Int($0) }
+            if n.count == 2 {
+                line = isolated(JL("عبرت سرعة الشارع (\(n[0])): سرعتك \(n[1]) كم/س", "Over the road limit (\(n[0])): you are doing \(n[1]) km/h"), "\(n[1])")
             }
         } else if type == "rpm_high", let rpm = reading {
             line = rpmLine(Int(rpm))

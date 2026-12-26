@@ -60,6 +60,20 @@ jobs:
             grep -n -E 'error:|BUILD FAILED|The following build commands failed:' "$RUNNER_TEMP/journey-build.log" | tail -80 || true
           fi
 
+      # The Maps key never lives in the repository: it comes from a secret and is
+      # written into the built app before it is signed.
+      - name: Add the Google Maps key
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+        run: |
+          if [ -n "$GOOGLE_MAPS_KEY" ]; then
+            /usr/libexec/PlistBuddy -c "Add :GoogleMapsKey string $GOOGLE_MAPS_KEY" \
+              "$RUNNER_TEMP/JourneyDerived/Build/Products/Release-iphoneos/JourneyControl.app/Info.plist" >/dev/null
+            echo "Google Maps key added."
+          else
+            echo "No GOOGLE_MAPS_KEY secret; the app uses Apple's map."
+          fi
+
       - name: Package real IPA
         run: |
           set -e

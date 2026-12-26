@@ -114,6 +114,8 @@ struct VehicleState: Codable {
     var gpsSpeed = 0.0
     var gpsCourse = 0.0
     var gpsTime: UInt32 = 0
+    /// 2.4.216 (firmware 13.66): recorded speed limit of the road, 0 = unknown.
+    var roadLimit = 0
     var obdConnected = false
     var obdStatus = "waiting"
     var obdResponseRate = 0
@@ -238,7 +240,7 @@ struct VehicleState: Codable {
         case partialState, ownerStatePacket, ownerStateKnown, coreStatePacket, obdTelemetryPacket, gpsStatePacket, wifiStatePacket, cellularStatePacket, vehicleEventPacket, vehicleEventId, vehicleEventType, vehicleEventText, vehicleEventUptime, vehicleEventAgeSeconds, online, benchMode, canLockValid, canLocked, simulatedLocked, simulatedEngineRunning
         case simulatedDoorsOpen, remotePowered, feedbackLock, feedbackUnlock, feedbackStart, feedbackAlarm, trustedPhoneConfigured, authorizedPhoneCount, ownerAdminPhone, pendingOwnerPhone, ownerList, hornActive, headlightsOn, leftSignalOn, rightSignalOn, bcmStateValid
         case cellularNetwork, cellularSignalDBm, cellularEnabled, cellularRegistered, cellularDataAttached, cellularAPN, cellularStatus, hotspotEnabled, hotspotRunning, hotspotSSID, internetRoute, bluetoothRSSI, espSleeping
-        case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
+        case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, roadLimit, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
         case rpm, speedKph, coolantC, intakeAirC, engineLoadPercent, throttlePercent, fuelLevelPercent, fuelLevelValid, engineRuntimeSeconds, controlVoltage
         case batteryVoltage, canAwake, ignitionState, diagnosticCodes
         case obdPendingDiagnosticCodes, obdPermanentDiagnosticCodes, obdDtcBusy, obdDtcResult, obdDtcAgeSec
@@ -355,6 +357,7 @@ struct VehicleState: Codable {
         gpsSpeed = try box.decodeIfPresent(Double.self, forKey: .gpsSpeed) ?? 0
         gpsCourse = try box.decodeIfPresent(Double.self, forKey: .gpsCourse) ?? 0
         gpsTime = try box.decodeIfPresent(UInt32.self, forKey: .gpsTime) ?? 0
+        roadLimit = try box.decodeIfPresent(Int.self, forKey: .roadLimit) ?? 0
         obdConnected = try box.decodeIfPresent(Bool.self, forKey: .obdConnected) ?? ((try compact.decodeIfPresent(Int.self, forKey: .obdConnected) ?? 0) == 1)
         obdStatus = try box.decodeIfPresent(String.self, forKey: .obdStatus) ?? (try compact.decodeIfPresent(String.self, forKey: .obdStatus) ?? "waiting")
         obdResponseRate = try box.decodeIfPresent(Int.self, forKey: .obdResponseRate) ?? (try compact.decodeIfPresent(Int.self, forKey: .obdResponseRate) ?? 0)

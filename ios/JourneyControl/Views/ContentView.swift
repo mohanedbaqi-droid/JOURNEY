@@ -2122,6 +2122,7 @@ struct VehicleMapView: View {
     @State private var selectedTrip: Trip?
     @State private var showTrips = false
     @State private var follow = true
+    @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
         self.vehicle = vehicle
@@ -2275,6 +2276,42 @@ struct VehicleMapView: View {
 
     @ViewBuilder
     private func liveMap(showName: Bool) -> some View {
+        Group {
+            if mapsKey.isEmpty {
+                appleMap(showName: showName)
+            } else {
+                GoogleLiveMap(apiKey: mapsKey, car: carCoordinate, course: vehicle.gpsCourse,
+                              moving: vehicle.gpsSpeed >= 5,
+                              tint: vehicle.online && vehicle.rpmValid
+                                  ? (vehicle.simulatedEngineRunning ? .systemGreen : .systemYellow) : .systemGray,
+                              trips: shownTrips.map { $0.points.map(\.coordinate) },
+                              stops: shownStops.map(\.coordinate),
+                              selected: selectedTrip != nil, follow: follow)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if vehicle.roadLimit > 0 {
+                Text("\(vehicle.roadLimit)")
+                    .font(.headline.bold())
+                    .foregroundStyle(.black)
+                    .frame(width: 44, height: 44)
+                    .background(.white, in: Circle())
+                    .overlay(Circle().stroke(.red, lineWidth: 5))
+                    .padding(10)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let selectedTrip {
+                TripStatsBar(deviceID: deviceKey, trips: [selectedTrip])
+                    .padding(8)
+            }
+        }
+    }
+
+    private var mapsKey: String { GoogleLiveMap.builtInKey.isEmpty ? googleKey : GoogleLiveMap.builtInKey }
+
+    @ViewBuilder
+    private func appleMap(showName: Bool) -> some View {
         Map(position: $position) {
             UserAnnotation()
             // 2.4.126: draw only real trips, not the GPS wandering while parked.
@@ -2318,12 +2355,6 @@ struct VehicleMapView: View {
         .mapControls {
             MapUserLocationButton()
             MapCompass()
-        }
-        .overlay(alignment: .bottom) {
-            if let selectedTrip {
-                TripStatsBar(deviceID: deviceKey, trips: [selectedTrip])
-                    .padding(8)
-            }
         }
     }
 

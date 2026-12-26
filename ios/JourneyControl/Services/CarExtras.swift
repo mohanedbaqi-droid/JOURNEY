@@ -375,6 +375,8 @@ final class CarAlerts {
     }
 
     private func speed(id: String, _ s: VehicleState, now: Date) {
+        // On a road with a recorded limit the board raises the alert itself.
+        if VehicleNotificationService.shared.roadLimitOn(id), s.roadLimit > 0 { return }
         let limit = d.integer(forKey: CarKey.k("journey.alert.speedLimit", id))
         guard limit > 0 else { return }
         let v = s.speedValid ? s.speedKph : Int(s.gpsSpeed.rounded())

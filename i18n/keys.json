@@ -1689,5 +1689,10 @@
 "RPM alert",
 "RPM above the limit: \\(value) RPM",
 "now \\(now)°C",
-"Engine alert limits"
+"Engine alert limits",
+"Use the road's speed limit",
+"Alerts when you are more than 5 km/h over the road's limit. Limits come from OpenStreetMap and many roads have none; those follow the number you set above.",
+"Over the road limit (\\(n[0])): you are doing \\(n[1]) km/h",
+"Google Maps key",
+"Paste your key to use Google's map with traffic. Empty = Apple's map. After changing the key, close and reopen the app."
 ]
