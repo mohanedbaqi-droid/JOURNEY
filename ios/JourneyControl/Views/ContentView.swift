@@ -2352,6 +2352,7 @@ struct VehicleMapView: View {
                 }
             }
         }
+        .mapStyle(.standard(showsTraffic: true))
         .mapControls {
             MapUserLocationButton()
             MapCompass()
