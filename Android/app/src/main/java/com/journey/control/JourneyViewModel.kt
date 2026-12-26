@@ -231,7 +231,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  private var lastCloudWatchAt=0L
  private fun keepCloudWatch(){
   val now=SystemClock.elapsedRealtime()
-  if(!JourneyForeground.active || !mqtt.isConnected() || ble.isLinked() || selectedDeviceID.value.isBlank()){lastCloudWatchAt=0L;return}
+  if(!(JourneyForeground.active || JourneyForeground.car) || !mqtt.isConnected() || ble.isLinked() || selectedDeviceID.value.isBlank()){lastCloudWatchAt=0L;return}
   if(lastCloudWatchAt!=0L && now-lastCloudWatchAt<20000)return
   if(mqtt.publish(selectedDeviceID.value,JourneyProtocol.command(phoneId,"cloud_watch",JSONObject()).toString(),0))lastCloudWatchAt=now
  }

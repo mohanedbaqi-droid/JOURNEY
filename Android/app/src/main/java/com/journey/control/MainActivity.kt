@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,7 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
 class MainActivity:FragmentActivity(){
- private val vm by viewModels<JourneyViewModel>()
+ private val vm by lazy{JourneyCore.acquire(application)}
  private var pendingAction by mutableStateOf<String?>(null)
  private val permissions=registerForActivityResult(
   ActivityResultContracts.RequestMultiplePermissions()
@@ -60,6 +59,12 @@ class MainActivity:FragmentActivity(){
   if(!vm.demoEnabled.value)requestBle()
  }
 
+ override fun onDestroy(){
+  vm.requestBlePermission={}
+  JourneyCore.release(isChangingConfigurations)
+  super.onDestroy()
+ }
+
  override fun onNewIntent(intent:Intent){
   super.onNewIntent(intent)
   setIntent(intent)
@@ -90,4 +95,4 @@ class MainActivity:FragmentActivity(){
 }
 
 /** 2.4.138: set by MainActivity; read by the ViewModel's cloud watch. */
-object JourneyForeground { @Volatile var active=false }
+object JourneyForeground { @Volatile var active=false; /** Android Auto is showing the app. */ @Volatile var car=false }

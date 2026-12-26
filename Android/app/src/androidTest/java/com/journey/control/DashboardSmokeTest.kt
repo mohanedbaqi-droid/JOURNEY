@@ -1,6 +1,9 @@
 package com.journey.control
 
+import android.app.Application
 import android.graphics.Bitmap
+import androidx.car.app.model.PaneTemplate
+import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,7 +29,7 @@ class DashboardSmokeTest {
    val about=device.findObjects(By.text("معلومات")).last()
    about.click()
    assertTrue(device.wait(Until.hasObject(By.text("عن البرنامج")),5000))
-   scrollTo(device,"2.4.218 (189)")
+   scrollTo(device,"2.4.219 (190)")
    assertTrue(device.hasObject(By.text("غير متصل")))
    capture("02-about")
    device.findObjects(By.text("الفحص")).last().click()
@@ -55,6 +58,24 @@ class DashboardSmokeTest {
    assertFalse(device.hasObject(By.text("لم يصل تأكيد؛ تحقق من الاتصال وأعد المحاولة")))
    assertFalse(device.hasObject(By.text("أكد البورد حفظ حد التنبيه")))
    capture("06-esp-health")
+  }
+  androidAutoScreenBuilds()
+ }
+ /** The car screen's templates are checked by the car library as they are built. */
+ private fun androidAutoScreenBuilds(){
+  val i=InstrumentationRegistry.getInstrumentation()
+  i.runOnMainSync{
+   val app=i.targetContext.applicationContext as Application
+   val vm=JourneyCore.acquire(app)
+   val screen=JourneyCarScreen(TestCarContext.createCarContext(app),vm)
+   val before=vm.selectedDeviceID.value
+   vm.selectedDeviceID.value="TEST0001"
+   assertTrue(screen.onGetTemplate() is PaneTemplate)
+   val open=VehicleState(online=true,doorsValid=true,doorKnownMask=0x7E,doorOpenMask=0x02)
+   val dir=File(app.getExternalFilesDir(null),"ui-review").also{it.mkdirs()}
+   File(dir,"07-auto-car.png").outputStream().use{screen.picture(open).compress(Bitmap.CompressFormat.PNG,100,it)}
+   vm.selectedDeviceID.value=before
+   JourneyCore.release()
   }
  }
  /** Swipes up until [text] is on screen; on failure lists what is shown. */
