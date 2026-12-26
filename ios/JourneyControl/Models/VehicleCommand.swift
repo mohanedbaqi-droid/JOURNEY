@@ -43,6 +43,8 @@ enum BenchAction: String, Codable, Hashable {
     /// 2.4.138: the app is on screen; the ESP sends cloud state every second for 35 s.
     case cloudWatch = "cloud_watch"
     case eventAck = "event_ack"
+    /// 2.4.215: the owner's engine temperature and RPM alert limits.
+    case alertLimits = "alert_limits"
     case cellularConfig = "cellular_config"
     case cloudConfig = "cloud_config"
     case cellularTest = "cellular_test"
@@ -330,6 +332,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .eventAck:
             title = JL("تأكيد استلام حدث البورد", "Confirm board event received")
             icon = "checkmark.circle.fill"
+        case .alertLimits:
+            title = JL("حدود تنبيه المحرك", "Engine alert limits")
+            icon = "gauge.with.needle"
         case .cloudConfig:
             title = JL("إعدادات السيرفر", "Server settings")
             icon = "server.rack"

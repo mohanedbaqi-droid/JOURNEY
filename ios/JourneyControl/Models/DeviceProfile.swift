@@ -80,7 +80,7 @@ enum CarKey {
     static let perCarKeys = [
         "care.lastFuelPct", "care.lastFuelAt", "care.tankLiters", "care.manualConsumption",
         "last.outsideTemp", "last.cabinTemp", "journey.care.startlog",
-        "journey.alert.lowFuel", "journey.alert.speedLimit", "journey.alert.cabinHot",
+        "journey.alert.lowFuel", "journey.alert.speedLimit", "journey.alert.coolantLimit", "journey.alert.rpmLimit", "journey.alert.cabinHot",
         "journey.alert.zoneRadius", "journey.alert.zoneLat", "journey.alert.zoneLon",
         "journey.sched.enabled", "journey.sched.hour", "journey.sched.minute", "journey.sched.days",
     ]

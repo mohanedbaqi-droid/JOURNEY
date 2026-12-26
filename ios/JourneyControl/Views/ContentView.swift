@@ -1038,7 +1038,7 @@ struct ContentView: View {
             }
             .font(.caption)
             .foregroundStyle(JourneyTheme.ink.opacity(0.47))
-                Label(JL("RPM والحرارة والأبواب واللايت والإشارات والسرعة والبانزين من إطارات CAN عبر OBD؛ البانزين بعد المعايرة", "RPM, coolant, doors, lights, signals, speed and fuel come from CAN frames through OBD; fuel after calibration."), systemImage: "info.circle.fill")
+                Label(JL("القراءات (الرون والحرارة والأبواب واللايت والإشارات والسرعة والبانزين) تجي من رسائل السيارة، والبانزين يضبط بعد المعايرة.", "RPM, coolant, doors, lights, signals, speed and fuel come from CAN frames through OBD; fuel after calibration."), systemImage: "info.circle.fill")
                 .font(.caption)
                 .foregroundStyle(JourneyTheme.accent)
         }

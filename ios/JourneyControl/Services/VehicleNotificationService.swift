@@ -35,12 +35,23 @@ final class VehicleNotificationService {
 
     @discardableResult
     func notifyVehicleEvent(id: String, type: String, text: String, vehicleName: String,
-                            date: Date? = nil, coolantC: Int? = nil) -> Bool {
+                            date: Date? = nil, coolantC: Int? = nil,
+                            deviceID: String, currentCoolantC: Int? = nil) -> Bool {
         guard !id.isEmpty else { return false }
         // Disabled notification categories still ACK their event to stop ESP replay.
         guard eventAllowed(type) else { return true }
         let key = "journey.vehicle.event.delivered.\(id)"
         if defaults.bool(forKey: key) { return true }
+
+        // 2.4.215: follow this phone's limits, and one alert per five minutes.
+        if type == "coolant_high" || type == "rpm_high" {
+            let value = reading(in: text) ?? Double(coolantC ?? 0)
+            let limit = type == "rpm_high" ? rpmLimit(deviceID) : coolantLimit(deviceID)
+            if limit == 0 || (value > 0 && Int(value) < limit) || !claimAlert(type, vehicleName, at: date ?? Date()) {
+                defaults.set(true, forKey: key)
+                return true
+            }
+        }
 
         // 2.4.140: the start log is recorded silently; only a weak start alerts.
         if type == "battery_start" {
@@ -69,7 +80,7 @@ final class VehicleNotificationService {
 
         let content = UNMutableNotificationContent()
         content.title = vehicleName
-        content.body = body(type: type, text: text, coolantC: coolantC, date: date)
+        content.body = body(type: type, text: text, coolantC: coolantC, date: date, currentCoolantC: currentCoolantC)
         content.sound = .default
         if type.hasPrefix("theft_") {
             content.title = "🚨 " + vehicleName
@@ -85,21 +96,64 @@ final class VehicleNotificationService {
     }
 
     /// The notification text, with the reading and the time of the event when known.
-    private func body(type: String, text: String, coolantC: Int?, date: Date?) -> String {
-        // The board writes the reading inside its own text.
-        let reading = text.split(whereSeparator: { !"0123456789.".contains($0) }).last.flatMap { Double($0) }
+    func coolantLimit(_ id: String) -> Int {
+        defaults.object(forKey: CarKey.k("journey.alert.coolantLimit", id)) as? Int ?? 105
+    }
+
+    func rpmLimit(_ id: String) -> Int {
+        defaults.object(forKey: CarKey.k("journey.alert.rpmLimit", id)) as? Int ?? 0
+    }
+
+    private func claimAlert(_ type: String, _ vehicle: String, at date: Date) -> Bool {
+        let key = "journey.alert.last.\(type).\(vehicle)"
+        if abs(date.timeIntervalSince1970 - defaults.double(forKey: key)) < 300 { return false }
+        defaults.set(date.timeIntervalSince1970, forKey: key)
+        return true
+    }
+
+    // The board writes the reading inside its own text.
+    private func reading(in text: String) -> Double? {
+        text.split(whereSeparator: { !"0123456789.".contains($0) }).last.flatMap { Double($0) }
+    }
+
+    /// Keeps a number with its unit in one piece inside right-to-left text.
+    private func isolated(_ line: String, _ part: String) -> String {
+        line.replacingOccurrences(of: part, with: "\u{2066}" + part + "\u{2069}")
+    }
+
+    private func body(type: String, text: String, coolantC: Int?, date: Date?, currentCoolantC: Int?) -> String {
+        let reading = reading(in: text)
         var line = type.hasPrefix("esp_temperature_") || text.isEmpty ? eventText(for: type) : text
         if type == "coolant_high" {
             line = eventText(for: type)
             if let value = reading.map({ Int($0) }) ?? coolantC, value > 0 {
-                line = JL("حرارة المحرك ارتفعت: \(value)°C", "Engine temperature is high: \(value)°C")
+                line = coolantLine(value)
             }
+        } else if type == "rpm_high", let rpm = reading {
+            line = rpmLine(Int(rpm))
         } else if type == "battery_low", let volts = reading {
             let shown = String(format: "%.1f", volts)
-            line = JL("فولت بطارية السيارة واطي: \(shown) V", "Low vehicle battery voltage: \(shown) V")
+            line = isolated(JL("فولت بطارية السيارة واطي: \(shown) V", "Low vehicle battery voltage: \(shown) V"), "\(shown) V")
         }
-        guard let date else { return line }
-        return line + " — " + timeText(date)
+        guard let date else { return rightToLeft(line) }
+        line += " — \u{2068}" + timeText(date) + "\u{2069}"
+        // An alert that arrives late also says what the engine reads now.
+        if type == "coolant_high", Date().timeIntervalSince(date) > 120, let now = currentCoolantC, now > 0 {
+            line += " — " + isolated(JL("وهسه \(now)°C", "now \(now)°C"), "\(now)°C")
+        }
+        return rightToLeft(line)
+    }
+
+    private func coolantLine(_ value: Int) -> String {
+        isolated(JL("حرارة المحرك ارتفعت: \(value)°C", "Engine temperature is high: \(value)°C"), "\(value)°C")
+    }
+
+    private func rpmLine(_ value: Int) -> String {
+        isolated(JL("الرون تجاوز الحد: \(value) RPM", "RPM above the limit: \(value) RPM"), "\(value) RPM")
+    }
+
+    private func rightToLeft(_ line: String) -> String {
+        ["ar", "ckb", "fa"].contains(JourneyI18n.code) ? "\u{200F}" + line : line
     }
 
     private func timeText(_ date: Date) -> String {
@@ -152,7 +206,7 @@ final class VehicleNotificationService {
         }
     }
 
-    func notifyChanges(from old: VehicleState?, to new: VehicleState, vehicleName: String) {
+    func notifyChanges(from old: VehicleState?, to new: VehicleState, vehicleName: String, deviceID: String) {
         // The first packet only establishes the baseline; it is not an event.
         guard let old else { return }
 
@@ -185,9 +239,13 @@ final class VehicleNotificationService {
         if old.diagnosticCodes != new.diagnosticCodes, !new.diagnosticCodes.isEmpty {
             changes.append(JL("ظهر كود فحص جديد", "New diagnostic code detected"))
         }
-        if old.coolantC < 105, new.coolantC >= 105 {
-            let value = new.coolantC
-            changes.append(JL("حرارة المحرك ارتفعت: \(value)°C", "Engine temperature is high: \(value)°C") + " — " + timeText(Date()))
+        let hot = coolantLimit(deviceID)
+        if hot > 0, old.coolantC < hot, new.coolantC >= hot, claimAlert("coolant_high", vehicleName, at: Date()) {
+            changes.append(rightToLeft(coolantLine(new.coolantC) + " — \u{2068}" + timeText(Date()) + "\u{2069}"))
+        }
+        let revs = rpmLimit(deviceID)
+        if revs > 0, old.rpm < revs, new.rpm >= revs, claimAlert("rpm_high", vehicleName, at: Date()) {
+            changes.append(rightToLeft(rpmLine(new.rpm) + " — \u{2068}" + timeText(Date()) + "\u{2069}"))
         }
 
         guard !changes.isEmpty else { return }

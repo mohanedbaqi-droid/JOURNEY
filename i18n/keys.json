@@ -1684,5 +1684,10 @@
 "Example",
 "These are example figures. Once the board is connected you see your own car's readings; what is available depends on the car.",
 "Engine temperature is high: \\(value)°C",
-"Low vehicle battery voltage: \\(shown) V"
+"Low vehicle battery voltage: \\(shown) V",
+"Engine temperature alert",
+"RPM alert",
+"RPM above the limit: \\(value) RPM",
+"now \\(now)°C",
+"Engine alert limits"
 ]

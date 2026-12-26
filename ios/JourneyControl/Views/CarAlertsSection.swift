@@ -10,6 +10,8 @@ struct CarAlertsSection: View {
     @AppStorage private var lowFuel: Bool
     @AppStorage private var speedLimit: Int
     @AppStorage private var cabinHot: Int
+    @AppStorage private var coolantLimit: Int
+    @AppStorage private var rpmLimit: Int
     @AppStorage private var zoneRadius: Double
     @State private var zoneSaved: Bool
     @State private var zoneMessage: String?
@@ -27,6 +29,8 @@ struct CarAlertsSection: View {
         _lowFuel = AppStorage(wrappedValue: true, k("journey.alert.lowFuel"))
         _speedLimit = AppStorage(wrappedValue: 0, k("journey.alert.speedLimit"))
         _cabinHot = AppStorage(wrappedValue: 45, k("journey.alert.cabinHot"))
+        _coolantLimit = AppStorage(wrappedValue: 105, k("journey.alert.coolantLimit"))
+        _rpmLimit = AppStorage(wrappedValue: 0, k("journey.alert.rpmLimit"))
         _zoneRadius = AppStorage(wrappedValue: 300.0, k("journey.alert.zoneRadius"))
         _zoneSaved = State(initialValue: UserDefaults.standard.object(forKey: k("journey.alert.zoneLat")) != nil)
         _schedOn = AppStorage(wrappedValue: false, k("journey.sched.enabled"))
@@ -65,6 +69,29 @@ struct CarAlertsSection: View {
                     Spacer()
                     Text(speedLimit == 0 ? JL("طافي", "Off") : "\(speedLimit) " + JL("كم/س", "km/h")).foregroundStyle(.secondary)
                 }
+            }
+            // 0 = off.
+            Stepper {
+                HStack {
+                    Text(JL("تنبيه حرارة المحرك", "Engine temperature alert"))
+                    Spacer()
+                    Text(coolantLimit == 0 ? JL("طافي", "Off") : "\(coolantLimit)°").foregroundStyle(.secondary)
+                }
+            } onIncrement: {
+                coolantLimit = coolantLimit == 0 ? 90 : min(125, coolantLimit + 1)
+            } onDecrement: {
+                coolantLimit = coolantLimit <= 90 ? 0 : coolantLimit - 1
+            }
+            Stepper {
+                HStack {
+                    Text(JL("تنبيه الرون", "RPM alert"))
+                    Spacer()
+                    Text(rpmLimit == 0 ? JL("طافي", "Off") : "\(rpmLimit)").foregroundStyle(.secondary)
+                }
+            } onIncrement: {
+                rpmLimit = rpmLimit == 0 ? 2500 : min(7000, rpmLimit + 250)
+            } onDecrement: {
+                rpmLimit = rpmLimit <= 2500 ? 0 : rpmLimit - 250
             }
             Stepper(value: $cabinHot, in: 0...70, step: 5) {
                 HStack {

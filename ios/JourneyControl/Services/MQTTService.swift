@@ -1008,7 +1008,8 @@ final class MQTTService: ObservableObject {
             text: obj["text"] as? String ?? "",
             vehicleName: CarProfiles.name(deviceID),
             date: now,
-            coolantC: (obj["coolantC"] as? NSNumber)?.intValue
+            coolantC: (obj["coolantC"] as? NSNumber)?.intValue,
+            deviceID: deviceID
         )
     }
 
@@ -1426,7 +1427,9 @@ final class MQTTService: ObservableObject {
                 type: state.vehicleEventType,
                 text: state.vehicleEventText,
                 vehicleName: CarProfiles.name(deviceID),
-                date: state.vehicleEventAgeSeconds.map { Date().addingTimeInterval(-$0) }
+                date: state.vehicleEventAgeSeconds.map { Date().addingTimeInterval(-$0) },
+                deviceID: deviceID,
+                currentCoolantC: previous?.coolantC
             )
             if accepted, !state.vehicleEventId.isEmpty {
                 _ = sendESPCommand(
@@ -1658,9 +1661,11 @@ final class MQTTService: ObservableObject {
                 VehicleNotificationService.shared.notifyChanges(
                     from: previous,
                     to: merged,
-                    vehicleName: CarProfiles.name(deviceID)
+                    vehicleName: CarProfiles.name(deviceID),
+                    deviceID: deviceID
                 )
             }
+            syncAlertLimits(deviceID)
             return
         }
 
@@ -1712,8 +1717,28 @@ final class MQTTService: ObservableObject {
         VehicleNotificationService.shared.notifyChanges(
             from: previous,
             to: merged,
-            vehicleName: CarProfiles.name(deviceID)
+            vehicleName: CarProfiles.name(deviceID),
+            deviceID: deviceID
         )
+        syncAlertLimits(deviceID)
+    }
+
+    private var sentAlertLimits: [String: String] = [:]
+    private var alertLimitsTriedAt = Date.distantPast
+
+    /// 2.4.215: the board keeps the alert limits, so it needs them once after a
+    /// change. A phone where they were never touched sends nothing.
+    private func syncAlertLimits(_ deviceID: String) {
+        let store = UserDefaults.standard
+        guard store.object(forKey: CarKey.k("journey.alert.coolantLimit", deviceID)) != nil
+                || store.object(forKey: CarKey.k("journey.alert.rpmLimit", deviceID)) != nil else { return }
+        let notices = VehicleNotificationService.shared
+        let wanted = "\(notices.coolantLimit(deviceID)),\(notices.rpmLimit(deviceID))"
+        guard sentAlertLimits[deviceID] != wanted, Date().timeIntervalSince(alertLimitsTriedAt) > 10 else { return }
+        alertLimitsTriedAt = Date()
+        if sendESPCommand(VehicleCommand(action: .alertLimits, ownerTarget: wanted), to: deviceID) {
+            sentAlertLimits[deviceID] = wanted
+        }
     }
 
     private func ownerCacheKey(for deviceID: String) -> String {
