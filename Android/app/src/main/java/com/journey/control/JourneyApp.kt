@@ -161,14 +161,22 @@ internal val Language=staticCompositionLocalOf{"ar"}
  val angled by vm.angled.collectAsState()
  val device by vm.selectedDeviceID.collectAsState()
  val ctx=LocalContext.current
+ val cars by vm.cars.collectAsState()
+ val car=cars.firstOrNull{it.device==device}
  val photoRevision=CarPhoto.revision.value
  val photo=remember(device,photoRevision){CarPhoto.file(ctx,device).takeIf{it.exists()}?.let{android.graphics.BitmapFactory.decodeFile(it.path)}?.asImageBitmap()}
  Box(Modifier.fillMaxWidth()){
   if(photo!=null)androidx.compose.foundation.Image(photo,null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
   else if(CarList.hasJourneyPhoto(device)||vm.demoEnabled.collectAsState().value)JourneyCarVisual(s,angled)
-  else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.generic_car),null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+  else GenericCarVisual(s,car?.color?:"",car?.plate?:"")
   TireTempOverlay(s,Modifier.matchParentSize())
+  if(s.online&&s.gpsValid&&s.roadLimit>0)RoadLimitSign(s.roadLimit,Modifier.align(Alignment.TopStart))
  }
+}
+@Composable internal fun RoadLimitSign(limit:Int,modifier:Modifier=Modifier)=Box(
+ modifier.padding(8.dp).size(44.dp).background(Color.White,androidx.compose.foundation.shape.CircleShape)
+  .border(5.dp,Color.Red,androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center){
+ Text("$limit",color=Color.Black,fontWeight=FontWeight.Bold,fontSize=15.sp)
 }
 // iPhone status strip: three capsules, cyan when active.
 @Composable private fun StatusStrip(s:VehicleState){

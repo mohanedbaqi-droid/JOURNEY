@@ -25,7 +25,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** 2.4.168: the saved cars. Keyless, commands and data follow the selected one only. */
-data class SavedCar(val device: String, val name: String, val address: String = "")
+data class SavedCar(val device: String, val name: String, val address: String = "", val color: String = "", val plate: String = "")
 
 object CarList {
     /** The bundled layered photos are of the owner's car only. */
@@ -33,11 +33,11 @@ object CarList {
     private fun p(c: Context) = c.getSharedPreferences("journey.cars", Context.MODE_PRIVATE)
     fun load(c: Context): List<SavedCar> = runCatching {
         val a = JSONArray(p(c).getString("cars", "[]"))
-        (0 until a.length()).map { a.getJSONObject(it).run { SavedCar(getString("id"), optString("name"), optString("address")) } }
+        (0 until a.length()).map { a.getJSONObject(it).run { SavedCar(getString("id"), optString("name"), optString("address"), optString("color"), optString("plate")) } }
     }.getOrDefault(emptyList())
     fun save(c: Context, list: List<SavedCar>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.device).put("name", it.name).put("address", it.address)) }
+        list.forEach { a.put(JSONObject().put("id", it.device).put("name", it.name).put("address", it.address).put("color", it.color).put("plate", it.plate)) }
         p(c).edit().putString("cars", a.toString()).apply()
     }
     /** Bluetooth boards this car may use: any with one car, only its own with several. */
@@ -116,6 +116,8 @@ object CarPhoto {
         val old = editing
         var name by remember(old) { mutableStateOf(old?.name ?: "") }
         var id by remember(old) { mutableStateOf(old?.device ?: "") }
+        var color by remember(old) { mutableStateOf(old?.color ?: "") }
+        var plate by remember(old) { mutableStateOf(old?.plate ?: "") }
         val close = { adding = false; editing = null }
         AlertDialog(onDismissRequest = close,
             title = { Text(if (old == null) L("إضافة سيارة", "Add a car") else L("تعديل السيارة", "Edit car")) },
@@ -123,9 +125,14 @@ object CarPhoto {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text(L("اسم السيارة", "Car name")) }, singleLine = true)
                     OutlinedTextField(id, { id = it }, label = { Text("Device ID") }, singleLine = true, enabled = old == null)
+                    OutlinedTextField(plate, { plate = it.take(12) }, label = { Text(L("رقم السيارة", "Plate number")) }, singleLine = true)
+                    if (!CarList.hasJourneyPhoto(id.trim())) {
+                        Text(L("لون السيارة", "Car colour"), fontSize = 13.sp)
+                        CarPaintPicker(color) { color = it }
+                    }
                 }
             },
-            confirmButton = { TextButton({ if (vm.saveCar(id, name)) close() }) { Text(L("حفظ", "Save")) } },
+            confirmButton = { TextButton({ if (vm.saveCar(id, name, color, plate)) close() }) { Text(L("حفظ", "Save")) } },
             dismissButton = { TextButton(close) { Text(L("إلغاء", "Cancel")) } })
     }
 }

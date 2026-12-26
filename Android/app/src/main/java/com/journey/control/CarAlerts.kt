@@ -16,6 +16,17 @@ import java.util.Calendar
 /** Same alerts and scheduled start as the iPhone, each setting per car. */
 object CarAlerts {
     fun prefs(c: Context, id: String) = c.getSharedPreferences("journey.alerts.$id", Context.MODE_PRIVATE)
+    fun coolantLimit(c: Context, id: String) = prefs(c, id).getInt("coolantLimit", 105)
+    fun rpmLimit(c: Context, id: String) = prefs(c, id).getInt("rpmLimit", 0)
+    fun roadLimitOn(c: Context, id: String) = prefs(c, id).getBoolean("roadLimit", true)
+
+    /** "coolant,rpm,road" for the board, or null on a phone that never touched them. */
+    fun wantedLimits(c: Context, id: String): String? {
+        val p = prefs(c, id)
+        if (listOf("coolantLimit", "rpmLimit", "roadLimit").none { p.contains(it) }) return null
+        return "${coolantLimit(c, id)},${rpmLimit(c, id)},${if (roadLimitOn(c, id)) 1 else 0}"
+    }
+
     private val lowFuelSent = HashSet<String>()
     private val speedSentAt = HashMap<String, Long>()
     private val cabinSentAt = HashMap<String, Long>()
@@ -35,7 +46,9 @@ object CarAlerts {
             else if (fuel <= 15 && lowFuelSent.add(id)) say(7780, "⛽️ البانزين قليل", "⛽️ Low fuel", "باقي $fuel%.", "$fuel% left.")
         }
         val limit = p.getInt("speedLimit", 0)
-        if (limit > 0 && s.speedValid && s.speed >= limit && now - (speedSentAt[id] ?: 0) >= 600_000) {
+        // On a road with a recorded limit the board raises the alert itself.
+        val roadHandles = roadLimitOn(c, id) && s.roadLimit > 0
+        if (!roadHandles && limit > 0 && s.speedValid && s.speed >= limit && now - (speedSentAt[id] ?: 0) >= 600_000) {
             speedSentAt[id] = now
             say(7781, "🏎️ سرعة عالية", "🏎️ Speeding", "السيارة ماشية ${s.speed} كم/س، أكثر من الحد اللي حطيته ($limit).", "The car is doing ${s.speed} km/h, above your limit of $limit.")
         }
@@ -122,6 +135,19 @@ object CarAlerts {
     HorizontalDivider()
     toggle(L("البانزين قليل (15%)", "Low fuel (15%)"), p.getBoolean("lowFuel", true)) { edit { putBoolean("lowFuel", it) } }
     stepper(L("تنبيه السرعة", "Speed alert"), p.getInt("speedLimit", 0), 10, 200, L("كم/س", "km/h")) { edit { putInt("speedLimit", it) } }
+    toggle(L("استخدام سرعة الشارع", "Use the road's speed limit"), p.getBoolean("roadLimit", true)) { edit { putBoolean("roadLimit", it) } }
+    Text(L("ينبهك من تعبر حد الشارع بأكثر من 5 كم/س. الحدود من خرائط OpenStreetMap ومو كل الشوارع مسجلة، والشارع اللي ماله حد يمشي على الرقم اللي فوك.",
+        "Alerts when you are more than 5 km/h over the road's limit. Limits come from OpenStreetMap and many roads have none; those follow the number you set above."),
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // 0 = off; the first press up starts at the lowest useful value.
+    @Composable fun ranged(title: String, value: Int, first: Int, step: Int, max: Int, unit: String, set: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f))
+        TextButton({ set(if (value <= first) 0 else value - step) }) { Text("−", fontSize = 20.sp) }
+        Text(if (value == 0) L("طافي", "Off") else "\u2066$value$unit\u2069", fontSize = 13.sp)
+        TextButton({ set(if (value == 0) first else (value + step).coerceAtMost(max)) }) { Text("+", fontSize = 20.sp) }
+    }
+    ranged(L("تنبيه حرارة المحرك", "Engine temperature alert"), p.getInt("coolantLimit", 105), 90, 1, 125, "°") { edit { putInt("coolantLimit", it) } }
+    ranged(L("تنبيه الرون", "RPM alert"), p.getInt("rpmLimit", 0), 2500, 250, 7000, "") { edit { putInt("rpmLimit", it) } }
     stepper(L("السيارة حارة من جوه", "Hot cabin"), p.getInt("cabinHot", 45), 5, 70, "°") { edit { putInt("cabinHot", it) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(L("المكان المحفوظ", "Saved place"), Modifier.weight(1f))

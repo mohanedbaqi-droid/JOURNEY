@@ -62,7 +62,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    // Over Bluetooth the same events arrive inside the state packet.
    if(!demoEnabled.value && device==selectedDeviceID.value && !ble.isLinked()){
     val j=runCatching{JSONObject(payload)}.getOrNull()
-    if(j!=null)VehicleEvents.handle(getApplication(),"",j.optString("event"),j.optString("text"),true)
+    if(j!=null)VehicleEvents.handle(getApplication(),"",j.optString("event"),j.optString("text"),true,device,0,j.optInt("coolantC",0))
    }
   }
  })
@@ -114,6 +114,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
       // Alerts and the scheduled start, only on a fresh reading of the selected car.
       if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)
        runCatching{CarAlerts.check(getApplication(),selectedDeviceID.value,_realState.value){authorizedStart()}}
+      if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)runCatching{syncAlertLimits()}
      }
      BackgroundLog.tick(getApplication(),mqtt.isConnected()){mqtt.publishLog(selectedDeviceID.value,it)}
      val expired=_realState.value.expire(SystemClock.elapsedRealtime())
@@ -124,6 +125,15 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     }
    }
   }
+ }
+
+ private val sentAlertLimits=HashMap<String,String>()
+ /** The board keeps the alert limits, so it needs them once after a change. */
+ private fun syncAlertLimits(){
+  val id=selectedDeviceID.value
+  val wanted=CarAlerts.wantedLimits(getApplication(),id)?:return
+  if(sentAlertLimits[id]==wanted||!_realState.value.online)return
+  if(send("alert_limits",JSONObject().put("ownerTarget",wanted)))sentAlertLimits[id]=wanted
  }
 
  private var lastHousekeepingAt=0L
@@ -248,11 +258,11 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
 
  private fun setCars(list:List<SavedCar>){cars.value=list;CarList.save(getApplication(),list)}
  /** Adds a car or renames it; false when the Device ID is not usable. */
- fun saveCar(device:String,name:String):Boolean{
+ fun saveCar(device:String,name:String,color:String="",plate:String=""):Boolean{
   val id=device.trim()
   if(id.isEmpty()||id.length>120||id.any{it=='/'||it=='#'||it=='+'})return false
   val old=cars.value.firstOrNull{it.device==id}
-  val car=SavedCar(id,name.trim().ifEmpty{id},old?.address?:"")
+  val car=SavedCar(id,name.trim().ifEmpty{id},old?.address?:"",color,plate.trim())
   setCars(if(old==null)cars.value+car else cars.value.map{if(it.device==id)car else it})
   if(selectedDeviceID.value.isBlank()||cars.value.size==1)selectCar(id)
   else ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value)
@@ -343,7 +353,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    _realState.value=next
    publish(next)
    if(next.eventType.isNotBlank()){
-    val shown=VehicleEvents.handle(getApplication(),next.eventId,next.eventType,next.eventText,source=="MQTT")
+    val shown=VehicleEvents.handle(getApplication(),next.eventId,next.eventType,next.eventText,source=="MQTT",selectedDeviceID.value,next.eventAgeSec,if(old.coolantValid)old.coolant else 0)
     if(shown&&next.eventId.isNotBlank()&&source!="MQTT")ble.send(JourneyProtocol.command(phoneId,"event_ack",JSONObject().put("ownerTarget",next.eventId)))
    }
    _status.value=if(source=="MQTT")"MQTT_CONNECTED"else "CONNECTED"

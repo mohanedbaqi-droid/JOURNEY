@@ -36,6 +36,10 @@ import kotlinx.coroutines.delay
    layer(R.drawable.journey_layer_passenger_mirror,!s.doorOpen(0x04))
    layer(R.drawable.journey_layer_driver_door,s.doorOpen(0x02))
    layer(R.drawable.journey_layer_passenger_door,s.doorOpen(0x04))
+   // The project name and logo on the bonnet, as on the iPhone.
+   BoxWithConstraints(Modifier.fillMaxSize()){
+    Image(painterResource(R.drawable.gen_hood_dark),null,Modifier.fillMaxSize().offset(y=maxWidth*(18f/1920f)),contentScale=ContentScale.Fit)
+   }
    layer(R.drawable.journey_layer_red_d_r_l,s.drl&&!s.lowBeam)
    layer(R.drawable.journey_layer_low_beam,s.lowBeam)
    layer(R.drawable.journey_layer_projectors,s.projectors)

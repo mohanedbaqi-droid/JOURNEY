@@ -1694,5 +1694,13 @@
 "Alerts when you are more than 5 km/h over the road's limit. Limits come from OpenStreetMap and many roads have none; those follow the number you set above.",
 "Over the road limit (\\(n[0])): you are doing \\(n[1]) km/h",
 "Google Maps key",
-"Paste your key to use Google's map with traffic. Empty = Apple's map. After changing the key, close and reopen the app."
+"Paste your key to use Google's map with traffic. Empty = Apple's map. After changing the key, close and reopen the app.",
+"RPM above the limit",
+"Over the road limit",
+"Engine temperature is high: {0}",
+"RPM above the limit: {0}",
+"Over the road limit ({0}): you are doing {1} km/h",
+"Low vehicle battery voltage: {0}",
+"now {0}",
+"Plate number"
 ]

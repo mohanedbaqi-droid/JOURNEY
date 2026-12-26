@@ -211,6 +211,7 @@ enum CarLocationShare {
 final class CarWatch {
     static let shared = CarWatch()
     private var serverUpSince: Date?
+    private var lastTickAt: Date?
     private var staleSent: Set<String> = []
     private let nightKey = "journey.carwatch.nightDay"
 
@@ -218,6 +219,11 @@ final class CarWatch {
     func tick() {
         let s = MQTTService.shared
         let now = Date()
+        // The watchdog runs every 15 s. A longer gap means iOS had the app
+        // asleep: the old connection still says "connected" and every last
+        // report looks old, so start counting the 5 minutes again.
+        if let last = lastTickAt, now.timeIntervalSince(last) > 45 { serverUpSince = nil }
+        lastTickAt = now
         if s.connection == .connected {
             if serverUpSince == nil { serverUpSince = now }
         } else {

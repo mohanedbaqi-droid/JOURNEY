@@ -474,6 +474,8 @@ object VehicleEvents {
         "engine_started_obd" -> if (en) JourneyI18n.t("Engine started") else "تم تشغيل السيارة"
         "engine_stopped_obd" -> if (en) JourneyI18n.t("Engine stopped") else "تم إطفاء السيارة"
         "coolant_high" -> if (en) JourneyI18n.t("Warning: high engine temperature") else "تحذير: حرارة المحرك مرتفعة"
+        "rpm_high" -> if (en) JourneyI18n.t("RPM above the limit") else "الرون تجاوز الحد"
+        "road_limit" -> if (en) JourneyI18n.t("Over the road limit") else "عبرت سرعة الشارع"
         "battery_low" -> if (en) JourneyI18n.t("Warning: low car battery voltage") else "تحذير: فولت بطارية السيارة منخفض"
         "theft_door_open" -> if (en) JourneyI18n.t("Alert: a door opened while the car is locked") else "تنبيه: انفتح باب والسيارة مقفولة"
         "theft_engine_start" -> if (en) JourneyI18n.t("Alert: the engine started without your phone nearby") else "تنبيه: السيارة اشتغلت وتلفونك مو قريب"
@@ -483,12 +485,58 @@ object VehicleEvents {
         "esp_temperature_high" -> if (en) JourneyI18n.t("Warning: high board chip temperature") else "تنبيه: حرارة شريحة البورد مرتفعة"
         else -> null
     }
+    private val limitAt = HashMap<String, Long>()
+    private fun ltr(part: String) = "\u2066$part\u2069"
+
+    /** The notification text with the reading and the time of the event.
+     *  [ageSec] is null when unknown; [coolantNow] is what the engine reads now. */
+    private fun body(c: Context, type: String, text: String, ageSec: Int?, coolantNow: Int): String? {
+        val en = CareText.en(c)
+        val numbers = Regex("[0-9]+(\\.[0-9]+)?").findAll(text).map { it.value }.toList()
+        val reading = numbers.lastOrNull()?.toDoubleOrNull()
+        var line = label(en, type) ?: text.ifBlank { return null }
+        when {
+            type == "coolant_high" -> {
+                val v = reading?.toInt() ?: coolantNow
+                if (v > 0) line = if (en) JourneyI18n.t("Engine temperature is high: ${ltr("$v°C")}") else "حرارة المحرك ارتفعت: ${ltr("$v°C")}"
+            }
+            type == "rpm_high" && reading != null ->
+                line = if (en) JourneyI18n.t("RPM above the limit: ${ltr("${reading.toInt()} RPM")}") else "الرون تجاوز الحد: ${ltr("${reading.toInt()} RPM")}"
+            type == "road_limit" && numbers.size == 2 ->
+                line = if (en) JourneyI18n.t("Over the road limit (${numbers[0]}): you are doing ${ltr(numbers[1])} km/h")
+                    else "عبرت سرعة الشارع (${numbers[0]}): سرعتك ${ltr(numbers[1])} كم/س"
+            type == "battery_low" && reading != null ->
+                line = if (en) JourneyI18n.t("Low vehicle battery voltage: ${ltr("%.1f V".format(java.util.Locale.US, reading))}")
+                    else "فولت بطارية السيارة واطي: ${ltr("%.1f V".format(java.util.Locale.US, reading))}"
+        }
+        if (ageSec == null) return line
+        val at = System.currentTimeMillis() - ageSec * 1000L
+        val format = if (ageSec < 12 * 3600) java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+            else java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+        line += " — \u2068" + format.format(java.util.Date(at)) + "\u2069"
+        // An alert that arrives late also says what the engine reads now.
+        if (type == "coolant_high" && ageSec > 120 && coolantNow > 0)
+            line += " — " + if (en) JourneyI18n.t("now ${ltr("$coolantNow°C")}") else "وهسه ${ltr("$coolantNow°C")}"
+        return line
+    }
+
     /** Returns true when shown (or deliberately skipped), so the ESP may drop it. */
-    fun handle(c: Context, id: String, type: String, text: String, cloud: Boolean): Boolean {
+    fun handle(c: Context, id: String, type: String, text: String, cloud: Boolean,
+               car: String = "", ageSec: Int? = null, coolantNow: Int = 0): Boolean {
         if (type.isBlank()) return false
         val key = id.ifBlank { "$type.${System.currentTimeMillis() / 30000}" }
         if (!seen.add(key)) return true
         if (seen.size > 200) seen.remove(seen.first())
+        if (type == "road_limit" && !CarAlerts.roadLimitOn(c, car)) return true
+        // Follow this phone's limits, and one engine alert per five minutes.
+        if (type == "coolant_high" || type == "rpm_high") {
+            val value = Regex("[0-9]+(\\.[0-9]+)?").findAll(text).lastOrNull()?.value?.toDoubleOrNull() ?: 0.0
+            val limit = if (type == "rpm_high") CarAlerts.rpmLimit(c, car) else CarAlerts.coolantLimit(c, car)
+            val at = System.currentTimeMillis() - (ageSec ?: 0) * 1000L
+            if (limit == 0 || (value > 0 && value < limit)) return true
+            if (kotlin.math.abs(at - (limitAt["$type.$car"] ?: 0L)) < 300_000) return true
+            limitAt["$type.$car"] = at
+        }
         // 2.4.140: the start log is recorded silently; only a weak start alerts.
         if (type == "battery_start") {
             val nums = Regex("[0-9]+\\.[0-9]+").findAll(text).mapNotNull { it.value.toDoubleOrNull() }.filter { it in 5.0..20.0 }.toList()
@@ -505,7 +553,7 @@ object VehicleEvents {
         val theft = type.startsWith("theft_")
         if (theft && !CareText.flag(c, "notifyTheft", true)) return true
         val en = CareText.en(c)
-        val body = label(en, type) ?: text.ifBlank { return true }
+        val body = body(c, type, text, ageSec, coolantNow) ?: return true
         CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 Sayarti IQ" else "Sayarti IQ", body, urgent = theft)
         return true
     }
@@ -534,10 +582,15 @@ object StartLog {
 /** 2.4.140: "the car stopped reporting" and the 11 pm lock reminder. */
 object CarWatch {
     private var serverUpSince = 0L
+    private var lastTickAt = 0L
     private var staleSent = false
     /** [stateAge]: ms since the last state from the car (BLE or server), -1 = none yet. */
     fun tick(c: Context, serverUp: Boolean, stateAge: Long, s: VehicleState) {
         val now = android.os.SystemClock.elapsedRealtime()
+        // Ticks every 15 s. A longer gap means the phone had the app asleep:
+        // start counting the 5 minutes online again before blaming the car.
+        if (lastTickAt != 0L && now - lastTickAt > 45_000) serverUpSince = 0L
+        lastTickAt = now
         serverUpSince = if (serverUp) (if (serverUpSince == 0L) now else serverUpSince) else 0L
         val en = CareText.en(c)
         if (stateAge < 0) return
