@@ -379,20 +379,31 @@ internal val Language=staticCompositionLocalOf{"ar"}
 }
 @Composable private fun telemetryStatus(s:VehicleState)=when{!s.online->L("البورد غير متصل","Board disconnected");!s.rpmValid->L("قراءة المحرك غير متاحة","Engine reading unavailable");s.obdConnected&&s.engineRunning->L("OBD مباشر • المحرك شغال","Live OBD • Engine running");s.obdConnected->L("OBD مباشر","Live OBD");else->L("بانتظار OBD","Waiting for OBD")}
 // iPhone vehicle data card: 3 + 3 values, then GPS / OBD and the source note.
-@Composable private fun Telemetry(s:VehicleState)=GlassCard{
+@Composable private fun Telemetry(s:VehicleState){
+ // 2.4.210 parity: before a car is added, example figures, clearly marked.
+ if(CarList.load(LocalContext.current).isEmpty())SampleTelemetry() else LiveTelemetry(s)
+}
+@Composable private fun SampleTelemetry()=GlassCard{
+ Row(verticalAlignment=Alignment.CenterVertically){Text(L("بيانات السيارة","Vehicle data"),fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.weight(1f));Text(L("مثال للعرض","Example"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFFFF9F43))}
+ HorizontalDivider(color=MaterialTheme.colorScheme.onSurface.copy(alpha=.08f))
+ listOf("RPM" to "850",L("السرعة","Speed") to "0 km/h",L("الحرارة","Temperature") to "90°C",L("فولت البطارية","Battery voltage") to "14.10 V",L("بنزين","Fuel") to "65%",L("الكير","Gear") to "P").chunked(3).forEach{row->
+  Row(Modifier.fillMaxWidth()){row.forEach{(label,value)->Metric(label,value,Modifier.weight(1f))}}
+ }
+ Text(L("هذي أرقام للعرض فقط. بعد ربط البورد تطلع قراءات سيارتك، والمتوفر منها يختلف حسب نوع السيارة.","These are example figures. Once the board is connected you see your own car's readings; what is available depends on the car."),fontSize=12.sp,color=Cyan)
+}
+@Composable private fun LiveTelemetry(s:VehicleState)=GlassCard{
  val ink=MaterialTheme.colorScheme.onSurface
  Row(verticalAlignment=Alignment.CenterVertically){Text(L("بيانات السيارة","Vehicle data"),fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.weight(1f));Text(telemetryStatus(s),fontSize=12.sp,color=Cyan.copy(alpha=.75f))}
  HorizontalDivider(color=ink.copy(alpha=.08f))
  // 2.4.167: only what this car has ever reported.
  val ctx=LocalContext.current
- val coolantNow=if(s.online&&s.coolantValid)s.coolant else CarWeather.temperature.value?.let{Math.round(it).toInt()}?:CarPresence.outside(ctx,s)
  val items=buildList{
   if(CarPresence.has(ctx,"rpm"))add("RPM" to if(s.online&&s.rpmValid)"${s.rpm}"else "0")
   if(CarPresence.has(ctx,"speed"))add(L("السرعة","Speed") to "${if(s.online&&s.speedValid)s.speed else 0} km/h")
-  if(CarPresence.has(ctx,"coolant"))add(L("الحرارة","Temperature") to (coolantNow?.let{"$it°C"}?:"—"))
-  if(s.battery>0)add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,s.battery))
+  CarPresence.coolant(ctx,s)?.let{add(L("الحرارة","Temperature") to "$it°C")}
+  CarPresence.volts(ctx,s)?.let{add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,it))}
   CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
-  add(L("الكير","Gear") to if(s.online&&s.obdConnected&&s.gearValid&&s.gear.isNotBlank())s.gear else "P")
+  CarPresence.gear(ctx,s)?.let{add(L("الكير","Gear") to it)}
  }
  items.chunked(3).forEach{row->
   Row(Modifier.fillMaxWidth()){

@@ -25,13 +25,18 @@ object CarPresence {
         s.cabinTemp?.let { e.putFloat("cabin", it.toFloat()) }
         if (s.rpmValid) has("rpm")
         if (s.speedValid) has("speed")
-        if (s.coolantValid) has("coolant")
+        if (s.coolantValid) { has("coolant"); e.putInt("coolant.value", s.coolant) }
         if (s.fuelValid) { has("fuel"); e.putInt("fuel.value", s.fuel) }
-        if (s.gearValid && s.gear.isNotBlank()) has("gear")
+        if (s.gearValid && s.gear.isNotBlank()) { has("gear"); e.putString("gear.value", s.gear) }
+        if (s.battery > 0) e.putFloat("volts.value", s.battery.toFloat())
         e.apply()
     }
     fun has(c: Context, k: String) = p(c).getBoolean("has.$k", false)
     fun fuel(c: Context): Int? = if (p(c).contains("fuel.value")) p(c).getInt("fuel.value", 0) else null
+    // 2.4.208 parity: the last real reading stays on screen; nil until reported once.
+    fun coolant(c: Context, s: VehicleState): Int? = if (s.online && s.coolantValid) s.coolant else if (p(c).contains("coolant.value")) p(c).getInt("coolant.value", 0) else null
+    fun gear(c: Context, s: VehicleState): String? = if (s.online && s.gearValid && s.gear.isNotBlank()) s.gear else p(c).getString("gear.value", null)
+    fun volts(c: Context, s: VehicleState): Double? = if (s.battery > 0) s.battery else if (p(c).contains("volts.value")) p(c).getFloat("volts.value", 0f).toDouble() else null
     fun outside(c: Context, s: VehicleState): Int? = s.outsideTemp ?: if (p(c).contains("outside")) p(c).getInt("outside", 0) else null
     fun cabin(c: Context, s: VehicleState): Double? = s.cabinTemp ?: if (p(c).contains("cabin")) p(c).getFloat("cabin", 0f).toDouble() else null
     /** FL, FR, RL, RR; null for a wheel that was never read. */
