@@ -176,7 +176,7 @@ final class CarCareStore: ObservableObject {
         if running {
             let off = stamp("offSince", id)
             if off > 0 {
-                if now - off >= 60 {
+                if now - off >= 30 {
                     setStamp("windowUntil", id, now + 900)
                     // Compare with the level the car had before it stopped, not an older one.
                     let before = Double(defaults.integer(forKey: CarKey.k("care.lastFuelPct", id)))
@@ -215,7 +215,7 @@ final class CarCareStore: ObservableObject {
 
     /// The gauge float sloshes while driving (braking, turns, slopes), so
     /// 2.4.161: a rise only counts as a refuel when ALL of these hold:
-    ///  - the engine was off (or the car unheard) for 1+ minute just before; the
+    ///  - the engine was off for 30+ s (or the car unheard for 60+ s) just before; the
     ///    refuel window then stays open for 15 minutes,
     ///  - the last 4 readings are more than 10 L above the level before the stop
     ///    and each at least 4 % above it,
