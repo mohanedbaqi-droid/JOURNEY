@@ -70,6 +70,7 @@ enum CarCatalog {
         .init(key: "chevrolet-malibu", brand: "Chevrolet", brandAr: "شفروليه", model: "Malibu", modelAr: "ماليبو", shapes: [2008...2012, 2013...2015, 2016...2024]),
         .init(key: "chevrolet-cruze", brand: "Chevrolet", brandAr: "شفروليه", model: "Cruze", modelAr: "كروز", shapes: [2009...2015, 2016...2019]),
         .init(key: "chevrolet-traverse", brand: "Chevrolet", brandAr: "شفروليه", model: "Traverse", modelAr: "ترافرس", shapes: [2009...2017, 2018...2023, 2024...2025]),
+        .init(key: "chevrolet-equinox", brand: "Chevrolet", brandAr: "شفروليه", model: "Equinox", modelAr: "إكوينوكس", shapes: [2005...2009, 2010...2017, 2018...2021, 2022...2024, 2025...2025]),
         .init(key: "chevrolet-captiva", brand: "Chevrolet", brandAr: "شفروليه", model: "Captiva", modelAr: "كابتيفا", shapes: [2007...2017, 2019...2025]),
         .init(key: "chevrolet-optra", brand: "Chevrolet", brandAr: "شفروليه", model: "Optra", modelAr: "أوبترا", shapes: [2005...2013]),
         .init(key: "chevrolet-aveo", brand: "Chevrolet", brandAr: "شفروليه", model: "Aveo", modelAr: "أفيو", shapes: [2005...2011, 2012...2017]),
