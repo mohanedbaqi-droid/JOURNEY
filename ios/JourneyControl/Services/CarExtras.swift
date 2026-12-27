@@ -318,13 +318,39 @@ final class LeaveReminder {
     }
 }
 
+/// 2.4.237: several saved places per car (home, work, office...).
+struct SavedPlace: Codable, Identifiable, Equatable {
+    var id = UUID().uuidString
+    var name: String
+    var lat: Double
+    var lon: Double
+    var radius: Double = 300
+
+    static func load(_ carID: String) -> [SavedPlace] {
+        let d = UserDefaults.standard
+        if let data = d.data(forKey: CarKey.k("journey.alert.places", carID)) {
+            return (try? JSONDecoder().decode([SavedPlace].self, from: data)) ?? []
+        }
+        // The single place saved by earlier versions becomes the first one.
+        let latKey = CarKey.k("journey.alert.zoneLat", carID)
+        guard d.object(forKey: latKey) != nil else { return [] }
+        let radius = d.double(forKey: CarKey.k("journey.alert.zoneRadius", carID))
+        return [SavedPlace(id: "old", name: JL("المكان المحفوظ", "Saved place"), lat: d.double(forKey: latKey),
+                           lon: d.double(forKey: CarKey.k("journey.alert.zoneLon", carID)), radius: radius > 0 ? radius : 300)]
+    }
+
+    static func save(_ list: [SavedPlace], _ carID: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(list), forKey: CarKey.k("journey.alert.places", carID))
+    }
+}
+
 // MARK: - 2.4.147: low fuel, speed, home zone and hot cabin alerts
 
 /// Phone-side alerts, checked every 15 s with the server watchdog.
 /// Settings (UserDefaults):
 ///  journey.alert.lowFuel      Bool, default on (15 %)
 ///  journey.alert.speedLimit   Int km/h, 0 = off
-///  journey.alert.zoneLat/Lon  the saved place; zoneRadius in metres
+///  journey.alert.places       saved places (SavedPlace list, JSON)
 ///  journey.alert.cabinHot     Int °C, 0 = off (default 45)
 @MainActor
 final class CarAlerts {
@@ -401,18 +427,22 @@ final class CarAlerts {
     }
 
     private func zone(id: String, _ s: VehicleState) {
-        guard d.object(forKey: CarKey.k("journey.alert.zoneLat", id)) != nil, s.gpsValid, s.latitude != 0 else { return }
-        let center = CLLocation(latitude: d.double(forKey: CarKey.k("journey.alert.zoneLat", id)), longitude: d.double(forKey: CarKey.k("journey.alert.zoneLon", id)))
-        let r = max(d.double(forKey: CarKey.k("journey.alert.zoneRadius", id)), 100)
-        let dist = CLLocation(latitude: s.latitude, longitude: s.longitude).distance(from: center)
-        // 20 % hysteresis so GPS drift at the edge does not flip it.
-        let now: Bool
-        if dist < r * 0.8 { now = true } else if dist > r * 1.2 { now = false } else { return }
-        defer { inZone[id] = now }
-        guard let was = inZone[id], was != now else { return }
-        journeyNotify("journey.alert.zone.\(id)", now ? JL("🏠 السيارة وصلت", "🏠 Car arrived") : JL("🚗 السيارة طلعت", "🚗 Car left"),
-                      now ? JL("السيارة وصلت للمكان المحفوظ.", "The car reached the saved place.")
-                          : JL("السيارة طلعت من المكان المحفوظ.", "The car left the saved place."))
+        guard s.gpsValid, s.latitude != 0 else { return }
+        let here = CLLocation(latitude: s.latitude, longitude: s.longitude)
+        for place in SavedPlace.load(id) {
+            let key = "\(id).\(place.id)"
+            let r = max(place.radius, 100)
+            let dist = here.distance(from: CLLocation(latitude: place.lat, longitude: place.lon))
+            // 20 % hysteresis so GPS drift at the edge does not flip it.
+            let now: Bool
+            if dist < r * 0.8 { now = true } else if dist > r * 1.2 { now = false } else { continue }
+            let was = inZone[key]
+            inZone[key] = now
+            guard let was, was != now else { continue }
+            journeyNotify("journey.alert.zone.\(key)", now ? JL("🏠 السيارة وصلت", "🏠 Car arrived") : JL("🚗 السيارة طلعت", "🚗 Car left"),
+                          now ? JL("السيارة وصلت إلى: \(place.name)", "The car reached: \(place.name)")
+                              : JL("السيارة طلعت من: \(place.name)", "The car left: \(place.name)"))
+        }
     }
 
     private func cabin(id: String, _ s: VehicleState, now: Date) {

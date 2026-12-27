@@ -66,6 +66,7 @@ struct TripsSheet: View {
             }
             .onAppear {
                 if let first = days.first, !days.contains(day) { day = first }
+                mqtt.refreshTrack(deviceID)
             }
         }
     }

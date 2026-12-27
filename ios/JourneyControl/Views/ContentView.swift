@@ -233,6 +233,7 @@ struct ContentView: View {
                 // trigger onAppear. Wake BLE proactively so no button press is
                 // required to make the ESP connect.
                 mqtt.resumeBluetooth(for: device.deviceID)
+                mqtt.refreshTrack(device.deviceID)
             }
             .onChange(of: devices.selectedDevice?.deviceID, initial: false) { _, _ in
                 guard !demoEnabled, let device = devices.selectedDevice else { return }

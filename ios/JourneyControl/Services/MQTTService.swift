@@ -913,6 +913,7 @@ final class MQTTService: ObservableObject {
         }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3))
+            self?.requestMissedEvents()
             self?.requestTrackSync(deviceID)
         }
     }
@@ -922,12 +923,23 @@ final class MQTTService: ObservableObject {
     private var trackSyncBuffer: [TrackPoint] = []
 
     /// Asks the main board for the points it recorded since the last sync.
-    func requestTrackSync(_ deviceID: String) {
+    /// 2.4.237: at most every 30 minutes on its own (opening the map or the app).
+    private var lastAutoTrackSyncAt = Date.distantPast
+    func refreshTrack(_ deviceID: String) {
+        guard Date().timeIntervalSince(lastAutoTrackSyncAt) > 1800 else { return }
+        lastAutoTrackSyncAt = Date()
+        requestTrackSync(deviceID)
+    }
+
+    func requestTrackSync(_ deviceID: String, after: UInt32? = nil) {
         let id = UUID().uuidString
         trackSyncID = id
         trackSyncBuffer = []
         let packet: [String: Any] = ["schema": 1, "action": "track_get", "id": id,
-                                     "phoneID": AppConfig.phoneID, "since": Int(TripStore.shared.lastSynced(deviceID))]
+                                     "phoneID": AppConfig.phoneID,
+                                     // Always re-read the last 48 h: points lost on the way get filled in.
+                                     "since": Int(after ?? min(TripStore.shared.lastSynced(deviceID),
+                                                               UInt32(max(0, Date().timeIntervalSince1970 - 172800))))]
         if publishFirmwarePacket(packet, to: deviceID) {
             TripStore.shared.syncStatus = JL("مزامنة المسار…", "Syncing trips…")
         }
@@ -946,9 +958,11 @@ final class MQTTService: ObservableObject {
         let received = trackSyncBuffer
         trackSyncBuffer = []
         TripStore.shared.merge(deviceID: deviceID, history: received)
-        if let last = received.map(\.t).max() { TripStore.shared.setLastSynced(deviceID, UInt32(last)) }
+        // Move the mark only when every point the board counted really arrived.
+        let sent = (json["n"] as? NSNumber)?.intValue ?? received.count
+        if received.count >= sent, let last = received.map(\.t).max() { TripStore.shared.setLastSynced(deviceID, UInt32(last)) }
         TripStore.shared.syncStatus = received.isEmpty ? "" : JL("تمت مزامنة ", "Synced ") + "\(received.count)"
-        if json["more"] as? Bool == true { requestTrackSync(deviceID) }
+        if json["more"] as? Bool == true, let last = received.map(\.t).max() { requestTrackSync(deviceID, after: UInt32(last)) }
     }
 
     /// Demo must suspend the underlying CoreBluetooth session, not just UI commands.
@@ -967,6 +981,7 @@ final class MQTTService: ObservableObject {
     /// The background watchdog only reconnects when the link is down.
     func ensureCloudConnected(staleAfter: TimeInterval = 4) {
         guard isConfigured, !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return }
+        if connection == .connected { requestMissedEvents() }
         if connection == .connecting, let started = connectStartedAt,
            Date().timeIntervalSince(started) < 10 { return }
         if connection == .connected, let live = client {
@@ -993,24 +1008,46 @@ final class MQTTService: ObservableObject {
     /// keyless lock/unlock, warnings). Over Bluetooth the same events arrive
     /// with an ACK id, so skip them here while the phone is linked.
     private func receiveCloudEvent(_ payload: String, deviceID: String) {
-        guard !bluetooth.isConnected(to: deviceID),
-              let data = payload.data(using: .utf8),
+        guard let data = payload.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let type = obj["event"] as? String, !type.isEmpty
         else { return }
         let now = Date()
-        if let last = lastCloudEventAt[type], now.timeIntervalSince(last) < 30 { return }
-        lastCloudEventAt[type] = now
-        let uptime = (obj["uptimeSeconds"] as? NSNumber)?.intValue ?? Int(now.timeIntervalSince1970)
+        var date = now
+        var id: String
+        // 2.4.237 (firmware 13.69): events carry the board's own id and their
+        // age, and can be sent again, so nothing is lost while the app sleeps.
+        if let boardID = obj["id"] as? String, !boardID.isEmpty {
+            let age = (obj["ageSeconds"] as? NSNumber)?.doubleValue ?? 0
+            if age > 6 * 3600 || (type.hasPrefix("keyless_presence") && age > 120) { return }
+            date = now.addingTimeInterval(-age)
+            id = boardID    // same id as over Bluetooth, so it alerts once
+        } else {
+            guard !bluetooth.isConnected(to: deviceID) else { return }
+            if let last = lastCloudEventAt[type], now.timeIntervalSince(last) < 30 { return }
+            lastCloudEventAt[type] = now
+            let uptime = (obj["uptimeSeconds"] as? NSNumber)?.intValue ?? Int(now.timeIntervalSince1970)
+            id = "cloud.\(deviceID).\(type).\(uptime)"
+        }
         _ = VehicleNotificationService.shared.notifyVehicleEvent(
-            id: "cloud.\(deviceID).\(type).\(uptime)",
+            id: id,
             type: type,
             text: obj["text"] as? String ?? "",
             vehicleName: CarProfiles.name(deviceID),
-            date: now,
+            date: date,
             coolantC: (obj["coolantC"] as? NSNumber)?.intValue,
             deviceID: deviceID
         )
+    }
+
+    /// Ask the board to send its stored events again (at most every 2 minutes).
+    private var lastEventsRequestAt = Date.distantPast
+    func requestMissedEvents() {
+        guard let deviceID = subscribedCloudDeviceID,
+              Date().timeIntervalSince(lastEventsRequestAt) > 120 else { return }
+        let packet: [String: Any] = ["schema": 1, "action": "events_get", "id": UUID().uuidString,
+                                     "phoneID": AppConfig.phoneID]
+        if publishFirmwarePacket(packet, to: deviceID) { lastEventsRequestAt = Date() }
     }
 
     func disconnect() {

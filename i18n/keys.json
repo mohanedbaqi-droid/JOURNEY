@@ -1740,5 +1740,13 @@
 "Petrol you fill",
 "Petrol",
 "Regular petrol, price per litre",
-"Premium petrol, price per litre"
+"Premium petrol, price per litre",
+"Saved places",
+"Work",
+"Office",
+"Another place…",
+"Place name",
+"The car reached: {0}",
+"The car left: {0}",
+"Alerts when fuel drops below 15%, the car goes faster than the limit, the car leaves or reaches a saved place (like home or work), or the cabin gets hot while the car is off."
 ]

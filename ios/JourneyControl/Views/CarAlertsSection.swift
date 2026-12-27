@@ -16,8 +16,9 @@ struct CarAlertsSection: View {
     @AppStorage private var cabinHot: Int
     @AppStorage private var coolantLimit: Int
     @AppStorage private var rpmLimit: Int
-    @AppStorage private var zoneRadius: Double
-    @State private var zoneSaved: Bool
+    @State private var places: [SavedPlace]
+    @State private var askName = false
+    @State private var newName = ""
     @State private var zoneMessage: String?
 
     @AppStorage private var schedOn: Bool
@@ -38,8 +39,7 @@ struct CarAlertsSection: View {
         _cabinHot = AppStorage(wrappedValue: 45, k("journey.alert.cabinHot"))
         _coolantLimit = AppStorage(wrappedValue: 105, k("journey.alert.coolantLimit"))
         _rpmLimit = AppStorage(wrappedValue: 0, k("journey.alert.rpmLimit"))
-        _zoneRadius = AppStorage(wrappedValue: 300.0, k("journey.alert.zoneRadius"))
-        _zoneSaved = State(initialValue: UserDefaults.standard.object(forKey: k("journey.alert.zoneLat")) != nil)
+        _places = State(initialValue: SavedPlace.load(deviceID))
         _schedOn = AppStorage(wrappedValue: false, k("journey.sched.enabled"))
         _schedHour = AppStorage(wrappedValue: 7, k("journey.sched.hour"))
         _schedMinute = AppStorage(wrappedValue: 0, k("journey.sched.minute"))
@@ -126,31 +126,41 @@ struct CarAlertsSection: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(JL("المكان المحفوظ", "Saved place"))
+                    Text(JL("الأماكن المحفوظة", "Saved places"))
                     Spacer()
-                    Text(zoneSaved ? "\(Int(zoneRadius)) " + JL("م", "m") : JL("ماكو", "None")).foregroundStyle(.secondary)
+                    Text(places.isEmpty ? JL("ماكو", "None") : "\(places.count)").foregroundStyle(.secondary)
                 }
-                HStack {
-                    Button(JL("احفظ مكان السيارة هسه", "Save the car's place now"), systemImage: "mappin.and.ellipse") { saveZone() }
-                        .buttonStyle(.bordered)
-                    if zoneSaved {
-                        Button(JL("امسح", "Clear"), role: .destructive) {
-                            UserDefaults.standard.removeObject(forKey: CarKey.k("journey.alert.zoneLat", deviceID))
-                            UserDefaults.standard.removeObject(forKey: CarKey.k("journey.alert.zoneLon", deviceID))
-                            zoneSaved = false
+                ForEach($places) { $place in
+                    HStack {
+                        Stepper(value: $place.radius, in: 100...2000, step: 100) {
+                            VStack(alignment: .leading) {
+                                Text(place.name)
+                                Text("\(Int(place.radius)) " + JL("م", "m")).font(.caption).foregroundStyle(.secondary)
+                            }
                         }
-                        .buttonStyle(.bordered)
+                        Button(role: .destructive) { places.removeAll { $0.id == place.id } } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
                     }
                 }
-                if zoneSaved {
-                    Stepper(value: $zoneRadius, in: 100...2000, step: 100) {
-                        Text(JL("المسافة", "Radius") + ": \(Int(zoneRadius)) " + JL("م", "m"))
+                Menu {
+                    ForEach([JL("البيت", "Home"), JL("العمل", "Work"), JL("الدائرة", "Office")], id: \.self) { name in
+                        Button(name) { savePlace(name) }
                     }
+                    Button(JL("مكان ثاني…", "Another place…")) { newName = ""; askName = true }
+                } label: {
+                    Label(JL("احفظ مكان السيارة هسه", "Save the car's place now"), systemImage: "mappin.and.ellipse")
                 }
+                .buttonStyle(.bordered)
                 if let zoneMessage { Text(zoneMessage).font(.caption).foregroundStyle(.secondary) }
             }
-            Text(JL("إشعار إذا نزل البانزين تحت 15%، أو أحد سايق السيارة أسرع من الحد، أو السيارة طلعت من المكان المحفوظ (مثل البيت) أو رجعتله، أو حرارة داخل السيارة صعدت والسيارة طافية.",
-                    "Alerts when fuel drops below 15%, the car goes faster than the limit, the car leaves or returns to the saved place (like home), or the cabin gets hot while the car is off."))
+            .onChange(of: places) { _, list in SavedPlace.save(list, deviceID) }
+            .alert(JL("اسم المكان", "Place name"), isPresented: $askName) {
+                TextField(JL("اسم المكان", "Place name"), text: $newName)
+                Button(JL("حفظ", "Save")) { savePlace(newName) }
+                Button(JL("إلغاء", "Cancel"), role: .cancel) {}
+            }
+            Text(JL("إشعار إذا نزل البانزين تحت 15%، أو أحد سايق السيارة أسرع من الحد، أو السيارة طلعت من مكان محفوظ (مثل البيت أو العمل) أو وصلتله، أو حرارة داخل السيارة صعدت والسيارة طافية.",
+                    "Alerts when fuel drops below 15%, the car goes faster than the limit, the car leaves or reaches a saved place (like home or work), or the cabin gets hot while the car is off."))
                 .font(.footnote).foregroundStyle(.secondary)
         } header: {
             Label(JL("تنبيهات السيارة", "Car alerts"), systemImage: "exclamationmark.bubble.fill")
@@ -170,15 +180,21 @@ struct CarAlertsSection: View {
         [JL("أحد", "Su"), JL("اثن", "Mo"), JL("ثلا", "Tu"), JL("أرب", "We"), JL("خمي", "Th"), JL("جمع", "Fr"), JL("سبت", "Sa")][i]
     }
 
-    private func saveZone() {
+    private func savePlace(_ name: String) {
         let s = vehicle
         guard s.gpsValid, s.latitude != 0 else {
             zoneMessage = JL("موقع السيارة مو معروف هسه.", "The car's location is not known right now.")
             return
         }
-        UserDefaults.standard.set(s.latitude, forKey: CarKey.k("journey.alert.zoneLat", deviceID))
-        UserDefaults.standard.set(s.longitude, forKey: CarKey.k("journey.alert.zoneLon", deviceID))
-        zoneSaved = true
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        // Saving a name again moves that place to where the car is now.
+        if let i = places.firstIndex(where: { $0.name == trimmed }) {
+            places[i].lat = s.latitude
+            places[i].lon = s.longitude
+        } else {
+            places.append(SavedPlace(name: trimmed, lat: s.latitude, lon: s.longitude))
+        }
         zoneMessage = JL("انحفظ. يوصلك إشعار لما السيارة تطلع منه أو ترجعله.", "Saved. You will be notified when the car leaves or returns.")
     }
 

@@ -98,7 +98,7 @@ struct JourneyMapDashboardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.black)
-        .onAppear { if let first = days.first, !days.contains(day) { day = first } }
+        .onAppear { if let first = days.first, !days.contains(day) { day = first }; mqtt.refreshTrack(key) }
         .onChange(of: day) { _ in selectedTrip = nil; selectedStop = nil; tripCamera = .automatic }
     }
 
