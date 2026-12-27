@@ -1,0 +1,26 @@
+1708|زۆرترین 4 ئۆتۆمبێل|حداکثر ۴ خودرو|En fazla 4 araç|Cuatro coches como máximo|Höchstens vier Autos|Quatre voitures au maximum
+1709|جۆری ئۆتۆمبێلەکە هەڵبژێرە|نوع خودرو را انتخاب کنید|Araç türünü seçin|Elige el tipo de coche|Fahrzeugtyp wählen|Choisissez le type de voiture
+1710|ئەم ئامێرە بە ئۆتۆمبێلێکی ترەوە بەستراوە|این دستگاه به خودروی دیگری متصل است|Bu cihaz başka bir araca bağlı|Este dispositivo ya está vinculado a otro coche|Dieses Gerät ist schon mit einem anderen Auto verbunden|Cet appareil est déjà lié à une autre voiture
+1711|ڤۆڵتی پاتری ئۆتۆمبێل نزمە: {0} V|ولتاژ باتری خودرو پایین است: {0} V|Araç akü voltajı düşük: {0} V|Voltaje bajo de la batería: {0} V|Niedrige Batteriespannung: {0} V|Tension de batterie faible : {0} V
+1712|ئێستا {0}°C|اکنون {0}°C|şimdi {0}°C|ahora {0}°C|jetzt {0}°C|maintenant {0}°C
+1713|پلەی گەرمی بزوێنەر بەرزە: {0}°C|دمای موتور بالاست: {0}°C|Motor sıcaklığı yüksek: {0}°C|Temperatura del motor alta: {0}°C|Motortemperatur hoch: {0}°C|Température moteur élevée : {0}°C
+1714|خولی بزوێنەر لە سنوور تێپەڕی: {0} RPM|دور موتور بالاتر از حد: {0} RPM|Devir sınırı aşıldı: {0} RPM|RPM por encima del límite: {0} RPM|Drehzahl über dem Limit: {0} RPM|Régime au-dessus de la limite : {0} tr/min
+1715|دۆخی تاقیکردنەوە|حالت نمایشی|Demo modu|Modo de demostración|Demomodus|Mode démo
+1716|دەرگای دواوە، لای شۆفێر|در عقب، سمت راننده|Arka kapı, sürücü tarafı|Puerta trasera, lado del conductor|Hintertür, Fahrerseite|Porte arrière, côté conducteur
+1717|دەرگای دواوە، لای سەرنشین|در عقب، سمت سرنشین|Arka kapı, yolcu tarafı|Puerta trasera, lado del pasajero|Hintertür, Beifahrerseite|Porte arrière, côté passager
+1718|سندوقی دواوە|در صندوق عقب|Bagaj kapağı|Portón trasero|Heckklappe|Hayon
+1719|ئاماژەی لای شۆفێر|راهنمای سمت راننده|Sürücü tarafı sinyali|Intermitente del conductor|Blinker Fahrerseite|Clignotant côté conducteur
+1720|ئاماژەی لای سەرنشین|راهنمای سمت سرنشین|Yolcu tarafı sinyali|Intermitente del pasajero|Blinker Beifahrerseite|Clignotant côté passager
+1721|بۆرد|برد|Kart|Placa|Platine|Carte
+1722|ئامێرەکە ببەستەوە|اتصال دستگاه|Cihazı bağla|Vincular el dispositivo|Gerät verbinden|Associer l'appareil
+1723|ئۆتۆمبێلەکەت زیادکرا. ئامێرەکە ببەستەوە بۆ خوێندنەوە و فەرمانەکان.|خودروی شما اضافه شد. برای دریافت اطلاعات و فرمان‌ها دستگاه را متصل کنید.|Aracınız eklendi. Veriler ve komutlar için cihazı bağlayın.|Tu coche se ha añadido. Vincula el dispositivo para tener lecturas y órdenes.|Ihr Auto wurde hinzugefügt. Verbinden Sie das Gerät für Messwerte und Befehle.|Votre voiture est ajoutée. Associez l'appareil pour les mesures et les commandes.
+1724|تا 4 ئۆتۆمبێل. سەرەتا ئۆتۆمبێلەکە زیاد بکە، پاشان ئامێرەکەی ببەستەوە.|تا ۴ خودرو. ابتدا خودرو را اضافه کنید، سپس دستگاه آن را متصل کنید.|En fazla 4 araç. Önce aracı ekleyin, sonra cihazını bağlayın.|Hasta cuatro coches. Añade el coche y luego vincula su dispositivo.|Bis zu vier Autos. Erst das Auto hinzufügen, dann das Gerät verbinden.|Jusqu'à quatre voitures. Ajoutez la voiture, puis associez son appareil.
+1725|مارکە|برند|Marka|Marca|Marke|Marque
+1726|هەڵبژێرە|انتخاب|Seç|Elegir|Wählen|Choisir
+1727|هی تر|دیگر|Diğer|Otro|Andere|Autre
+1728|ساڵی دروستکردن|سال ساخت|Model yılı|Año|Baujahr|Année
+1729|ناوی ئۆتۆمبێل (ئارەزوومەندانە)|نام خودرو (اختیاری)|Araç adı (isteğe bağlı)|Nombre del coche (opcional)|Fahrzeugname (optional)|Nom de la voiture (facultatif)
+1730|لە نزیک ئۆتۆمبێلەکە بمێنەوە و ئامێرەکە کار بکات.|نزدیک خودرو بمانید و دستگاه روشن باشد.|Cihaz açıkken aracın yakınında kalın.|Quédate cerca del coche con el dispositivo encendido.|Bleiben Sie beim Auto, das Gerät muss Strom haben.|Restez près de la voiture, l'appareil allumé.
+1731|یان ناسنامەی ئامێرەکە بنووسە|یا شناسه دستگاه را بنویسید|Ya da cihaz kimliğini yazın|O escribe el ID del dispositivo|Oder die Geräte-ID eingeben|Ou saisissez l'identifiant de l'appareil
+1732|بەستنەوە|اتصال|Bağla|Vincular|Verbinden|Associer
+1733|نەبەستراوە|متصل نشده|Bağlı değil|Sin vincular|Nicht verbunden|Non associé

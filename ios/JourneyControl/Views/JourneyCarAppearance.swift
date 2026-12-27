@@ -33,6 +33,11 @@ struct JourneySelectedCarView: View {
         let _ = (photoRev, savedCars)
         if let car = CarProfiles.selected, let photo = CarPhotoStore.image(car.deviceID) {
             CustomCarPhotoView(state: state, profile: car, image: photo)
+        } else if let car = CarProfiles.selected, car.drawn || !car.hasJourneyPhoto,
+                  let figure = CarFigure.load(car.shape) {
+            // The drawing made for this make, model and year.
+            FigureCarView(state: state, shape: car.shape, figure: figure, color: car.color, plate: car.plate,
+                          title: "\(car.make) \(car.model)" + (car.year > 0 ? " \(car.year)" : ""))
         } else if CarProfiles.selected?.drawn == true || !(CarProfiles.selected?.hasJourneyPhoto ?? demoEnabled) {
             // No car yet, or a car with no photo: the generic picture.
             GenericCarView(state: state, profile: CarProfiles.selected)

@@ -182,7 +182,8 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     /// Keeps the known Journey ESP32 connected in the background.  iOS can
     /// restore this central manager after it suspends the app normally.
     func prepareConnection(to deviceID: String) {
-        guard !demoSuspended else { return }
+        // A car with no board yet leaves the linked car's Bluetooth alone.
+        guard !demoSuspended, !deviceID.isEmpty else { return }
         preferredDeviceID = deviceID
         defaults.set(deviceID, forKey: "journey.ble.preferredDevice")
         loadKeylessConfig(for: deviceID)
@@ -193,7 +194,8 @@ final class BluetoothVehicleService: NSObject, ObservableObject, CBCentralManage
     /// guaranteed to run when iOS only backgrounds/foregrounds the existing
     /// view hierarchy, so explicitly wake the BLE reconnect path here.
     func resumeConnection(to deviceID: String) {
-        guard !demoSuspended else { return }
+        // A car with no board yet leaves the linked car's Bluetooth alone.
+        guard !demoSuspended, !deviceID.isEmpty else { return }
         preferredDeviceID = deviceID
         defaults.set(deviceID, forKey: "journey.ble.preferredDevice")
         loadKeylessConfig(for: deviceID)

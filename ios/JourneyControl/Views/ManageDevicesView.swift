@@ -6,53 +6,13 @@ struct ManageDevicesView: View {
     @EnvironmentObject private var devices: DeviceStore
     @EnvironmentObject private var proximity: ProximityMonitor
     @State private var showingAdd = false
+    @State private var linking: DeviceProfile?
     @State private var editing: DeviceProfile?
-    @State private var discoveryError: String?
 
     var body: some View {
         NavigationStack {
             List {
-                Section(JL("إضافة من البلوتوث", "Add via Bluetooth")) {
-                    if proximity.discoveredDevices.isEmpty {
-                        HStack {
-                            ProgressView().opacity(proximity.isScanning ? 1 : 0)
-                            Text(proximity.isScanning ? JL("جاري البحث عن البوردات…", "Searching for boards…") : JL("اضغط بحث للعثور على البوردات", "Tap Search to find boards"))
-                                .foregroundStyle(.secondary)
-                        }
-                    } else {
-                        ForEach(proximity.discoveredDevices) { found in
-                            Button {
-                                addDiscovered(found)
-                            } label: {
-                                HStack {
-                                    Image(systemName: "dot.radiowaves.left.and.right")
-                                    VStack(alignment: .leading) {
-                                        Text(found.deviceID).foregroundStyle(.primary)
-                                        Text("\(found.rssi) dBm").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    if devices.devices.contains(where: { $0.deviceID == found.deviceID }) {
-                                        Text(JL("مضاف", "Added")).font(.caption).foregroundStyle(.green)
-                                    } else {
-                                        Image(systemName: "plus.circle")
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Button {
-                        proximity.start()
-                    } label: {
-                        Label(JL("بحث بالبلوتوث", "Search Bluetooth"), systemImage: "arrow.clockwise")
-                    }
-
-                    if let discoveryError {
-                        Text(discoveryError).font(.footnote).foregroundStyle(.red)
-                    }
-                }
-
-                Section(JL("الأجهزة المحفوظة", "Saved devices")) {
+                Section {
                     ForEach(devices.devices) { device in
                         Button {
                             devices.selectedID = device.id
@@ -61,11 +21,16 @@ struct ManageDevicesView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(device.name).foregroundStyle(.primary)
-                                    Text([[device.make, device.model].filter { !$0.isEmpty }.joined(separator: " "), device.deviceID]
-                                            .filter { !$0.isEmpty }.joined(separator: " • "))
+                                    Text([device.make, device.model, device.year > 0 ? String(device.year) : ""]
+                                            .filter { !$0.isEmpty }.joined(separator: " "))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
+                                if !device.isLinked {
+                                    Button(JL("ربط الجهاز", "Link the device")) { linking = device }
+                                        .font(.caption.bold())
+                                        .buttonStyle(.borderless)
+                                }
                                 if device.id == devices.selectedID {
                                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
                                 }
@@ -75,6 +40,11 @@ struct ManageDevicesView: View {
                         }
                     }
                     .onDelete(perform: devices.delete)
+                } header: {
+                    Text(JL("سياراتي", "My cars"))
+                } footer: {
+                    Text(JL("تكدر تضيف لحد 4 سيارات. ضيف السيارة أولاً وبعدين اربط جهازها.",
+                            "Up to four cars. Add the car first, then link its device."))
                 }
             }
             .navigationTitle(JL("السيارات", "Cars"))
@@ -84,86 +54,175 @@ struct ManageDevicesView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingAdd = true } label: { Image(systemName: "plus") }
+                        .disabled(!devices.canAddCar)
                 }
             }
             .sheet(isPresented: $showingAdd) {
-                AddDeviceView()
+                AddCarView()
                     .environmentObject(devices)
+            }
+            .sheet(item: $linking) { car in
+                LinkDeviceView(car: car)
+                    .environmentObject(devices)
+                    .environmentObject(proximity)
             }
             .sheet(item: $editing) { car in
                 EditCarView(car: car).environmentObject(devices)
+            }
+            // Nothing added yet: go straight to the car form.
+            .onAppear { if devices.devices.isEmpty { showingAdd = true } }
+        }
+    }
+}
+
+/// Step 1 of adding: brand, model, year, colour, plate. No photo, no board.
+private struct AddCarView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var devices: DeviceStore
+    @State private var brand = ""
+    @State private var modelKey = ""
+    @State private var year = 0
+    @State private var color = "white"
+    @State private var plate = ""
+    @State private var name = ""
+    @State private var otherMake = ""
+    @State private var otherModel = ""
+    @State private var errorText: String?
+
+    private static let other = "other"
+    private var models: [CarCatalogModel] { CarCatalog.models.filter { $0.brand == brand } }
+    private var chosen: CarCatalogModel? { models.first { $0.key == modelKey } }
+    private var ready: Bool {
+        brand == Self.other ? !otherMake.trimmingCharacters(in: .whitespaces).isEmpty : chosen != nil && year > 0
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(JL("السيارة", "Car")) {
+                    Picker(JL("الماركة", "Brand"), selection: $brand) {
+                        Text(JL("اختار", "Choose")).tag("")
+                        ForEach(CarCatalog.brands) { b in Text(JL(b.brandAr, b.brand)).tag(b.brand) }
+                        Text(JL("غير ذلك", "Other")).tag(Self.other)
+                    }
+                    if brand == Self.other {
+                        TextField(JL("الشركة", "Make"), text: $otherMake).autocorrectionDisabled()
+                        TextField(JL("الموديل", "Model"), text: $otherModel).autocorrectionDisabled()
+                    } else if !brand.isEmpty {
+                        Picker(JL("النوع", "Model"), selection: $modelKey) {
+                            Text(JL("اختار", "Choose")).tag("")
+                            ForEach(models) { m in Text(JL(m.modelAr, m.model)).tag(m.key) }
+                        }
+                        if let chosen {
+                            Picker(JL("سنة الصنع", "Year"), selection: $year) {
+                                Text(JL("اختار", "Choose")).tag(0)
+                                ForEach(chosen.years, id: \.self) { y in Text(String(y)).tag(y) }
+                            }
+                        }
+                    }
+                }
+                Section(JL("لون السيارة", "Car colour")) {
+                    CarPaintPicker(selection: $color)
+                }
+                Section {
+                    TextField(JL("رقم السيارة (اختياري)", "Plate number (optional)"), text: $plate).autocorrectionDisabled()
+                    TextField(JL("اسم السيارة (اختياري)", "Car name (optional)"), text: $name)
+                }
+                if let errorText {
+                    Section { Text(JLStored(errorText)).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle(JL("إضافة سيارة", "Add a car"))
+            .onChange(of: brand) { _, _ in modelKey = ""; year = 0 }
+            .onChange(of: modelKey) { _, _ in year = 0 }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(JL("إضافة", "Add")) {
+                        let custom = brand == Self.other
+                        if let error = devices.addCar(
+                            name: name, plate: plate,
+                            make: custom ? otherMake : brand,
+                            model: custom ? otherModel : chosen?.model ?? "",
+                            year: custom ? 0 : year,
+                            shape: custom ? "" : chosen?.shapeKey(year) ?? "",
+                            color: color) {
+                            errorText = error
+                        } else {
+                            dismiss()
+                        }
+                    }
+                    .disabled(!ready)
+                }
+            }
+        }
+    }
+}
+
+/// Step 2 of adding: find the board over Bluetooth and give it to this car.
+struct LinkDeviceView: View {
+    let car: DeviceProfile
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var devices: DeviceStore
+    @EnvironmentObject private var proximity: ProximityMonitor
+    @State private var deviceID = ""
+    @State private var errorText: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if proximity.discoveredDevices.isEmpty {
+                        HStack {
+                            ProgressView().opacity(proximity.isScanning ? 1 : 0)
+                            Text(proximity.isScanning ? JL("جاري البحث عن البوردات…", "Searching for boards…") : JL("اضغط بحث للعثور على البوردات", "Tap Search to find boards"))
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        ForEach(proximity.discoveredDevices) { found in
+                            Button { link(found.deviceID) } label: {
+                                HStack {
+                                    Image(systemName: "dot.radiowaves.left.and.right")
+                                    VStack(alignment: .leading) {
+                                        Text(found.deviceID).foregroundStyle(.primary)
+                                        Text("\(found.rssi) dBm").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "link")
+                                }
+                            }
+                        }
+                    }
+                    Button { proximity.start() } label: {
+                        Label(JL("بحث بالبلوتوث", "Search Bluetooth"), systemImage: "arrow.clockwise")
+                    }
+                } header: {
+                    Text(car.name)
+                } footer: {
+                    Text(JL("اقعد يم السيارة والجهاز مشتغل.", "Stay near the car with the device powered."))
+                }
+                Section(JL("أو اكتب معرّف الجهاز", "Or type the device ID")) {
+                    TextField(JL("معرّف الجهاز", "Device ID"), text: $deviceID)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button(JL("ربط", "Link")) { link(deviceID) }
+                        .disabled(deviceID.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                if let errorText {
+                    Section { Text(JLStored(errorText)).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle(JL("ربط الجهاز", "Link the device"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(JL("بعدين", "Later")) { dismiss() } }
             }
             .onAppear { proximity.start() }
             .onDisappear { proximity.stop() }
         }
     }
 
-    private func addDiscovered(_ found: ProximityMonitor.DiscoveredDevice) {
-        if let existing = devices.devices.first(where: { $0.deviceID == found.deviceID }) {
-            devices.selectedID = existing.id
-            dismiss()
-            return
-        }
-
-        if let error = devices.add(name: found.deviceID, deviceID: found.deviceID) {
-            discoveryError = error
-        } else {
-            dismiss()
-        }
-    }
-}
-
-private struct AddDeviceView: View {
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var devices: DeviceStore
-    @State private var name = ""
-    @State private var deviceID = ""
-    @State private var plate = ""
-    @State private var make = ""
-    @State private var model = ""
-    @State private var color = "white"
-    @State private var errorText: String?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(JL("معلومات الجهاز", "Device details")) {
-                    TextField(JL("مثال: جورني أبو سيف", "Example: Abu Saif's Journey"), text: $name)
-                    TextField(JL("مثال: journey-02", "Example: journey-02"), text: $deviceID)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-                Section(JL("السيارة", "Car")) {
-                    TextField(JL("الشركة، مثال: Toyota", "Make, e.g. Toyota"), text: $make).autocorrectionDisabled()
-                    TextField(JL("الموديل، مثال: Camry", "Model, e.g. Camry"), text: $model).autocorrectionDisabled()
-                    TextField(JL("رقم السيارة (اختياري)", "Plate number (optional)"), text: $plate).autocorrectionDisabled()
-                }
-                Section(JL("لون السيارة", "Car colour")) {
-                    CarPaintPicker(selection: $color)
-                }
-                Section {
-                    Text(JL("معرّف الجهاز لازم يطابق DEVICE_ID المكتوب داخل config.h لذلك البورد.", "The device ID must match DEVICE_ID in that board's config.h."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if let errorText {
-                    Section { Text(JLStored(errorText)).foregroundStyle(.red) }
-                }
-            }
-            .navigationTitle(JL("إضافة جهاز", "Add device"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(JL("إلغاء", "Cancel")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(JL("إضافة", "Add")) {
-                        if let error = devices.add(name: name, deviceID: deviceID, plate: plate, make: make, model: model, color: color) {
-                            errorText = error
-                        } else {
-                            dismiss()
-                        }
-                    }
-                }
-            }
-        }
+    private func link(_ id: String) {
+        if let error = devices.link(car.id, to: id) { errorText = error } else { dismiss() }
     }
 }
 
@@ -202,7 +261,7 @@ private struct EditCarView: View {
                     PhotosPicker(selection: $pick, matching: .images) {
                         Label(photo == nil ? JL("اختار صورة السيارة", "Choose a car photo") : JL("بدّل الصورة", "Change photo"), systemImage: "photo")
                     }
-                    .disabled(working)
+                    .disabled(working || !car.isLinked)
                     if photo != nil {
                         Button(role: .destructive) {
                             CarPhotoStore.remove(car.deviceID); photo = nil
@@ -216,7 +275,7 @@ private struct EditCarView: View {
                             "Take the photo from the front or side. The app removes the background and shows it on the home screen."))
                 }
                 Section {
-                    LabeledContent(JL("معرّف الجهاز", "Device ID"), value: car.deviceID)
+                    LabeledContent(JL("معرّف الجهاز", "Device ID"), value: car.isLinked ? car.deviceID : JL("غير مربوط", "Not linked"))
                 } footer: {
                     Text(JL("إذا ما اخترت صورة: الدودج جورني تطلع بصورتها، وباقي السيارات بالمجسم باللون اللي تختاره.",
                             "Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."))

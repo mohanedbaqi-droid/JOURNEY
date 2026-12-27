@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var confirmStart = false
     @State private var pressedControlToken: String?
     @State private var showingDevices = false
+    @State private var linkingCar: DeviceProfile?
     @State private var showingNotifications = false
     @ObservedObject private var notifLog = NotificationLog.shared
     @ObservedObject private var refuelPrompt = RefuelPrompt.shared
@@ -117,6 +118,12 @@ struct ContentView: View {
                     .preferredColorScheme(preferredScheme)
             }
             .refuelChoice($refuelPrompt.request)
+            .sheet(item: $linkingCar) { car in
+                LinkDeviceView(car: car)
+                    .environmentObject(devices)
+                    .environmentObject(proximity)
+                    .preferredColorScheme(preferredScheme)
+            }
             .sheet(isPresented: $showingDevices) {
                 ManageDevicesView()
                     .environmentObject(devices)
@@ -227,7 +234,7 @@ struct ContentView: View {
                 // required to make the ESP connect.
                 mqtt.resumeBluetooth(for: device.deviceID)
             }
-            .onChange(of: devices.selectedID, initial: false) { _, _ in
+            .onChange(of: devices.selectedDevice?.deviceID, initial: false) { _, _ in
                 guard !demoEnabled, let device = devices.selectedDevice else { return }
                 mqtt.prepareBluetooth(for: device.deviceID)
                 mqtt.refreshVehicleSubscription()
@@ -287,7 +294,11 @@ struct ContentView: View {
                 AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
                 AnyView(statusStrip(vehicle))
                 if device.deviceID.isEmpty {
-                    AnyView(addCarButton)
+                    if let car = devices.selectedDevice {
+                        AnyView(linkDeviceButton(car))
+                    } else {
+                        AnyView(addCarButton)
+                    }
                     AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
                     AnyView(sampleTelemetryCard)
                 } else {
@@ -1086,6 +1097,22 @@ struct ContentView: View {
             Text(title).font(.caption2).foregroundStyle(JourneyTheme.ink.opacity(0.42))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The car is added; the board comes next.
+    private func linkDeviceButton(_ car: DeviceProfile) -> some View {
+        VStack(spacing: 8) {
+            Button { linkingCar = car } label: {
+                Label(JL("ربط الجهاز", "Link the device"), systemImage: "antenna.radiowaves.left.and.right")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            Text(JL("سيارتك انضافت. اربط الجهاز حتى تشتغل القراءات والأوامر.", "Your car is added. Link the device to get readings and commands."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var addCarButton: some View {
@@ -2289,7 +2316,8 @@ struct VehicleMapView: View {
                               selected: selectedTrip != nil, follow: follow)
             }
         }
-        .overlay(alignment: .topLeading) {
+        // Trailing and below the locate button: the leading corner holds the labels.
+        .overlay(alignment: .topTrailing) {
             if vehicle.roadLimit > 0 {
                 Text("\(vehicle.roadLimit)")
                     .font(.headline.bold())
@@ -2297,7 +2325,8 @@ struct VehicleMapView: View {
                     .frame(width: 44, height: 44)
                     .background(.white, in: Circle())
                     .overlay(Circle().stroke(.red, lineWidth: 5))
-                    .padding(10)
+                    .padding(.trailing, 14)
+                    .padding(.top, 72)
             }
         }
         .overlay(alignment: .bottom) {

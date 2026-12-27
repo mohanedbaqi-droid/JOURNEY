@@ -43,17 +43,19 @@ struct CarPaint: Identifiable {
         Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
     }
 
+    private static let values: [String: UInt32] = [
+        "white": 0xEEF0F2, "black": 0x2A2D31, "silver": 0xB7BCC2, "grey": 0x6C7178, "red": 0xB3161D,
+        "maroon": 0x6B1420, "blue": 0x1D4F9E, "green": 0x2E5D43, "beige": 0xC7B391, "brown": 0x5A3D2B]
+
+    /// The colour as 0xRRGGBB, for drawings that shade it.
+    static func value(_ id: String) -> UInt32 { values[id] ?? 0xEEF0F2 }
+
     static var all: [CarPaint] {
-        [CarPaint(id: "white", color: rgb(0xEEF0F2), name: JL("أبيض", "White")),
-         CarPaint(id: "black", color: rgb(0x2A2D31), name: JL("أسود", "Black")),
-         CarPaint(id: "silver", color: rgb(0xB7BCC2), name: JL("فضي", "Silver")),
-         CarPaint(id: "grey", color: rgb(0x6C7178), name: JL("رصاصي", "Grey")),
-         CarPaint(id: "red", color: rgb(0xB3161D), name: JL("أحمر", "Red")),
-         CarPaint(id: "maroon", color: rgb(0x6B1420), name: JL("ماروني", "Maroon")),
-         CarPaint(id: "blue", color: rgb(0x1D4F9E), name: JL("أزرق", "Blue")),
-         CarPaint(id: "green", color: rgb(0x2E5D43), name: JL("أخضر", "Green")),
-         CarPaint(id: "beige", color: rgb(0xC7B391), name: JL("بيج", "Beige")),
-         CarPaint(id: "brown", color: rgb(0x5A3D2B), name: JL("جوزي", "Brown"))]
+        [("white", JL("أبيض", "White")), ("black", JL("أسود", "Black")), ("silver", JL("فضي", "Silver")),
+         ("grey", JL("رصاصي", "Grey")), ("red", JL("أحمر", "Red")), ("maroon", JL("ماروني", "Maroon")),
+         ("blue", JL("أزرق", "Blue")), ("green", JL("أخضر", "Green")), ("beige", JL("بيج", "Beige")),
+         ("brown", JL("جوزي", "Brown"))]
+            .map { CarPaint(id: $0.0, color: rgb(value($0.0)), name: $0.1) }
     }
 
     static func color(_ id: String) -> Color { (all.first { $0.id == id } ?? all[0]).color }
@@ -198,10 +200,24 @@ struct CarDemoView<Normal: View>: View {
     @State private var look = CarLook()
     @State private var color = "white"
     @State private var plate = ""
+    @State private var shape = ""
+
+    /// Every car that has its own drawing, for trying them in the test copy.
+    private var drawings: [(id: String, name: String)] {
+        CarCatalog.models.flatMap { m in
+            m.shapes.compactMap { r -> (id: String, name: String)? in
+                let id = m.shapeKey(r.lowerBound)
+                guard Bundle.main.url(forResource: "fig_\(id)", withExtension: "json") != nil else { return nil }
+                return (id, "\(JL(m.brandAr, m.brand)) \(JL(m.modelAr, m.model)) \(r.lowerBound)-\(r.upperBound)")
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 10) {
-            if on {
+            if on, let figure = CarFigure.load(shape) {
+                FigureCarView(state: state, shape: shape, figure: figure, color: color, plate: plate, demo: look)
+            } else if on {
                 GenericCarView(state: state,
                                profile: DeviceProfile(name: "demo", deviceID: "demo", plate: plate, color: color),
                                demo: look)
@@ -211,6 +227,10 @@ struct CarDemoView<Normal: View>: View {
             VStack(spacing: 8) {
                 Toggle(JL("وضع الديمو", "Demo mode"), isOn: $on)
                 if on {
+                    Picker(JL("السيارة", "Car"), selection: $shape) {
+                        Text(JL("المجسم العام", "General drawing")).tag("")
+                        ForEach(drawings, id: \.id) { d in Text(d.name).tag(d.id) }
+                    }
                     CarPaintPicker(selection: $color)
                     TextField(JL("رقم السيارة", "Plate number"), text: $plate)
                         .textFieldStyle(.roundedBorder)

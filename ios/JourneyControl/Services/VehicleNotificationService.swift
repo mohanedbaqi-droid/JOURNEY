@@ -24,6 +24,11 @@ final class VehicleNotificationService {
     private var obdNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyOBD", default: false) }
     private var theftNotificationsEnabled: Bool { settingEnabled("journey.settings.notifyTheft", default: true) }
 
+    /// On unless the owner switches it off.
+    private func harshOn(_ base: String, _ deviceID: String) -> Bool {
+        defaults.object(forKey: CarKey.k(base, deviceID)) == nil || defaults.bool(forKey: CarKey.k(base, deviceID))
+    }
+
     private func eventAllowed(_ type: String) -> Bool {
         if type.hasPrefix("engine_") { return engineNotificationsEnabled }
         if type.hasPrefix("keyless_presence") { return keylessNotificationsEnabled }
@@ -51,6 +56,13 @@ final class VehicleNotificationService {
                 defaults.set(true, forKey: key)
                 return true
             }
+        }
+
+        // 13.68: hard braking / hard acceleration, each with its own switch.
+        if type == "harsh_brake" && !harshOn("journey.alert.harshBrake", deviceID)
+            || type == "harsh_accel" && !harshOn("journey.alert.harshAccel", deviceID) {
+            defaults.set(true, forKey: key)
+            return true
         }
 
         if type == "road_limit", !roadLimitOn(deviceID) {
@@ -144,6 +156,14 @@ final class VehicleNotificationService {
             if n.count == 2 {
                 line = isolated(JL("عبرت سرعة الشارع (\(n[0])): سرعتك \(n[1]) كم/س", "Over the road limit (\(n[0])): you are doing \(n[1]) km/h"), "\(n[1])")
             }
+        } else if type == "harsh_brake" || type == "harsh_accel" {
+            // The board's text carries two speeds: before, then after.
+            let n = text.split(whereSeparator: { !"0123456789".contains($0) }).compactMap { Int($0) }
+            if n.count == 2 {
+                line = type == "harsh_brake"
+                    ? isolated(JL("بريك قوي: من \(n[0]) إلى \(n[1]) كم/س", "Hard braking: \(n[0]) to \(n[1]) km/h"), "\(n[1])")
+                    : isolated(JL("تسارع عالي: من \(n[0]) إلى \(n[1]) كم/س", "Hard acceleration: \(n[0]) to \(n[1]) km/h"), "\(n[1])")
+            }
         } else if type == "rpm_high", let rpm = reading {
             line = rpmLine(Int(rpm))
         } else if type == "battery_low", let volts = reading {
@@ -208,6 +228,8 @@ final class VehicleNotificationService {
         case "esp_temperature_high": return JL("تنبيه: حرارة شريحة البورد مرتفعة — افحص التهوية", "Warning: high board chip temperature — check ventilation")
         case "esp_temperature_critical": return JL("تحذير: حرارة شريحة البورد مرتفعة جداً — افحص التهوية والتغذية", "Warning: very high board chip temperature — check ventilation and power")
         case "coolant_high": return JL("تحذير: حرارة المحرك مرتفعة", "Warning: high engine temperature")
+        case "harsh_brake": return JL("بريك قوي", "Hard braking")
+        case "harsh_accel": return JL("تسارع عالي", "Hard acceleration")
         case "battery_start": return JL("التشغيل كان ضعيف، افحص البطارية", "Weak engine start, check the battery")
         case "battery_low": return JL("تحذير: فولت بطارية السيارة منخفض", "Warning: low vehicle battery voltage")
         case "theft_door_open": return JL("تنبيه: انفتح باب والسيارة مقفولة", "Alert: a door opened while the car is locked")

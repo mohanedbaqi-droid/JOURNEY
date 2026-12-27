@@ -56,20 +56,37 @@ final class DeviceStore: ObservableObject {
         devices[i] = profile
     }
 
-    func add(name: String, deviceID: String, plate: String = "", make: String = "", model: String = "", color: String = "") -> String? {
+    /// One owner keeps up to four cars in the app.
+    static let maxCars = 4
+    var canAddCar: Bool { devices.count < Self.maxCars }
+
+    /// Step 1: the car itself. The board is linked afterwards with `link`.
+    func addCar(name: String, plate: String, make: String, model: String, year: Int, shape: String, color: String) -> String? {
+        guard canAddCar else { return JL("أقصى عدد 4 سيارات", "Four cars at most") }
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = cleanName.isEmpty ? "\(make) \(model)".trimmingCharacters(in: .whitespacesAndNewlines) : cleanName
+        guard !title.isEmpty else { return JL("اختار نوع السيارة", "Choose the car type") }
+        var profile = DeviceProfile(name: title, deviceID: "", plate: plate, make: make, model: model, color: color)
+        profile.year = year
+        profile.shape = shape
+        devices.append(profile)
+        selectedID = profile.id
+        return nil
+    }
+
+    /// Step 2: give an added car its board.
+    func link(_ carID: UUID, to deviceID: String) -> String? {
         let cleanID = deviceID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanName.isEmpty, !cleanID.isEmpty else { return JL("أدخل الاسم ومعرّف الجهاز", "Enter a name and device ID") }
         guard cleanID.range(of: "^[A-Za-z0-9_-]{3,40}$", options: .regularExpression) != nil else {
             return JL("المعرّف يقبل حروف إنكليزية وأرقام و - أو _ فقط", "Use English letters, numbers, - or _ for the ID")
         }
-        guard !devices.contains(where: { $0.deviceID.caseInsensitiveCompare(cleanID) == .orderedSame }) else {
-            return JL("هذا المعرّف مضاف مسبقاً", "This device ID is already added")
+        guard !devices.contains(where: { $0.id != carID && $0.deviceID.caseInsensitiveCompare(cleanID) == .orderedSame }) else {
+            return JL("هذا الجهاز مربوط بسيارة ثانية", "This device is already linked to another car")
         }
-
-        let profile = DeviceProfile(name: cleanName, deviceID: cleanID, plate: plate, make: make, model: model, color: color)
-        devices.append(profile)
-        selectedID = profile.id
+        guard let i = devices.firstIndex(where: { $0.id == carID }) else { return nil }
+        devices[i].deviceID = cleanID
+        // Re-select so Bluetooth and the server subscribe to the new board.
+        selectedID = carID
         return nil
     }
 

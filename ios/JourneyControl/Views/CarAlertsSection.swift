@@ -8,6 +8,8 @@ struct CarAlertsSection: View {
 
     // 2.4.152: every setting belongs to this car.
     @AppStorage private var lowFuel: Bool
+    @AppStorage private var harshBrake: Bool
+    @AppStorage private var harshAccel: Bool
     @AppStorage private var speedLimit: Int
     @AppStorage private var roadLimit: Bool
     @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
@@ -29,6 +31,8 @@ struct CarAlertsSection: View {
         self.vehicle = vehicle
         func k(_ b: String) -> String { CarKey.k(b, deviceID) }
         _lowFuel = AppStorage(wrappedValue: true, k("journey.alert.lowFuel"))
+        _harshBrake = AppStorage(wrappedValue: true, k("journey.alert.harshBrake"))
+        _harshAccel = AppStorage(wrappedValue: true, k("journey.alert.harshAccel"))
         _speedLimit = AppStorage(wrappedValue: 0, k("journey.alert.speedLimit"))
         _roadLimit = AppStorage(wrappedValue: true, k("journey.alert.roadLimit"))
         _cabinHot = AppStorage(wrappedValue: 45, k("journey.alert.cabinHot"))
@@ -77,6 +81,8 @@ struct CarAlertsSection: View {
 
         Section {
             Toggle(JL("البانزين قليل (15%)", "Low fuel (15%)"), isOn: $lowFuel)
+            Toggle(JL("البريك القوي", "Hard braking"), isOn: $harshBrake)
+            Toggle(JL("تسارع عالي", "Hard acceleration"), isOn: $harshAccel)
             Stepper(value: $speedLimit, in: 0...200, step: 10) {
                 HStack {
                     Text(JL("تنبيه السرعة", "Speed alert"))

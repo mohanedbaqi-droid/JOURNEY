@@ -10,6 +10,11 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
     var model: String = ""          // e.g. "Journey"
     var color: String = ""          // paint of the drawn car, a CarPaint id
     var drawn: Bool = false         // show the drawn car instead of the bundled photo
+    var year: Int = 0               // model year, 0 = not given
+    var shape: String = ""          // drawing for this make/model/year (CarCatalog)
+
+    /// Added by its owner but no board linked yet.
+    var isLinked: Bool { !deviceID.isEmpty }
 
     init(id: UUID = UUID(), name: String, deviceID: String, plate: String = "", make: String = "", model: String = "", color: String = "") {
         self.id = id
@@ -21,7 +26,7 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
         self.color = color
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, deviceID, plate, make, model, color, drawn }
+    private enum CodingKeys: String, CodingKey { case id, name, deviceID, plate, make, model, color, drawn, year, shape }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -33,6 +38,8 @@ struct DeviceProfile: Identifiable, Codable, Hashable {
         model = try c.decodeIfPresent(String.self, forKey: .model) ?? ""
         color = try c.decodeIfPresent(String.self, forKey: .color) ?? ""
         drawn = try c.decodeIfPresent(Bool.self, forKey: .drawn) ?? false
+        year = try c.decodeIfPresent(Int.self, forKey: .year) ?? 0
+        shape = try c.decodeIfPresent(String.self, forKey: .shape) ?? ""
     }
 
     /// The bundled photos are of the owner's white Dodge Journey.
@@ -80,7 +87,7 @@ enum CarKey {
     static let perCarKeys = [
         "care.lastFuelPct", "care.lastFuelAt", "care.tankLiters", "care.manualConsumption",
         "last.outsideTemp", "last.cabinTemp", "journey.care.startlog",
-        "journey.alert.lowFuel", "journey.alert.speedLimit", "journey.alert.roadLimit", "journey.alert.coolantLimit", "journey.alert.rpmLimit", "journey.alert.cabinHot",
+        "journey.alert.lowFuel", "journey.alert.harshBrake", "journey.alert.harshAccel", "journey.alert.speedLimit", "journey.alert.roadLimit", "journey.alert.coolantLimit", "journey.alert.rpmLimit", "journey.alert.cabinHot",
         "journey.alert.zoneRadius", "journey.alert.zoneLat", "journey.alert.zoneLon",
         "journey.sched.enabled", "journey.sched.hour", "journey.sched.minute", "journey.sched.days",
     ]
