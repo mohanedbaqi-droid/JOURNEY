@@ -31,8 +31,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.233
-        CURRENT_PROJECT_VERSION: 262
+        MARKETING_VERSION: 2.4.234
+        CURRENT_PROJECT_VERSION: 263
     dependencies:
       - package: CocoaMQTT
       - package: GoogleMaps
@@ -61,8 +61,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.233
-        CURRENT_PROJECT_VERSION: 262
+        MARKETING_VERSION: 2.4.234
+        CURRENT_PROJECT_VERSION: 263
 
   JourneyWatchApp:
     type: application
@@ -85,5 +85,5 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 2.4.233
-        CURRENT_PROJECT_VERSION: 262
+        MARKETING_VERSION: 2.4.234
+        CURRENT_PROJECT_VERSION: 263

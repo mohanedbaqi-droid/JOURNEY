@@ -158,30 +158,37 @@ final class CarCareStore: ObservableObject {
     private var recentLevels: [String: [(t: TimeInterval, v: Double)]] = [:]
     private var lastBatteryAt: [String: TimeInterval] = [:]
     private var lastFuelAt: [String: TimeInterval] = [:]
-    // 2.4.161: a real refuel happens with the engine off. Only a level that shows
-    // up right after the engine came back from 3+ minutes off (or after the app
-    // saw nothing for 3+ minutes), before the car moved, counts as a refuel.
-    private var engineOffSince: [String: TimeInterval] = [:]
-    private var lastSeenAt: [String: TimeInterval] = [:]
-    private var refuelWindowUntil: [String: TimeInterval] = [:]
+    // 2.4.161: a real refuel happens with the engine off.
+    // 2.4.234: the engine-off time, the last time the car was seen and the refuel
+    // window are saved, so a refuel is found even when the app was closed.
+    private var riseSince: [String: TimeInterval] = [:]
+    private func stamp(_ name: String, _ id: String) -> TimeInterval { defaults.double(forKey: CarKey.k("care.\(name)", id)) }
+    private func setStamp(_ name: String, _ id: String, _ t: TimeInterval) { defaults.set(t, forKey: CarKey.k("care.\(name)", id)) }
     private var lastDueCheckAt: [String: TimeInterval] = [:]
 
     func ingest(deviceID id: String, state: VehicleState) {
         let now = Date().timeIntervalSince1970
         let running = state.simulatedEngineRunning
-        let silentFor = now - (lastSeenAt[id] ?? now)
-        lastSeenAt[id] = now
+        let seen = stamp("seenAt", id)
+        setStamp("seenAt", id, now)
+        // Nothing heard for a minute or more counts as off since then.
+        if seen > 0, now - seen >= 60, stamp("offSince", id) == 0 { setStamp("offSince", id, seen) }
         if running {
-            if let off = engineOffSince[id] {
-                if now - off >= 180 { refuelWindowUntil[id] = now + 900 }
-                engineOffSince[id] = nil
-            } else if silentFor >= 180 {
-                refuelWindowUntil[id] = now + 900   // the app saw nothing for a while
+            let off = stamp("offSince", id)
+            if off > 0 {
+                if now - off >= 60 {
+                    setStamp("windowUntil", id, now + 900)
+                    // Compare with the level the car had before it stopped, not an older one.
+                    let before = Double(defaults.integer(forKey: CarKey.k("care.lastFuelPct", id)))
+                    if before > 0, let anchor = book(id).anchorLevel, before < anchor {
+                        update(id) { $0.anchorLevel = before; $0.anchorAt = now }
+                    }
+                }
+                setStamp("offSince", id, 0)
             }
-        } else if engineOffSince[id] == nil {
-            engineOffSince[id] = now
+        } else if stamp("offSince", id) == 0 {
+            setStamp("offSince", id, now)
         }
-        if state.gpsSpeed >= 5 || state.speedKph >= 5 { refuelWindowUntil[id] = nil }
         // Car battery: one sample every 5 minutes, kept 30 days.
         if state.obdConnected, state.batteryVoltage >= 6, state.batteryVoltage <= 18,
            now - (lastBatteryAt[id] ?? 0) >= 300 {
@@ -208,15 +215,16 @@ final class CarCareStore: ObservableObject {
 
     /// The gauge float sloshes while driving (braking, turns, slopes), so
     /// 2.4.161: a rise only counts as a refuel when ALL of these hold:
-    ///  - the car is standing still,
-    ///  - the engine was off for 3+ minutes just before (the refuel window opens
-    ///    when it comes back, and closes when the car moves or after 15 minutes),
-    ///  - the last 4 readings (6 s or more) are 7 % or more above the settled level
+    ///  - the engine was off (or the car unheard) for 1+ minute just before; the
+    ///    refuel window then stays open for 15 minutes,
+    ///  - the last 4 readings are more than 10 L above the level before the stop
     ///    and each at least 4 % above it,
+    ///  - the rise holds for 6 s standing still, or 60 s if the car already moved,
     ///  - no refuel was added by hand in the last 3 hours.
     /// A refuel added by hand is never extended by the automatic detection.
     private func ingestFuel(_ id: String, level: Double, now: TimeInterval, parked: Bool) {
-        guard parked else { recentLevels[id] = []; return }
+        let inWindow = stamp("windowUntil", id) > now
+        guard parked || inWindow else { recentLevels[id] = []; riseSince[id] = nil; return }
         var list = recentLevels[id] ?? []
         let gap = list.last.map { now - $0.t > 300 } ?? true
         if gap { list.removeAll() }
@@ -244,9 +252,11 @@ final class CarCareStore: ObservableObject {
         let rMedian = recent.map(\.v).sorted()[recent.count / 2]
         let rLowest = recent.map(\.v).min() ?? rMedian
         let rise = rMedian - anchor
-        let inWindow = (refuelWindowUntil[id] ?? 0) > now
         let manualHold = b.manualAt.map { now - $0 < 10800 } ?? false
-        if rise >= 7 && rise / 100 * tankLiters > 10 && rLowest - anchor >= 4 && inWindow && !manualHold {
+        let risen = rise >= 7 && rise / 100 * tankLiters > 10 && rLowest - anchor >= 4 && inWindow && !manualHold
+        if !risen { riseSince[id] = nil } else if riseSince[id] == nil { riseSince[id] = now }
+        if risen, let since = riseSince[id], now - since >= (parked ? 0 : 60) {
+            riseSince[id] = nil
             let liters = rise / 100 * tankLiters
             let price = estimatePrice
             update(id) { b in
@@ -265,7 +275,7 @@ final class CarCareStore: ObservableObject {
                 VehicleNotificationService.shared.notifyRefuel(carID: id, entryDate: last.date.timeIntervalSince1970,
                                                                liters: last.liters, cost: last.cost)
             }
-        } else if median < anchor || (now - b.anchorAt > 600 && (abs(rise) < 7 || !inWindow || manualHold)) {
+        } else if !risen && (parked && median < anchor || (now - b.anchorAt > 600 && (abs(rise) < 7 || !inWindow || manualHold) && (parked || !inWindow))) {
             // The gauge went down, or a rise that is not a refuel (sloshing, or a hand entry
             // already covers it): follow the gauge, so liters are never inflated later.
             update(id) { $0.anchorLevel = median; $0.anchorAt = now }
