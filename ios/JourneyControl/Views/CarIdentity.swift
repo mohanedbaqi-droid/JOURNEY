@@ -250,5 +250,15 @@ struct CarDemoView<Normal: View>: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
             .padding(.horizontal, 14)
         }
+        // The demo starts on the car the customer added, not on the general one.
+        .onAppear { follow(CarProfiles.selected) }
+        .onChange(of: CarProfiles.selected) { _, car in follow(car) }
+    }
+
+    private func follow(_ car: DeviceProfile?) {
+        guard let car else { return }
+        shape = CarFigure.load(car.shape) == nil ? "" : car.shape
+        color = car.color.isEmpty ? "white" : car.color
+        plate = car.plate
     }
 }
