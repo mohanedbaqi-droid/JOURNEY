@@ -93,7 +93,7 @@ struct FuelLogView: View {
 
             Section {
                 HStack {
-                    Text(JL("سعر اللتر", "Price per liter"))
+                    Text(JL("سعر لتر البانزين العادي", "Regular petrol, price per litre"))
                     Spacer()
                     TextField("450", text: $priceText)
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
@@ -101,18 +101,13 @@ struct FuelLogView: View {
                     Text(JL("دينار", "IQD")).foregroundStyle(.secondary)
                 }
                 HStack {
-                    Text(JL("سعر لتر المحسن", "Premium price per liter"))
+                    Text(JL("سعر لتر البانزين المحسن", "Premium petrol, price per litre"))
                     Spacer()
                     TextField("850", text: $premiumText)
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
                         .onSubmit { savePrice() }
                     Text(JL("دينار", "IQD")).foregroundStyle(.secondary)
                 }
-                Picker(JL("البنزين اللي تعبيه", "Petrol you fill"), selection: Binding(get: { care.usesPremium }, set: { care.usesPremium = $0 })) {
-                    Text(JL("عادي", "Regular")).tag(false)
-                    Text(JL("محسن", "Premium")).tag(true)
-                }
-                .pickerStyle(.segmented)
                 HStack {
                     Text(JL("حجم الخزان", "Tank size"))
                     Spacer()

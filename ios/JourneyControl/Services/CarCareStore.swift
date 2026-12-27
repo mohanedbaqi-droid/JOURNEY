@@ -59,7 +59,7 @@ final class CarCareStore: ObservableObject {
         get { defaults.bool(forKey: "care.usesPremium") }
         set { defaults.set(newValue, forKey: "care.usesPremium"); revision &+= 1 }
     }
-    /// The price estimates use: the grade the driver normally fills.
+    /// The price estimates use: the grade of the last refuel the driver picked.
     var estimatePrice: Double { usesPremium ? Self.premiumPrice : pricePerLiter }
     /// Dodge Journey tank: 78 L (20.5 US gal).
     /// 2.4.142: the fuel level to show. Live when the car reports it now,
@@ -295,6 +295,7 @@ final class CarCareStore: ObservableObject {
             guard let i = b.fuel.firstIndex(where: { abs($0.date.timeIntervalSince1970 - ts) < 1 }) else { return }
             b.fuel[i].pricePerLiter = price
         }
+        usesPremium = Self.isPremium(price)
     }
     /// "I did not refuel": removes the entry the app detected by mistake.
     func refuelTS(_ id: String, near date: Date) -> TimeInterval? {
@@ -309,12 +310,14 @@ final class CarCareStore: ObservableObject {
             b.fuel[i].liters = liters
             b.fuel[i].pricePerLiter = price
         }
+        usesPremium = Self.isPremium(price)
     }
     func addFuelManually(_ id: String, liters: Double, price: Double, date: Date) {
         update(id) { b in
             b.fuel.append(FuelEntry(date: date, levelBefore: 0, levelAfter: 0, liters: liters, pricePerLiter: price))
             b.manualAt = Date().timeIntervalSince1970
         }
+        usesPremium = Self.isPremium(price)
     }
 
     /// Liters per 100 km over the last refuels, from the GPS distance driven
