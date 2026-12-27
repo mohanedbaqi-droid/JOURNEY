@@ -43,8 +43,8 @@ struct ManageDevicesView: View {
                 } header: {
                     Text(JL("سياراتي", "My cars"))
                 } footer: {
-                    Text(JL("تكدر تضيف لحد 4 سيارات. ضيف السيارة أولاً وبعدين اربط جهازها.",
-                            "Up to four cars. Add the car first, then link its device."))
+                    Text(JL("ضيف السيارة أولاً وبعدين اربط جهازها.",
+                            "Add the car first, then link its device."))
                 }
             }
             .navigationTitle(JL("السيارات", "Cars"))
@@ -54,7 +54,6 @@ struct ManageDevicesView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingAdd = true } label: { Image(systemName: "plus") }
-                        .disabled(!devices.canAddCar)
                 }
             }
             .sheet(isPresented: $showingAdd) {

@@ -56,13 +56,8 @@ final class DeviceStore: ObservableObject {
         devices[i] = profile
     }
 
-    /// One owner keeps up to four cars in the app.
-    static let maxCars = 4
-    var canAddCar: Bool { devices.count < Self.maxCars }
-
     /// Step 1: the car itself. The board is linked afterwards with `link`.
     func addCar(name: String, plate: String, make: String, model: String, year: Int, shape: String, color: String) -> String? {
-        guard canAddCar else { return JL("أقصى عدد 4 سيارات", "Four cars at most") }
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = cleanName.isEmpty ? "\(make) \(model)".trimmingCharacters(in: .whitespacesAndNewlines) : cleanName
         guard !title.isEmpty else { return JL("اختار نوع السيارة", "Choose the car type") }
