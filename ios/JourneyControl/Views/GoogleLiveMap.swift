@@ -69,6 +69,7 @@ struct GoogleLiveMap: UIViewRepresentable {
             let marker = memory.carMarker ?? GMSMarker()
             marker.position = car
             marker.icon = GMSMarker.markerImage(with: tint)
+            marker.isFlat = true
             marker.rotation = moving ? course : 0
             marker.map = map
             memory.carMarker = marker
@@ -84,7 +85,10 @@ struct GoogleLiveMap: UIViewRepresentable {
             let target = "\(car.latitude),\(car.longitude)"
             guard memory.centred != target else { return }
             memory.centred = target
-            map.animate(toLocation: car)
+            // The zoom stays as the driver left it; the map turns with the car.
+            map.animate(to: GMSCameraPosition(target: car, zoom: map.camera.zoom,
+                                              bearing: moving ? course : map.camera.bearing,
+                                              viewingAngle: map.camera.viewingAngle))
         }
     }
 }

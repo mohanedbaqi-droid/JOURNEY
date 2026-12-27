@@ -2149,6 +2149,10 @@ struct VehicleMapView: View {
     @State private var selectedTrip: Trip?
     @State private var showTrips = false
     @State private var follow = true
+    // 2.4.225: the zoom the driver chose is kept, and the map turns with the car.
+    @State private var zoomDistance: Double = 900
+    @State private var travelHeading: Double = 0
+    @State private var mapHeading: Double = 0
     @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
@@ -2368,7 +2372,8 @@ struct VehicleMapView: View {
             if let car = carCoordinate {
                 Annotation(showName ? vehicleName : "", coordinate: car, anchor: .center) {
                     Image(systemName: vehicle.gpsSpeed >= 5 ? "location.north.fill" : "car.fill")
-                    .rotationEffect(.degrees(vehicle.gpsSpeed >= 5 ? vehicle.gpsCourse : 0))
+                    // Annotations stay upright on screen, so subtract the map's own turn.
+                    .rotationEffect(.degrees(vehicle.gpsSpeed >= 5 ? vehicle.gpsCourse - mapHeading : 0))
                     .font(.title2)
                     .foregroundStyle(.white)
                     .padding(10)
@@ -2385,6 +2390,11 @@ struct VehicleMapView: View {
         .mapControls {
             MapUserLocationButton()
             MapCompass()
+        }
+        .onMapCameraChange(frequency: .onEnd) { context in
+            mapHeading = context.camera.heading
+            // Only a pinch by the user changes the zoom that following keeps.
+            if position.positionedByUser { zoomDistance = context.camera.distance }
         }
     }
 
@@ -2422,8 +2432,10 @@ struct VehicleMapView: View {
     @MainActor
     private func followCar() {
         guard follow, selectedTrip == nil, let car = carCoordinate else { return }
+        // Parked GPS has no real course, so the last driving direction stays.
+        if vehicle.gpsSpeed >= 5 { travelHeading = vehicle.gpsCourse }
         withAnimation(.easeInOut(duration: 0.9)) {
-            position = .region(MKCoordinateRegion(center: car, span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)))
+            position = .camera(MapCamera(centerCoordinate: car, distance: zoomDistance, heading: travelHeading))
         }
     }
 
@@ -2433,21 +2445,19 @@ struct VehicleMapView: View {
     private func refreshRoute() async {
         guard let car = carCoordinate, let me = phone.location else {
             route = nil
-            if carCoordinate != nil { position = .automatic }
             return
         }
         let to = CLLocation(latitude: car.latitude, longitude: car.longitude)
         if let routeFrom, let routeTo, route != nil,
            me.distance(from: routeFrom) < 25, to.distance(from: routeTo) < 25 { return }
         routeFrom = me; routeTo = to
-        if me.distance(from: to) < 15 { route = nil; position = .automatic; return }
+        if me.distance(from: to) < 15 { route = nil; return }
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: car))
         request.transportType = me.distance(from: to) > 3000 ? .automobile : .walking
         let response = try? await MKDirections(request: request).calculate()
         route = response?.routes.first
-        if !follow && selectedTrip == nil { withAnimation(.easeInOut(duration: 0.8)) { position = .automatic } }
     }
 
     private func routeText(_ route: MKRoute) -> String {
