@@ -2295,7 +2295,7 @@ struct VehicleMapView: View {
         .onChange(of: phone.location) { _ in
             Task { await refreshRoute() }
         }
-        .onAppear { phone.start() }
+        .onAppear { phone.start(); followCar() }
         .onDisappear { phone.stop() }
     }
 
