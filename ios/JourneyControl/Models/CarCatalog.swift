@@ -129,6 +129,13 @@ enum CarCatalog {
         .init(key: "saipa-tiba", brand: "Saipa", brandAr: "سايبا", model: "Tiba", modelAr: "تيبا", shapes: [2010...2022]),
         .init(key: "peugeot-pars", brand: "Peugeot", brandAr: "بيجو", model: "Pars", modelAr: "بارس", shapes: [2005...2024]),
         .init(key: "ikco-samand", brand: "IKCO", brandAr: "ايران خودرو", model: "Samand", modelAr: "سمند", shapes: [2005...2024]),
+        .init(key: "lexus-lx", brand: "Lexus", brandAr: "لكزس", model: "LX", modelAr: "LX", shapes: [2005...2007, 2008...2012, 2013...2015, 2016...2021, 2022...2025]),
+        .init(key: "lexus-gx", brand: "Lexus", brandAr: "لكزس", model: "GX", modelAr: "GX", shapes: [2005...2009, 2010...2013, 2014...2019, 2020...2023, 2024...2025]),
+        .init(key: "lexus-es", brand: "Lexus", brandAr: "لكزس", model: "ES", modelAr: "ES", shapes: [2005...2006, 2007...2012, 2013...2018, 2019...2025]),
+        .init(key: "lexus-rx", brand: "Lexus", brandAr: "لكزس", model: "RX", modelAr: "RX", shapes: [2005...2009, 2010...2015, 2016...2022, 2023...2025]),
+        .init(key: "lexus-is", brand: "Lexus", brandAr: "لكزس", model: "IS", modelAr: "IS", shapes: [2005...2013, 2014...2020, 2021...2025]),
+        .init(key: "lexus-ls", brand: "Lexus", brandAr: "لكزس", model: "LS", modelAr: "LS", shapes: [2007...2012, 2013...2017, 2018...2025]),
+        .init(key: "lexus-nx", brand: "Lexus", brandAr: "لكزس", model: "NX", modelAr: "NX", shapes: [2015...2021, 2022...2025]),
     ]
 
     /// One entry per brand, in list order.
