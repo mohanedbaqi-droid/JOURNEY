@@ -246,7 +246,7 @@ final class CarCareStore: ObservableObject {
         let rise = rMedian - anchor
         let inWindow = (refuelWindowUntil[id] ?? 0) > now
         let manualHold = b.manualAt.map { now - $0 < 10800 } ?? false
-        if rise >= 7 && rLowest - anchor >= 4 && inWindow && !manualHold {
+        if rise >= 7 && rise / 100 * tankLiters > 10 && rLowest - anchor >= 4 && inWindow && !manualHold {
             let liters = rise / 100 * tankLiters
             let price = estimatePrice
             update(id) { b in
