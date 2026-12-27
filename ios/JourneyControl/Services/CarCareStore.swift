@@ -55,6 +55,12 @@ final class CarCareStore: ObservableObject {
         get { let v = defaults.double(forKey: "care.fuelPrice"); return v > 0 ? v : 450 }
         set { defaults.set(newValue, forKey: "care.fuelPrice"); revision &+= 1 }
     }
+    var usesPremium: Bool {
+        get { defaults.bool(forKey: "care.usesPremium") }
+        set { defaults.set(newValue, forKey: "care.usesPremium"); revision &+= 1 }
+    }
+    /// The price estimates use: the grade the driver normally fills.
+    var estimatePrice: Double { usesPremium ? Self.premiumPrice : pricePerLiter }
     /// Dodge Journey tank: 78 L (20.5 US gal).
     /// 2.4.142: the fuel level to show. Live when the car reports it now,
     /// otherwise the last saved reading with its age. nil only before the first one.
@@ -242,7 +248,7 @@ final class CarCareStore: ObservableObject {
         let manualHold = b.manualAt.map { now - $0 < 10800 } ?? false
         if rise >= 7 && rLowest - anchor >= 4 && inWindow && !manualHold {
             let liters = rise / 100 * tankLiters
-            let price = pricePerLiter
+            let price = estimatePrice
             update(id) { b in
                 if let last = b.fuel.last, !last.isManual, now - last.date.timeIntervalSince1970 < 1200 {
                     var e = last
@@ -274,8 +280,15 @@ final class CarCareStore: ObservableObject {
         update(id) { $0.fuel.removeAll { $0.date == entry.date } }
     }
     /// 2.4.160: premium petrol price, used by the refuel notification's "premium" button.
-    static let premiumPrice: Double = 850
-    static func isPremium(_ price: Double) -> Bool { price >= 700 }
+    /// 2.4.227: editable in the fuel settings.
+    static var premiumPrice: Double {
+        get { let v = UserDefaults.standard.double(forKey: "care.premiumPrice"); return v > 0 ? v : 850 }
+        set { UserDefaults.standard.set(newValue, forKey: "care.premiumPrice") }
+    }
+    static func isPremium(_ price: Double) -> Bool {
+        let regular = UserDefaults.standard.double(forKey: "care.fuelPrice")
+        return price >= ((regular > 0 ? regular : 450) + premiumPrice) / 2
+    }
     /// Sets the price of one refuel (found by its time) from the notification.
     func setFuelPrice(_ id: String, ts: TimeInterval, price: Double) {
         update(id) { b in

@@ -60,6 +60,7 @@ struct FuelLogView: View {
     let deviceID: String
     let vehicle: VehicleState
     @State private var priceText = ""
+    @State private var premiumText = ""
     @State private var tankText = ""
     @State private var consumptionText = ""
     @State private var editing: FuelEntry?
@@ -99,6 +100,19 @@ struct FuelLogView: View {
                         .onSubmit { savePrice() }
                     Text(JL("دينار", "IQD")).foregroundStyle(.secondary)
                 }
+                HStack {
+                    Text(JL("سعر لتر المحسن", "Premium price per liter"))
+                    Spacer()
+                    TextField("850", text: $premiumText)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+                        .onSubmit { savePrice() }
+                    Text(JL("دينار", "IQD")).foregroundStyle(.secondary)
+                }
+                Picker(JL("البنزين اللي تعبيه", "Petrol you fill"), selection: Binding(get: { care.usesPremium }, set: { care.usesPremium = $0 })) {
+                    Text(JL("عادي", "Regular")).tag(false)
+                    Text(JL("محسن", "Premium")).tag(true)
+                }
+                .pickerStyle(.segmented)
                 HStack {
                     Text(JL("حجم الخزان", "Tank size"))
                     Spacer()
@@ -156,6 +170,7 @@ struct FuelLogView: View {
         }
         .onAppear {
             priceText = String(Int(care.pricePerLiter))
+            premiumText = String(Int(CarCareStore.premiumPrice))
             tankText = String(Int(care.tankLiters))
             consumptionText = care.manualConsumption > 0 ? String(format: "%.1f", care.manualConsumption) : ""
         }
@@ -173,7 +188,7 @@ struct FuelLogView: View {
             Text(dateText(e.date) + " • " + CarCareFormat.liters(e.liters))
         }
         .sheet(isPresented: $addingManual) {
-            FuelEditSheet(title: JL("تعبئة جديدة", "New refuel"), liters: 30, price: care.pricePerLiter) { l, p in
+            FuelEditSheet(title: JL("تعبئة جديدة", "New refuel"), liters: 30, price: care.estimatePrice) { l, p in
                 care.addFuelManually(deviceID, liters: l, price: p, date: Date())
             }
         }
@@ -207,6 +222,7 @@ struct FuelLogView: View {
     }
 
     private func savePrice() {
+        if let p = Double(premiumText), p > 0 { CarCareStore.premiumPrice = p }
         if let p = Double(priceText), p > 0 { care.pricePerLiter = p }
         if let t = Double(tankText), t >= 20, t <= 200 { care.tankLiters = t }
         let c = consumptionText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".").trimmingCharacters(in: .whitespaces)
@@ -247,6 +263,12 @@ struct FuelEditSheet: View {
                     TextField("", value: $price, format: .number.precision(.fractionLength(0)))
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 }
+                Picker(JL("نوع البنزين", "Petrol"), selection: Binding(get: { CarCareStore.isPremium(price) },
+                                                               set: { price = $0 ? CarCareStore.premiumPrice : CarCareStore.shared.pricePerLiter })) {
+                    Text(JL("عادي", "Regular")).tag(false)
+                    Text(JL("محسن", "Premium")).tag(true)
+                }
+                .pickerStyle(.segmented)
                 HStack {
                     Text(JL("المبلغ", "Total"))
                     Spacer()
@@ -298,7 +320,7 @@ struct DrivingStatsView: View {
                 row(JL("معدل السرعة", "Average speed"), String(format: JL("%.0f كم/س", "%.0f km/h"), s.avgKph))
                 row(JL("أعلى سرعة", "Top speed"), String(format: JL("%.0f كم/س", "%.0f km/h"), s.maxKph))
                 row(JL("البانزين المصروف (تقدير)", "Fuel used (estimate)"), CarCareFormat.liters(liters))
-                row(JL("كلفة البانزين (تقدير)", "Fuel cost (estimate)"), CarCareFormat.money(liters * care.pricePerLiter))
+                row(JL("كلفة البانزين (تقدير)", "Fuel cost (estimate)"), CarCareFormat.money(liters * care.estimatePrice))
             } footer: {
                 Text(String(format: JL("البانزين محسوب على %.1f لتر لكل 100 كم. تكدر تغيره من قسم البانزين.", "Fuel is worked out at %.1f L/100 km. You can change it in the Fuel section."), care.consumptionOrDefault(deviceID)))
             }

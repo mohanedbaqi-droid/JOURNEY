@@ -122,7 +122,7 @@ struct TripsSheet: View {
     private func dayFuelCost(_ trips: [Trip]) -> String {
         let km: Double = trips.reduce(0) { $0 + $1.distance } / 1000
         let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
-        return CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter)
+        return CarCareFormat.money(liters * CarCareStore.shared.estimatePrice)
     }
 
     private func tripFuelLine(_ trip: Trip) -> String {
@@ -130,7 +130,7 @@ struct TripsSheet: View {
         let hours: Double = trip.duration / 3600
         let avg: Int = hours > 0 ? Int(km / hours) : 0
         let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
-        let cost: String = CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter)
+        let cost: String = CarCareFormat.money(liters * CarCareStore.shared.estimatePrice)
         let speed: String = JL("معدل ", "avg ") + "\(avg) " + JL("كم/س", "km/h")
         return speed + " • ~" + CarCareFormat.liters(liters) + " • " + cost
     }
@@ -205,7 +205,7 @@ struct TripStatsBar: View {
                 cell(JL("أعلى RPM", "Max RPM"), rpm.map { "\($0)" } ?? "—")
                 cell(JL("حرارة المحرك", "Engine temperature"), temp.map { "\($0) °C" } ?? "—")
                 cell(JL("البانزين", "Fuel"), "~" + CarCareFormat.liters(liters))
-                cell(JL("الكلفة", "Cost"), "~" + CarCareFormat.money(liters * CarCareStore.shared.pricePerLiter))
+                cell(JL("الكلفة", "Cost"), "~" + CarCareFormat.money(liters * CarCareStore.shared.estimatePrice))
             }
         }
         .padding(8)

@@ -38,6 +38,8 @@ enum JourneyBackup {
         var tankLiters: Double
         var care: [String: Data]
         var tracks: [String: Data]
+        var premiumPrice: Double?
+        var usesPremium: Bool?
     }
 
     static var backupFolder: URL {
@@ -62,8 +64,10 @@ enum JourneyBackup {
         CarCareStore.shared.saveNow()
         TripStore.shared.saveNow()
         let care = CarCareStore.shared
-        let archive = Archive(fuelPrice: care.pricePerLiter, tankLiters: care.tankLiters,
+        var archive = Archive(fuelPrice: care.pricePerLiter, tankLiters: care.tankLiters,
                               care: read(CarCareStore.folder), tracks: read(TripStore.folder))
+        archive.premiumPrice = CarCareStore.premiumPrice
+        archive.usesPremium = care.usesPremium
         guard let data = try? JSONEncoder().encode(archive) else { return nil }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
         let url = (folder ?? backupFolder).appendingPathComponent("Sayarti-IQ-backup-\(f.string(from: Date())).json")
@@ -109,6 +113,8 @@ enum JourneyBackup {
         }
         CarCareStore.shared.pricePerLiter = archive.fuelPrice
         CarCareStore.shared.tankLiters = archive.tankLiters
+        if let p = archive.premiumPrice { CarCareStore.premiumPrice = p }
+        if let u = archive.usesPremium { CarCareStore.shared.usesPremium = u }
         CarCareStore.shared.reloadFromDisk()
         TripStore.shared.reloadFromDisk()
         let f = DateFormatter(); f.dateStyle = .medium
@@ -154,7 +160,7 @@ enum MonthlyReport {
         var estimated = false
         if fills.isEmpty && km > 0 {
             liters = km * care.consumptionOrDefault(id) / 100
-            cost = liters * care.pricePerLiter
+            cost = liters * care.estimatePrice
             estimated = true
         }
         let rest = care.battery(id).filter { !$0.running && $0.v > 9 && $0.t >= from.timeIntervalSince1970 && $0.t < to.timeIntervalSince1970 }

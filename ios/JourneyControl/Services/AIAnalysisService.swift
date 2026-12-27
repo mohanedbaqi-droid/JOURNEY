@@ -184,7 +184,7 @@ enum AIAnalysisService {
                     id: "fuel-low", severity: s.fuelLevelPercent <= 6 ? .critical : .attention,
                     title: JL("البانزين قليل", "Fuel is low"),
                     explanation: String(format: JL("باقي %d%% (%.0f لتر)، يكفي تقريباً %.0f كم.", "%d%% left (%.0f L), about %.0f km."), s.fuelLevelPercent, liters, range),
-                    nextStep: String(format: JL("التعبئة الكاملة تكلف تقريباً %@.", "A full tank costs about %@."), CarCareFormat.money((care.tankLiters - liters) * care.pricePerLiter))
+                    nextStep: String(format: JL("التعبئة الكاملة تكلف تقريباً %@.", "A full tank costs about %@."), CarCareFormat.money((care.tankLiters - liters) * care.estimatePrice))
                 ))
             }
         }
@@ -200,7 +200,7 @@ enum AIAnalysisService {
                 out.append(.init(
                     id: "fuel-use", severity: .info,
                     title: JL("صرف البانزين", "Fuel use"),
-                    explanation: String(format: JL("معدلك %.1f لتر لكل 100 كم، يعني الكيلومتر يكلفك %@.", "You average %.1f L/100 km, so each km costs %@."), c, CarCareFormat.money(c / 100 * care.pricePerLiter)),
+                    explanation: String(format: JL("معدلك %.1f لتر لكل 100 كم، يعني الكيلومتر يكلفك %@.", "You average %.1f L/100 km, so each km costs %@."), c, CarCareFormat.money(c / 100 * care.estimatePrice)),
                     nextStep: JL("الرقم يتحدث بعد كل تعبئة.", "Updated after every refuel.")
                 ))
             }
