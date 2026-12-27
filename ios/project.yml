@@ -45,6 +45,7 @@ targets:
     sources:
       - JourneyWidget
       - Shared
+      - path: JourneyControl/Assets.xcassets
       - path: JourneyControl/i18n.json
     settings:
       base:
