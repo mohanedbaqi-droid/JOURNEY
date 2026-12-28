@@ -148,6 +148,11 @@ final class MQTTService: ObservableObject {
         firmwareTransferWatchdog = nil
     }
 
+    /// 2.4.239: the shared car book goes through the server only (main board).
+    func publishCarePacket(_ packet: [String: Any], to deviceID: String) -> Bool {
+        publishFirmwarePacket(packet, to: deviceID)
+    }
+
     private func publishFirmwarePacket(_ packet: [String: Any], to deviceID: String) -> Bool {
         guard cloudPathAvailable(for: deviceID), let client,
               let data = try? JSONSerialization.data(withJSONObject: packet),
@@ -235,6 +240,7 @@ final class MQTTService: ObservableObject {
                 CarCareStore.shared.ingest(deviceID: id, state: state)
                 LeaveReminder.shared.ingest(deviceID: id, state: state)   // 2.4.133
             }
+            if let id = subscribedCloudDeviceID, vehicles[id] != nil { CareSync.shared.tick(id) }   // 2.4.239
             if Date().timeIntervalSince(lastHousekeepingAt) >= 600 {
                 lastHousekeepingAt = Date()
                 JourneyBackup.autoBackupIfDue()
@@ -826,6 +832,13 @@ final class MQTTService: ObservableObject {
                 }
                 return
             }
+            if parts[2] == "track", parts[3] == "care", let payload = message.string {
+                DispatchQueue.main.async {
+                    guard let self, self.client === mqtt else { return }
+                    CareSync.shared.receive(payload, deviceID: String(parts[1]))
+                }
+                return
+            }
             if parts[2] == "track", parts[3] == "chunk", let payload = message.string {
                 DispatchQueue.main.async {
                     guard let self, self.client === mqtt else { return }
@@ -895,6 +908,7 @@ final class MQTTService: ObservableObject {
             mqtt.unsubscribe("journey/\(previousID)/diagnostics/chunk")
             mqtt.unsubscribe("journey/\(previousID)/ota/ack")
             mqtt.unsubscribe("journey/\(previousID)/track/chunk")
+            mqtt.unsubscribe("journey/\(previousID)/track/care")
             mqtt.unsubscribe("journey/\(previousID)/telemetry/events")
             lastCloudStateAt.removeValue(forKey: previousID)
         }
@@ -909,12 +923,14 @@ final class MQTTService: ObservableObject {
             mqtt.subscribe("journey/\(id)/diagnostics/chunk", qos: .qos1)
             mqtt.subscribe("journey/\(id)/ota/ack", qos: .qos1)
             mqtt.subscribe("journey/\(id)/track/chunk", qos: .qos1)
+            mqtt.subscribe("journey/\(id)/track/care", qos: .qos1)
             mqtt.subscribe("journey/\(id)/telemetry/events", qos: .qos1)
         }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3))
             self?.requestMissedEvents()
             self?.requestTrackSync(deviceID)
+            CareSync.shared.syncIfStale(deviceID)
         }
     }
 
@@ -981,7 +997,10 @@ final class MQTTService: ObservableObject {
     /// The background watchdog only reconnects when the link is down.
     func ensureCloudConnected(staleAfter: TimeInterval = 4) {
         guard isConfigured, !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return }
-        if connection == .connected { requestMissedEvents() }
+        if connection == .connected {
+            requestMissedEvents()
+            if let id = subscribedCloudDeviceID { CareSync.shared.syncIfStale(id) }
+        }
         if connection == .connecting, let started = connectStartedAt,
            Date().timeIntervalSince(started) < 10 { return }
         if connection == .connected, let live = client {

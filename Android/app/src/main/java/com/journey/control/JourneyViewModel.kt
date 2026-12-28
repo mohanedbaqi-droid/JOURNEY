@@ -56,6 +56,8 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    mqttStatus.value=message
    if(connected)_status.value="MQTT_CONNECTED"
    else if(!demoEnabled.value && _status.value=="MQTT_CONNECTED")_status.value="DISCONNECTED"
+   // 2.4.239: after the subscription is in place, take the car book.
+   if(connected&&!demoEnabled.value){delay(3000);runCatching{CareSync.sync(getApplication(),selectedDeviceID.value,::sendCare)}}
   }
  },{device,payload->
   viewModelScope.launch{
@@ -65,7 +67,12 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     if(j!=null)VehicleEvents.handle(getApplication(),"",j.optString("event"),j.optString("text"),true,device,0,j.optInt("coolantC",0))
    }
   }
+ },{device,payload->
+  viewModelScope.launch{
+   if(!demoEnabled.value && device==selectedDeviceID.value)runCatching{CareSync.receive(getApplication(),device,payload,::sendCare)}
+  }
  })
+ private fun sendCare(packet:String):Boolean=mqtt.publish(selectedDeviceID.value,packet)
  val ble:JourneyBleManager=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
   if(!demoEnabled.value){
    if(_status.value!=message&&message!="SEARCHING")BackgroundLog.add(getApplication(),"ble $message")
@@ -143,6 +150,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    val app=getApplication<Application>()
    runCatching{
     CarCare.ingest(app,selectedDeviceID.value,next)
+    if(mqtt.isConnected())CareSync.tick(app,selectedDeviceID.value,::sendCare)
     CarPresence.note(app,next)
     LeaveReminder.ingest(app,next)
     val now=SystemClock.elapsedRealtime()

@@ -240,7 +240,7 @@ object CarCare {
         val l = fuel.sortedBy { it.t }
         if (l.size < 2) return null
         var liters = 0.0; var km = 0.0
-        for (i in 1 until l.size) { val d = l[i].km - l[i - 1].km; if (d > 20) { liters += l[i].liters; km += d } }
+        for (i in 1 until l.size) { val d = l[i].km - l[i - 1].km; if (l[i - 1].km > 0 && d > 20) { liters += l[i].liters; km += d } }
         return if (km > 50) liters / km * 100 else null
     }
     /** L/100 km from the tank going down (stretches between refuels, 10 % or more, last 60 days, 80 km+). */
@@ -300,7 +300,9 @@ object CarCare {
     fun odometer(): Double? = if (odoKm > 0) odoKm + (totalKm - odoAtTotal) else null
     fun setOdometer(km: Double) {
         for (i in maint.indices) if (maint[i].lastKm == 0.0) maint[i] = maint[i].copy(lastKm = km)
-        odoKm = km; odoAtTotal = totalKm; changed(); save()
+        odoKm = km; odoAtTotal = totalKm
+        appCtx?.let { prefs(it).edit().putLong("odoAtTime.$deviceId", System.currentTimeMillis()).apply() }
+        changed(); save()
     }
     fun maintenance(): List<MaintItem> = maint.toList()
     fun markServiced(itemId: String) {
@@ -337,6 +339,126 @@ object CarCare {
         }
     }
 
+    // ---------- 2.4.239: the shared car book (see CareSync) ----------
+    private fun r2(x: Double) = Math.round(x * 100) / 100.0
+
+    /** Everything this phone knows about the car, plus the keys still at factory values. */
+    fun careRecords(c: Context, id: String): Pair<Map<String, JSONObject>, Set<String>> {
+        use(c, id)
+        val out = LinkedHashMap<String, JSONObject>()
+        val factory = HashSet<String>()
+        val p = prefs(c)
+        fuel.forEach { out["f:${it.t / 1000}"] = JSONObject().put("t", it.t / 1000).put("b", r2(it.before)).put("a", r2(it.after)).put("l", r2(it.liters)).put("p", r2(it.price)) }
+        val standard = defaultMaintenance()
+        maint.forEach { m ->
+            out["m:${m.id}"] = JSONObject().put("km", r2(m.everyKm)).put("mo", m.everyMonths).put("lk", r2(m.lastKm)).put("ld", m.lastDate / 1000)
+            if (m.lastKm == 0.0 && standard.any { it.id == m.id && it.everyKm == m.everyKm && it.everyMonths == m.everyMonths }) factory += "m:${m.id}"
+        }
+        if (odoKm > 0) {
+            var at = p.getLong("odoAtTime.$id", 0L)
+            if (at == 0L) {  // a reading from before 2.4.239 has no date: take today's figure
+                at = System.currentTimeMillis(); odoKm = odometer() ?: odoKm; odoAtTotal = totalKm
+                p.edit().putLong("odoAtTime.$id", at).apply(); changed(); save()
+            }
+            out["o"] = JSONObject().put("km", r2(odoKm)).put("at", at / 1000)
+        }
+        listOf("price" to "price", "tank" to "tank", "manual" to "manual").forEach { (name, key) ->
+            if (p.contains(key)) out["s:$name"] = JSONObject().put("x", r2(p.getFloat(key, 0f).toDouble()))
+        }
+        CarList.load(c).firstOrNull { it.device == id }?.let {
+            out["c"] = JSONObject().put("name", it.name).put("plate", it.plate).put("color", it.color)
+        }
+        SavedPlaces.load(c, id).forEach { out["p:${it.id}"] = JSONObject().put("n", it.name).put("la", it.lat).put("lo", it.lon).put("r", it.radius) }
+        battery.forEach { val k = "b:${it.t / 3_600_000 * 3600}"; if (k !in out) out[k] = JSONObject().put("v", r2(it.v)).put("r", if (it.running) 1 else 0) }
+        StartLog.all(c).forEach { out["st:${it.t / 1000}"] = JSONObject().put("r", r2(it.rest)).put("l", r2(it.low)) }
+        return out to factory
+    }
+
+    /** Writes one record that came from the board. */
+    fun careApply(c: Context, id: String, key: String, v: JSONObject, deleted: Boolean) {
+        use(c, id)
+        val p = prefs(c)
+        val type = key.substringBefore(':')
+        val tail = key.substringAfter(':', "")
+        val now = System.currentTimeMillis()
+        when (type) {
+            "f" -> {
+                val t = tail.toLongOrNull() ?: return
+                val i = fuel.indexOfFirst { it.t / 1000 == t }
+                if (deleted) { if (i >= 0) { fuel.removeAt(i); changed() }; return }
+                val at = if (i >= 0) fuel[i].t else t * 1000
+                val km = if (i >= 0) fuel[i].km else if (now - at < 3_600_000) totalKm else 0.0
+                val e = FuelEntry(at, v.optDouble("b", 0.0), v.optDouble("a", 0.0), v.optDouble("l", 0.0), v.optDouble("p", 450.0), km)
+                if (i >= 0) fuel[i] = e else fuel.add(e)
+                changed()
+            }
+            "m" -> {
+                if (deleted) return
+                val m = MaintItem(tail, v.optDouble("km", 0.0), v.optInt("mo"), v.optDouble("lk", 0.0), v.optLong("ld") * 1000)
+                val i = maint.indexOfFirst { it.id == tail }
+                if (i >= 0) maint[i] = m else maint.add(m)
+                changed()
+            }
+            "o" -> {
+                if (deleted || v.optDouble("km", 0.0) <= 0) return
+                val at = v.optLong("at") * 1000
+                // Days after the reading already counted by this phone stay added.
+                val since = days.filterKeys { it > dayKey(at) }.values.sumOf { it.km }
+                odoKm = v.optDouble("km"); odoAtTotal = totalKm - since
+                p.edit().putLong("odoAtTime.$id", at).apply(); changed()
+            }
+            "s" -> if (!deleted && tail in listOf("price", "tank", "manual")) { p.edit().putFloat(tail, v.optDouble("x", 0.0).toFloat()).apply(); changed() }
+            "c" -> {
+                if (deleted) return
+                CarList.save(c, CarList.load(c).map {
+                    if (it.device != id) it else it.copy(
+                        name = v.optString("name").ifEmpty { it.name },
+                        plate = if (v.has("plate")) v.optString("plate") else it.plate,
+                        color = if (v.has("color")) v.optString("color") else it.color)
+                })
+                revision++
+            }
+            "p" -> {
+                val list = SavedPlaces.load(c, id).toMutableList()
+                val i = list.indexOfFirst { it.id == tail }
+                if (deleted) { if (i >= 0) list.removeAt(i) } else {
+                    val place = SavedPlace(tail, v.optString("n"), v.optDouble("la"), v.optDouble("lo"), v.optDouble("r", 300.0))
+                    if (i >= 0) list[i] = place else list.add(place)
+                }
+                SavedPlaces.save(c, id, list)
+                revision++
+            }
+            "b" -> {
+                val t = tail.toLongOrNull() ?: return
+                if (deleted || t * 1000 < now - 30 * DAY || battery.any { it.t / 3_600_000 * 3600 == t }) return
+                battery.add(BatterySample(t * 1000, v.optDouble("v"), v.optInt("r") == 1))
+                battery.sortBy { it.t }
+                changed()
+            }
+            "st" -> {
+                val t = tail.toLongOrNull() ?: return
+                if (!deleted) StartLog.merge(c, t * 1000, v.optDouble("r"), v.optDouble("l"))
+            }
+        }
+    }
+
+    /** Two phones can detect the same refuel: keep one of them. */
+    fun careFinishApply(c: Context) {
+        val kept = ArrayList<FuelEntry>()
+        for (e in fuel.sortedBy { it.t }) {
+            val auto = e.before > 0 || e.after > 0
+            val i = kept.indexOfLast { it.before > 0 || it.after > 0 }
+            if (auto && i >= 0 && e.t - kept[i].t < 1_800_000) {
+                // Keep a price the driver chose on either phone.
+                if (abs(kept[i].price - price) < 0.01) kept[i] = kept[i].copy(price = e.price)
+                continue
+            }
+            kept.add(e)
+        }
+        fuel.clear(); fuel.addAll(kept)
+        changed(); save()
+    }
+
     // ---------- backup ----------
     fun exportAll(c: Context): String {
         save()
@@ -358,6 +480,7 @@ object CarCare {
         prefs(c).edit().putFloat("price", j.optDouble("price", 450.0).toFloat()).putFloat("tank", j.optDouble("tank", 78.0).toFloat())
             .putFloat("manual", j.optDouble("manual", 0.0).toFloat()).apply()
         val id = deviceId; deviceId = ""; revision = 0; use(c, id)
+        CareSync.reset(c)
         true
     }.getOrDefault(false)
     fun backupDir(c: Context) = File(c.getExternalFilesDir(null) ?: c.filesDir, "Backups").apply { mkdirs() }
@@ -576,6 +699,38 @@ object StartLog {
         val a = org.json.JSONArray()
         keep.forEach { a.put(org.json.JSONObject().put("t", it.t).put("r", it.rest).put("l", it.low)) }
         p(c).edit().putString("startlog", a.toString()).apply()
+    }
+    /** 2.4.239: a start recorded by another phone of the same car. */
+    fun merge(c: Context, t: Long, rest: Double, low: Double) {
+        val list = all(c)
+        if (list.any { kotlin.math.abs(it.t - t) < 120_000 }) return
+        val a = org.json.JSONArray()
+        (list + Entry(t, rest, low)).sortedBy { it.t }.takeLast(90).forEach { a.put(org.json.JSONObject().put("t", it.t).put("r", it.rest).put("l", it.low)) }
+        p(c).edit().putString("startlog", a.toString()).apply()
+    }
+}
+
+/** 2.4.239: several saved places per car, shared with the iPhone. */
+data class SavedPlace(val id: String, val name: String, val lat: Double, val lon: Double, val radius: Double = 300.0)
+
+object SavedPlaces {
+    fun load(c: Context, car: String): List<SavedPlace> {
+        val p = CarAlerts.prefs(c, car)
+        p.getString("places", null)?.let { text ->
+            return runCatching {
+                val a = JSONArray(text)
+                (0 until a.length()).map { a.getJSONObject(it).run { SavedPlace(getString("id"), optString("n"), getDouble("la"), getDouble("lo"), optDouble("r", 300.0)) } }
+            }.getOrDefault(emptyList())
+        }
+        // The single place saved by earlier versions becomes the first one.
+        val lat = p.getString("zoneLat", null)?.toDoubleOrNull() ?: return emptyList()
+        val lon = p.getString("zoneLon", null)?.toDoubleOrNull() ?: return emptyList()
+        return listOf(SavedPlace("old", "المكان المحفوظ", lat, lon, p.getInt("zoneRadius", 300).toDouble()))
+    }
+    fun save(c: Context, car: String, list: List<SavedPlace>) {
+        val a = JSONArray()
+        list.forEach { a.put(JSONObject().put("id", it.id).put("n", it.name).put("la", it.lat).put("lo", it.lon).put("r", it.radius)) }
+        CarAlerts.prefs(c, car).edit().putString("places", a.toString()).apply()
     }
 }
 

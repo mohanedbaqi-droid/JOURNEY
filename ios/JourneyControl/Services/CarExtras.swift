@@ -116,6 +116,7 @@ enum JourneyBackup {
         if let p = archive.premiumPrice { CarCareStore.premiumPrice = p }
         if let u = archive.usesPremium { CarCareStore.shared.usesPremium = u }
         CarCareStore.shared.reloadFromDisk()
+        CareSync.shared.reset()
         TripStore.shared.reloadFromDisk()
         let f = DateFormatter(); f.dateStyle = .medium
         return JL("رجعت البيانات من نسخة \(f.string(from: archive.created)).", "Restored the backup from \(f.string(from: archive.created)).")

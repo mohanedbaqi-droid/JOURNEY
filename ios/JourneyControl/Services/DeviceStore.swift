@@ -45,7 +45,18 @@ final class DeviceStore: ObservableObject {
         }
 
         if selectedDevice == nil { selectedID = devices.first?.id }
+
+        // 2.4.239: car details changed on another phone of the same car.
+        carsObserver = NotificationCenter.default.publisher(for: .journeyCarsChanged)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, let data = UserDefaults.standard.data(forKey: self.devicesKey),
+                      let list = try? JSONDecoder().decode([DeviceProfile].self, from: data) else { return }
+                self.devices = list
+            }
     }
+
+    private var carsObserver: AnyCancellable?
 
     var selectedDevice: DeviceProfile? {
         devices.first { $0.id == selectedID }

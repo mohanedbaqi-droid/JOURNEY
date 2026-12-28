@@ -520,6 +520,152 @@ final class CarCareStore: ObservableObject {
     }
 }
 
+// MARK: - 2.4.239: the shared car book (see CareSync)
+
+extension CarCareStore {
+    private func r2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+
+    /// Everything this phone knows about the car, plus the keys that are still
+    /// factory values (they never override real data).
+    func careRecords(_ id: String) -> (records: [String: [String: Any]], defaults: Set<String>) {
+        var out: [String: [String: Any]] = [:]
+        var factory: Set<String> = []
+        let b = book(id)
+        let d = UserDefaults.standard
+        for e in b.fuel {
+            let t = Int(e.date.timeIntervalSince1970)
+            out["f:\(t)"] = ["t": t, "b": r2(e.levelBefore), "a": r2(e.levelAfter), "l": r2(e.liters), "p": r2(e.pricePerLiter)]
+        }
+        let standard = Self.defaultMaintenance()
+        for m in b.maintenance {
+            out["m:\(m.id)"] = ["km": r2(m.everyKm), "mo": m.everyMonths, "lk": r2(m.lastKm), "ld": Int(m.lastDate.timeIntervalSince1970)]
+            if m.lastKm == 0, standard.contains(where: { $0.id == m.id && $0.everyKm == m.everyKm && $0.everyMonths == m.everyMonths }) {
+                factory.insert("m:\(m.id)")
+            }
+        }
+        if let at = b.odometerSetAt, b.odometerKm > 0 {
+            out["o"] = ["km": r2(b.odometerKm), "at": Int(at.timeIntervalSince1970)]
+        }
+        for (name, key) in [("price", "care.fuelPrice"), ("premium", "care.premiumPrice"),
+                            ("tank", CarKey.k("care.tankLiters", id)), ("manual", CarKey.k("care.manualConsumption", id))]
+        where d.object(forKey: key) != nil {
+            out["s:\(name)"] = ["x": r2(d.double(forKey: key))]
+        }
+        if let car = CarProfiles.all.first(where: { $0.deviceID == id }) {
+            out["c"] = ["name": car.name, "plate": car.plate, "color": car.color, "make": car.make,
+                        "model": car.model, "year": car.year, "shape": car.shape]
+        }
+        for p in SavedPlace.load(id) {
+            out["p:" + p.id] = ["n": p.name, "la": p.lat, "lo": p.lon, "r": r2(p.radius)]
+        }
+        for s in b.battery {
+            let key = "b:\(Int(s.t) / 3600 * 3600)"
+            if out[key] == nil { out[key] = ["v": r2(s.v), "r": s.running ? 1 : 0] }
+        }
+        if let data = d.data(forKey: CarKey.k("journey.care.startlog", id)),
+           let starts = try? JSONDecoder().decode([StartLogEntry].self, from: data) {
+            for s in starts { out["st:\(Int(s.t))"] = ["r": r2(s.rest), "l": r2(s.low)] }
+        }
+        return (out, factory)
+    }
+
+    /// Writes one record that came from the board.
+    func careApply(_ id: String, key: String, value v: [String: Any], deleted: Bool) {
+        func n(_ name: String) -> Double { (v[name] as? NSNumber)?.doubleValue ?? 0 }
+        func s(_ name: String) -> String { v[name] as? String ?? "" }
+        let d = UserDefaults.standard
+        let tail = String(key.drop(while: { $0 != ":" }).dropFirst())
+        switch String(key.prefix(while: { $0 != ":" })) {
+        case "f":
+            guard let t = Int(tail) else { return }
+            update(id) { b in
+                let i = b.fuel.firstIndex { Int($0.date.timeIntervalSince1970) == t }
+                if deleted { if let i { b.fuel.remove(at: i) }; return }
+                let entry = FuelEntry(date: i.map { b.fuel[$0].date } ?? Date(timeIntervalSince1970: Double(t)),
+                                      levelBefore: n("b"), levelAfter: n("a"), liters: n("l"), pricePerLiter: n("p"))
+                if let i { b.fuel[i] = entry } else { b.fuel.append(entry) }
+            }
+        case "m":
+            guard !deleted else { return }
+            update(id) { b in
+                let item = MaintenanceItem(id: tail, everyKm: n("km"), everyMonths: Int(n("mo")), lastKm: n("lk"),
+                                           lastDate: Date(timeIntervalSince1970: n("ld")))
+                if let i = b.maintenance.firstIndex(where: { $0.id == tail }) { b.maintenance[i] = item }
+                else { b.maintenance.append(item) }
+            }
+        case "o":
+            guard !deleted, n("km") > 0 else { return }
+            update(id) { b in b.odometerKm = n("km"); b.odometerSetAt = Date(timeIntervalSince1970: n("at")) }
+        case "s":
+            let keys = ["price": "care.fuelPrice", "premium": "care.premiumPrice",
+                        "tank": CarKey.k("care.tankLiters", id), "manual": CarKey.k("care.manualConsumption", id)]
+            guard !deleted, let k = keys[tail] else { return }
+            d.set(n("x"), forKey: k)
+        case "c":
+            var cars = CarProfiles.all
+            guard !deleted, let i = cars.firstIndex(where: { $0.deviceID == id }) else { return }
+            if !s("name").isEmpty { cars[i].name = s("name") }
+            if v["plate"] != nil { cars[i].plate = s("plate") }
+            if v["color"] != nil { cars[i].color = s("color") }
+            if v["make"] != nil { cars[i].make = s("make"); cars[i].model = s("model") }
+            if v["year"] != nil { cars[i].year = Int(n("year")) }
+            if v["shape"] != nil { cars[i].shape = s("shape") }
+            guard cars != CarProfiles.all, let data = try? JSONEncoder().encode(cars) else { return }
+            d.set(data, forKey: "journey.devices.v1")
+            NotificationCenter.default.post(name: .journeyCarsChanged, object: nil)
+        case "p":
+            var places = SavedPlace.load(id)
+            let i = places.firstIndex { $0.id == tail }
+            if deleted {
+                if let i { places.remove(at: i) }
+            } else {
+                let place = SavedPlace(id: tail, name: s("n"), lat: n("la"), lon: n("lo"), radius: n("r"))
+                if let i { places[i] = place } else { places.append(place) }
+            }
+            SavedPlace.save(places, id)
+        case "b":
+            guard !deleted, let t = Double(tail), t > Date().timeIntervalSince1970 - 30 * 86400 else { return }
+            update(id) { b in
+                if b.battery.contains(where: { Int($0.t) / 3600 * 3600 == Int(t) }) { return }
+                b.battery.append(BatterySample(t: t, v: n("v"), running: n("r") == 1))
+                b.battery.sort { $0.t < $1.t }
+            }
+        case "st":
+            guard !deleted, let t = Double(tail) else { return }
+            let k = CarKey.k("journey.care.startlog", id)
+            var starts = d.data(forKey: k).flatMap { try? JSONDecoder().decode([StartLogEntry].self, from: $0) } ?? []
+            if starts.contains(where: { abs($0.t - t) < 120 }) { return }
+            starts.append(StartLogEntry(t: t, rest: n("r"), low: n("l")))
+            starts.sort { $0.t < $1.t }
+            if starts.count > 90 { starts.removeFirst(starts.count - 90) }
+            if let data = try? JSONEncoder().encode(starts) { d.set(data, forKey: k) }
+        default: break
+        }
+    }
+
+    /// Two phones can detect the same refuel: keep one of them.
+    func careFinishApply(_ id: String) {
+        update(id) { b in
+            var kept: [FuelEntry] = []
+            for e in b.fuel.sorted(by: { $0.date < $1.date }) {
+                if !e.isManual, let i = kept.lastIndex(where: { !$0.isManual }),
+                   e.date.timeIntervalSince(kept[i].date) < 1800 {
+                    // Keep a price the driver chose on either phone.
+                    if kept[i].pricePerLiter == pricePerLiter { kept[i].pricePerLiter = e.pricePerLiter }
+                    continue
+                }
+                kept.append(e)
+            }
+            b.fuel = kept
+        }
+        saveNow()
+    }
+}
+
+extension Notification.Name {
+    static let journeyCarsChanged = Notification.Name("journey.cars.changed")
+}
+
 enum CarCareFormat {
     static func money(_ iqd: Double) -> String {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0

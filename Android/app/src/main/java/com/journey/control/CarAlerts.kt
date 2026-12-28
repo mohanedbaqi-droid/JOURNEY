@@ -52,17 +52,17 @@ object CarAlerts {
             speedSentAt[id] = now
             say(7781, "🏎️ سرعة عالية", "🏎️ Speeding", "السيارة ماشية ${s.speed} كم/س، أكثر من الحد اللي حطيته ($limit).", "The car is doing ${s.speed} km/h, above your limit of $limit.")
         }
-        if (p.contains("zoneLat") && s.gpsValid && s.latitude != 0.0) {
-            val r = maxOf(p.getInt("zoneRadius", 300), 100)
+        if (s.gpsValid && s.latitude != 0.0) for (place in SavedPlaces.load(c, id)) {
+            val r = maxOf(place.radius, 100.0)
             val out = FloatArray(1)
-            Location.distanceBetween(p.getString("zoneLat", "0")!!.toDouble(), p.getString("zoneLon", "0")!!.toDouble(), s.latitude, s.longitude, out)
+            Location.distanceBetween(place.lat, place.lon, s.latitude, s.longitude, out)
             // 20 % hysteresis so GPS drift at the edge does not flip it.
             val here: Boolean? = if (out[0] < r * 0.8) true else if (out[0] > r * 1.2) false else null
             if (here != null) {
-                val was = inZone.put(id, here)
+                val was = inZone.put("$id.${place.id}", here)
                 if (was != null && was != here) {
-                    if (here) say(7782, "🏠 السيارة وصلت", "🏠 Car arrived", "السيارة وصلت للمكان المحفوظ.", "The car reached the saved place.")
-                    else say(7782, "🚗 السيارة طلعت", "🚗 Car left", "السيارة طلعت من المكان المحفوظ.", "The car left the saved place.")
+                    if (here) say(7782, "🏠 السيارة وصلت", "🏠 Car arrived", "السيارة وصلت إلى ${place.name}.", "The car reached ${place.name}.")
+                    else say(7782, "🚗 السيارة طلعت", "🚗 Car left", "السيارة طلعت من ${place.name}.", "The car left ${place.name}.")
                 }
             }
         }
@@ -149,14 +149,19 @@ object CarAlerts {
     ranged(L("تنبيه حرارة المحرك", "Engine temperature alert"), p.getInt("coolantLimit", 105), 90, 1, 125, "°") { edit { putInt("coolantLimit", it) } }
     ranged(L("تنبيه الرون", "RPM alert"), p.getInt("rpmLimit", 0), 2500, 250, 7000, "") { edit { putInt("rpmLimit", it) } }
     stepper(L("السيارة حارة من جوه", "Hot cabin"), p.getInt("cabinHot", 45), 5, 70, "°") { edit { putInt("cabinHot", it) } }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(L("المكان المحفوظ", "Saved place"), Modifier.weight(1f))
-        Text(if (p.contains("zoneLat")) "${p.getInt("zoneRadius", 300)} " + L("م", "m") else L("ماكو", "None"), fontSize = 13.sp)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ edit { putString("zoneLat", s.latitude.toString()); putString("zoneLon", s.longitude.toString()) } }, enabled = s.gpsValid && s.latitude != 0.0) {
-            Text(L("احفظ مكان السيارة هسه", "Save the car's place now"))
+    var places by remember(id) { mutableStateOf(SavedPlaces.load(c, id)) }
+    fun keep(list: List<SavedPlace>) { SavedPlaces.save(c, id, list); places = list }
+    Text(L("الأماكن المحفوظة", "Saved places"))
+    places.forEach { place ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(place.name, Modifier.weight(1f), fontSize = 13.sp)
+            Text("${place.radius.toInt()} " + L("م", "m"), fontSize = 13.sp)
+            TextButton({ keep(places.filter { it.id != place.id }) }) { Text(L("امسح", "Clear")) }
         }
-        if (p.contains("zoneLat")) TextButton({ edit { remove("zoneLat"); remove("zoneLon") } }) { Text(L("امسح", "Clear")) }
+    }
+    val placeName = L("مكان", "Place")
+    Button({ keep(places + SavedPlace(java.util.UUID.randomUUID().toString(), "$placeName ${places.size + 1}", s.latitude, s.longitude)) },
+        enabled = s.gpsValid && s.latitude != 0.0) {
+        Text(L("احفظ مكان السيارة هسه", "Save the car's place now"))
     }
 }
