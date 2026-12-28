@@ -1,5 +1,6 @@
 import CarPlay
 import Combine
+import MapKit
 import SwiftUI
 import UIKit
 
@@ -52,10 +53,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         let map = CPMapTemplate()
         map.automaticallyHidesNavigationBar = false
-        let lockBar = CPBarButton(title: JL("قفل", "Lock")) { [weak self] _ in self?.send(.lock) }
-        let unlockBar = CPBarButton(title: JL("فتح", "Unlock")) { [weak self] _ in self?.confirmUnlock() }
-        map.leadingNavigationBarButtons = [lockBar]
-        map.trailingNavigationBarButtons = [unlockBar]
+        // Lock and unlock run at once (owner's choice). A CarPlay window gets
+        // no touches, so they are CarPlay's own buttons.
+        func bar(_ symbol: String, _ title: String, _ color: UIColor, _ action: BenchAction) -> CPBarButton {
+            let handler: (CPBarButton) -> Void = { [weak self] _ in self?.send(action) }
+            guard let image = UIImage(systemName: symbol)?.withTintColor(color, renderingMode: .alwaysOriginal) else {
+                return CPBarButton(title: title, handler: handler)
+            }
+            return CPBarButton(image: image, handler: handler)
+        }
+        map.leadingNavigationBarButtons = [bar("lock.fill", JL("قفل", "Lock"), .systemBlue, .lock),
+                                           bar("lock.open.fill", JL("فتح", "Unlock"), .systemGreen, .unlock)]
+        func zoom(_ symbol: String, _ factor: Double) -> CPMapButton {
+            let button = CPMapButton { [weak vc] _ in vc?.zoom(by: factor) }
+            button.image = UIImage(systemName: symbol)
+            return button
+        }
+        map.mapButtons = [zoom("plus", 0.5), zoom("minus", 2)]
         interfaceController.setRootTemplate(map, animated: false, completion: nil)
 
         updateDashboard()
@@ -83,14 +97,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let deviceID else { dashboard.model = nil; return }
         let s = MQTTService.shared.state(for: deviceID)
         dashboard.carModel.state = s
+        dashboard.showMap(deviceID: deviceID, state: s)
         dashboard.model = CarDashboardModel(
             car: CarDrawingState(doorsKnown: s.doorsValid,
                                  doorMask: s.doorsValid ? s.doorOpenMask : 0,
                                  headlights: s.lightsValid && s.headlightsOn,
                                  locked: s.doorsValid ? s.simulatedLocked : nil,
                                  engineRunning: s.rpmValid && s.rpm > 0),
-            lock: s.doorsValid ? (s.simulatedLocked ? JL("مقفلة", "Locked") : JL("مفتوحة", "Unlocked")) : "—",
-            doors: !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? JL("مسدودة", "Closed") : JL("باب مفتوح", "Door open")),
+            lock: s.doorsValid ? (s.simulatedLocked ? JL("مقفل", "Locked") : JL("مفتوح", "Unlocked")) : "—",
+            doors: !s.doorsValid ? "—" : (s.doorOpenMask == 0 ? JL("مغلقة", "Closed") : JL("مفتوحة", "Door open")),
             engine: !s.rpmValid ? "—" : (s.rpm > 0 ? JL("شغال", "Running") : JL("طافي", "Off")),
             rpm: s.rpmValid ? "\(s.rpm)" : "—",
             speed: s.speedValid ? "\(s.speedKph) " + JL("كم/س", "km/h") : "—",
@@ -160,9 +175,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let lockItem = CPListItem(text: JL("قفل الأبواب", "Lock doors"), detailText: nil,
                                   image: UIImage(systemName: "lock.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal))
         lockItem.handler = { [weak self] _, done in self?.send(.lock); done() }
-        let unlockItem = CPListItem(text: JL("فتح الأبواب", "Unlock doors"), detailText: JL("يطلب تأكيد", "Asks to confirm"),
+        let unlockItem = CPListItem(text: JL("فتح الأبواب", "Unlock doors"), detailText: nil,
                                     image: UIImage(systemName: "lock.open.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal))
-        unlockItem.handler = { [weak self] _, done in self?.confirmUnlock(); done() }
+        unlockItem.handler = { [weak self] _, done in self?.send(.unlock); done() }
 
         // 3) Data.
         func row(_ title: String, _ detail: String, _ symbol: String) -> CPListItem {
@@ -192,21 +207,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if !MQTTService.shared.send(action, to: deviceID) {
             showAlert(JL("ما وصل الأمر — تأكد من الاتصال بالسيارة", "Command not sent — check the car connection"))
         }
-    }
-
-    /// Unlocking from the car screen asks once more, so a stray tap while
-    /// driving never opens the doors.
-    private func confirmUnlock() {
-        let alert = CPAlertTemplate(titleVariants: [JL("فتح الأبواب؟", "Unlock the doors?")], actions: [
-            CPAlertAction(title: JL("فتح", "Unlock"), style: .default) { [weak self] _ in
-                self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
-                self?.send(.unlock)
-            },
-            CPAlertAction(title: JL("إلغاء", "Cancel"), style: .cancel) { [weak self] _ in
-                self?.interfaceController?.dismissTemplate(animated: true, completion: nil)
-            }
-        ])
-        interfaceController?.presentTemplate(alert, animated: true, completion: nil)
     }
 
     private func showAlert(_ text: String) {
@@ -342,6 +342,12 @@ final class CarDashboardViewController: UIViewController {
     let carModel = CarPlayCarModel()
     private let dashView = CarDashboardView()
     private lazy var carHost = UIHostingController(rootView: CarPlayCarView(model: carModel))
+    private let mapView = MKMapView()
+    private let carPin = MKPointAnnotation()
+    private var track: MKPolyline?
+    private var trackKey = ""
+    private var span = 600.0          // metres across the map
+    private var lastSpot: CLLocationCoordinate2D?
 
     override func loadView() { view = dashView }
 
@@ -351,11 +357,59 @@ final class CarDashboardViewController: UIViewController {
         addChild(carHost)
         view.addSubview(carHost.view)
         carHost.didMove(toParent: self)
+        mapView.delegate = self
+        mapView.showsTraffic = true
+        mapView.isUserInteractionEnabled = false
+        mapView.isHidden = true
+        view.addSubview(mapView)
+    }
+
+    /// Where the car is and the path it drove today.
+    func showMap(deviceID: String, state: VehicleState) {
+        let points = TripStore.shared.points(deviceID, on: Date())
+        var spot: CLLocationCoordinate2D?
+        if state.gpsValid && (abs(state.latitude) > 0.0001 || abs(state.longitude) > 0.0001) {
+            spot = CLLocationCoordinate2D(latitude: state.latitude, longitude: state.longitude)
+        } else {
+            spot = TripStore.shared.allPoints(deviceID).last?.coordinate
+        }
+        let key = "\(deviceID)|\(points.count)|\(points.last?.t ?? 0)"
+        if key != trackKey {
+            trackKey = key
+            if let track { mapView.removeOverlay(track) }
+            track = nil
+            if points.count > 1 {
+                let line = MKPolyline(coordinates: points.map(\.coordinate), count: points.count)
+                mapView.addOverlay(line)
+                track = line
+            }
+        }
+        guard let spot else { return }
+        mapView.isHidden = false
+        if lastSpot?.latitude != spot.latitude || lastSpot?.longitude != spot.longitude {
+            let first = lastSpot == nil
+            lastSpot = spot
+            carPin.coordinate = spot
+            if first { mapView.addAnnotation(carPin) }
+            center(animated: !first)
+        }
+    }
+
+    func zoom(by factor: Double) {
+        span = min(60_000, max(150, span * factor))
+        center(animated: true)
+    }
+
+    private func center(animated: Bool) {
+        guard let lastSpot else { return }
+        mapView.setRegion(MKCoordinateRegion(center: lastSpot, latitudinalMeters: span,
+                                             longitudinalMeters: span), animated: animated)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         carHost.view.frame = dashView.carFrame
+        mapView.frame = dashView.mapFrame
     }
 }
 
@@ -379,12 +433,20 @@ private struct CarPlayCarView: View {
 final class CarDashboardView: UIView {
     var model: CarDashboardModel? { didSet { setNeedsDisplay() } }
 
-    private var area: CGRect { bounds.inset(by: safeAreaInsets).insetBy(dx: 10, dy: 8) }
-    private var topHeight: CGFloat { area.height * 0.62 }
+    private var area: CGRect { bounds.inset(by: safeAreaInsets).insetBy(dx: 8, dy: 6) }
+    private var column: CGFloat { area.width / 3 }
+    private var rowHeight: CGFloat { min(30, area.height * 0.11) }
 
-    /// Middle of the upper part: the iPhone app's car is placed here.
+    /// Middle column, above the three rows: the iPhone app's car goes here.
     var carFrame: CGRect {
-        CGRect(x: area.minX + area.width * 0.22, y: area.minY, width: area.width * 0.56, height: topHeight)
+        CGRect(x: area.minX + column, y: area.minY, width: column,
+               height: area.height - 3 * (rowHeight + 4) - 4)
+    }
+
+    /// The third column, out to the screen edge.
+    var mapFrame: CGRect {
+        let x = area.minX + column * 2 + 4
+        return CGRect(x: x, y: 0, width: bounds.width - x, height: bounds.height)
     }
 
     override func safeAreaInsetsDidChange() {
@@ -412,55 +474,49 @@ final class CarDashboardView: UIView {
             return
         }
 
-        // Gauges on both sides of the car. A reading that never arrived is not drawn.
-        let side = area.width * 0.22, half = topHeight / 2
-        let upperLeft = CGRect(x: area.minX, y: area.minY, width: side, height: half)
-        let upperRight = CGRect(x: area.maxX - side, y: area.minY, width: side, height: half)
-        if let c = m.coolantValue {
-            let color: UIColor = c >= 105 ? .systemRed : (c >= 100 ? .systemOrange : .systemGreen)
-            gauge(g, in: upperLeft, value: "\(c)°", unit: "C", title: JL("حرارة المحرك", "Coolant temperature"),
-                  fraction: CGFloat(c - 40) / 90, color: color)
-        }
-        if let f = m.fuelValue {
-            gauge(g, in: upperLeft.offsetBy(dx: 0, dy: half), value: "\(f)%", unit: "E · F", title: JL("البانزين", "Fuel"),
-                  fraction: CGFloat(f) / 100, color: f <= 15 ? .systemRed : .systemYellow)
-        }
+        // All four gauges in the first column: speed and revs large, fuel and
+        // coolant small. A reading that never arrived is not drawn.
+        let big = area.height * 0.34, small = area.height - big * 2
+        let speedRect = CGRect(x: area.minX, y: area.minY, width: column, height: big)
+        let rpmRect = speedRect.offsetBy(dx: 0, dy: big)
+        let fuelRect = CGRect(x: area.minX, y: area.minY + big * 2, width: column / 2, height: small)
+        let coolantRect = fuelRect.offsetBy(dx: column / 2, dy: 0)
         if let v = m.speedValue {
-            gauge(g, in: upperRight, value: "\(v)", unit: JL("كم/س", "km/h"), title: JL("السرعة", "Speed"),
+            gauge(g, in: speedRect, value: "\(v)", unit: JL("كم/س", "km/h"), title: JL("السرعة", "Speed"),
                   fraction: CGFloat(v) / 200, color: .systemBlue)
         }
         if let r = m.rpmValue {
-            gauge(g, in: upperRight.offsetBy(dx: 0, dy: half), value: "\(r)", unit: "RPM", title: JL("الدورات", "Revs"),
+            gauge(g, in: rpmRect, value: "\(r)", unit: "RPM", title: JL("الدورات", "Revs"),
                   fraction: CGFloat(r) / 6000, color: .systemTeal)
         }
+        if let f = m.fuelValue {
+            gauge(g, in: fuelRect, value: "\(f)%", unit: "E · F", title: JL("البانزين", "Fuel"),
+                  fraction: CGFloat(f) / 100, color: f <= 15 ? .systemRed : .systemYellow)
+        }
+        if let c = m.coolantValue {
+            let color: UIColor = c >= 105 ? .systemRed : (c >= 100 ? .systemOrange : .systemGreen)
+            gauge(g, in: coolantRect, value: "\(c)°", unit: "C", title: JL("الحرارة", "Coolant"),
+                  fraction: CGFloat(c - 40) / 90, color: color)
+        }
 
-        // Tiles under the car.
-        let tiles: [(String, String, String, UIColor)] = [
-            ("lock.fill", JL("القفل", "Lock"), m.lock, m.car.locked == false ? .systemGreen : .systemBlue),
-            ("car.side", JL("الأبواب", "Doors"), m.doors, m.car.doorMask != 0 ? .systemRed : .white),
-            ("engine.combustion.fill", JL("المحرك", "Engine"), m.engine, m.car.engineRunning ? .systemGreen : .white),
-            ("lightbulb.fill", JL("الأضوية", "Lights"), m.lights, m.car.headlights ? .systemYellow : .white),
-            ("minus.plus.batteryblock.fill", JL("البطارية", "Battery"), m.battery, .systemGreen),
-            ("gearshape.fill", JL("الكير", "Gear"), m.gear, .white)
-        ].filter { $0.2 != "—" }
-
-        let top = area.minY + topHeight + 6
-        let perRow = 3, gap: CGFloat = 6
-        let tileW = (area.width - gap * CGFloat(perRow - 1)) / CGFloat(perRow)
-        let tileH = (area.maxY - top - gap) / 2
-        let size = max(11, min(18, tileH * 0.36))
-        for (i, t) in tiles.enumerated() {
-            let tile = CGRect(x: area.minX + CGFloat(i % perRow) * (tileW + gap),
-                              y: top + CGFloat(i / perRow) * (tileH + gap), width: tileW, height: tileH)
+        // Lock, doors and battery under the car.
+        let rows: [(String, String, UIColor)] = [
+            (JL("القفل", "Lock"), m.lock, m.car.locked == false ? .systemGreen : .systemBlue),
+            (JL("الأبواب", "Doors"), m.doors, m.car.doorMask != 0 ? .systemRed : .white),
+            (JL("البطارية", "Battery"), m.battery, .systemGreen)
+        ]
+        let size = max(10, min(16, rowHeight * 0.52))
+        for (i, row) in rows.enumerated() {
+            let box = CGRect(x: area.minX + column + 6,
+                             y: area.maxY - CGFloat(3 - i) * (rowHeight + 4) + 4,
+                             width: column - 12, height: rowHeight)
             UIColor(white: 1, alpha: 0.07).setFill()
-            UIBezierPath(roundedRect: tile, cornerRadius: 10).fill()
-            let icon = min(20, tileH * 0.45)
-            UIImage(systemName: t.0)?.withTintColor(t.3, renderingMode: .alwaysOriginal)
-                .draw(in: CGRect(x: tile.minX + 8, y: tile.midY - icon / 2, width: icon, height: icon))
-            let text = CGRect(x: tile.minX + icon + 12, y: tile.minY, width: tile.width - icon - 16, height: tile.height / 2)
-            draw(t.2, in: text.offsetBy(dx: 0, dy: 2), size: size, color: .white, align: .center, bold: true)
-            draw(t.1, in: text.offsetBy(dx: 0, dy: tile.height / 2 - 2), size: max(9, size - 4),
-                 color: UIColor(white: 0.62, alpha: 1), align: .center)
+            UIBezierPath(roundedRect: box, cornerRadius: 8).fill()
+            let half = box.width / 2
+            draw(row.0, in: CGRect(x: box.minX, y: box.minY, width: half, height: box.height),
+                 size: size - 2, color: UIColor(white: 0.62, alpha: 1), align: .center)
+            draw(row.1, in: CGRect(x: box.minX + half, y: box.minY, width: half, height: box.height),
+                 size: size, color: row.2, align: .center, bold: true)
         }
     }
 
@@ -495,5 +551,15 @@ final class CarDashboardView: UIView {
         let h = font.lineHeight
         (text as NSString).draw(in: CGRect(x: rect.minX, y: rect.midY - h / 2, width: rect.width, height: h),
                                 withAttributes: attrs)
+    }
+}
+
+extension CarDashboardViewController: MKMapViewDelegate {
+    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let renderer = MKPolylineRenderer(polyline: line)
+        renderer.strokeColor = .systemOrange
+        renderer.lineWidth = 5
+        return renderer
     }
 }
