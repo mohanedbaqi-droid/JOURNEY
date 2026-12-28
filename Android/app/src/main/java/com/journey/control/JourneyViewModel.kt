@@ -266,11 +266,11 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
 
  private fun setCars(list:List<SavedCar>){cars.value=list;CarList.save(getApplication(),list)}
  /** Adds a car or renames it; false when the Device ID is not usable. */
- fun saveCar(device:String,name:String,color:String="",plate:String=""):Boolean{
+ fun saveCar(device:String,name:String,color:String="",plate:String="",make:String="",model:String="",year:Int=0,shape:String=""):Boolean{
   val id=device.trim()
   if(id.isEmpty()||id.length>120||id.any{it=='/'||it=='#'||it=='+'})return false
   val old=cars.value.firstOrNull{it.device==id}
-  val car=SavedCar(id,name.trim().ifEmpty{id},old?.address?:"",color,plate.trim())
+  val car=SavedCar(id,name.trim().ifEmpty{"$make $model".trim().ifEmpty{id}},old?.address?:"",color,plate.trim(),make,model,year,shape)
   setCars(if(old==null)cars.value+car else cars.value.map{if(it.device==id)car else it})
   if(selectedDeviceID.value.isBlank()||cars.value.size==1)selectCar(id)
   else ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value)

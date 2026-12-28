@@ -8,6 +8,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,7 +27,8 @@ import org.json.JSONObject
 import java.io.File
 
 /** 2.4.168: the saved cars. Keyless, commands and data follow the selected one only. */
-data class SavedCar(val device: String, val name: String, val address: String = "", val color: String = "", val plate: String = "")
+data class SavedCar(val device: String, val name: String, val address: String = "", val color: String = "", val plate: String = "",
+    val make: String = "", val model: String = "", val year: Int = 0, val shape: String = "")
 
 object CarList {
     /** The bundled layered photos are of the owner's car only. */
@@ -33,11 +36,12 @@ object CarList {
     private fun p(c: Context) = c.getSharedPreferences("journey.cars", Context.MODE_PRIVATE)
     fun load(c: Context): List<SavedCar> = runCatching {
         val a = JSONArray(p(c).getString("cars", "[]"))
-        (0 until a.length()).map { a.getJSONObject(it).run { SavedCar(getString("id"), optString("name"), optString("address"), optString("color"), optString("plate")) } }
+        (0 until a.length()).map { a.getJSONObject(it).run { SavedCar(getString("id"), optString("name"), optString("address"), optString("color"), optString("plate"), optString("make"), optString("model"), optInt("year"), optString("shape")) } }
     }.getOrDefault(emptyList())
     fun save(c: Context, list: List<SavedCar>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.device).put("name", it.name).put("address", it.address).put("color", it.color).put("plate", it.plate)) }
+        list.forEach { a.put(JSONObject().put("id", it.device).put("name", it.name).put("address", it.address).put("color", it.color).put("plate", it.plate)
+            .put("make", it.make).put("model", it.model).put("year", it.year).put("shape", it.shape)) }
         p(c).edit().putString("cars", a.toString()).apply()
     }
     /** Bluetooth boards this car may use: any with one car, only its own with several. */
@@ -118,11 +122,24 @@ object CarPhoto {
         var id by remember(old) { mutableStateOf(old?.device ?: "") }
         var color by remember(old) { mutableStateOf(old?.color ?: "") }
         var plate by remember(old) { mutableStateOf(old?.plate ?: "") }
+        var make by remember(old) { mutableStateOf(old?.make ?: "") }
+        var model by remember(old) { mutableStateOf(old?.model ?: "") }
+        var year by remember(old) { mutableIntStateOf(old?.year ?: 0) }
+        var shape by remember(old) { mutableStateOf(old?.shape ?: "") }
+        val arabic = JourneyI18n.code(c) == "ar"
         val close = { adding = false; editing = null }
         AlertDialog(onDismissRequest = close,
             title = { Text(if (old == null) L("إضافة سيارة", "Add a car") else L("تعديل السيارة", "Edit car")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val models = CarCatalog.models
+                    PickOne(L("الماركة", "Make"), models.firstOrNull { it.brand == make }?.let { if (arabic) it.brandAr else it.brand } ?: make,
+                        models.distinctBy { it.brand }.map { it.brand to if (arabic) it.brandAr else it.brand }) { make = it; model = ""; year = 0; shape = "" }
+                    val chosen = models.firstOrNull { it.brand == make && it.model == model }
+                    PickOne(L("الموديل", "Model"), chosen?.let { if (arabic) it.modelAr else it.model } ?: model,
+                        models.filter { it.brand == make }.map { it.model to if (arabic) it.modelAr else it.model }) { model = it; year = 0; shape = "" }
+                    PickOne(L("السنة", "Year"), if (year > 0) "$year" else "",
+                        chosen?.years?.map { "$it" to "$it" } ?: emptyList()) { year = it.toInt(); shape = chosen?.shapeKey(year) ?: "" }
                     OutlinedTextField(name, { name = it }, label = { Text(L("اسم السيارة", "Car name")) }, singleLine = true)
                     OutlinedTextField(id, { id = it }, label = { Text("Device ID") }, singleLine = true, enabled = old == null)
                     OutlinedTextField(plate, { plate = it.take(12) }, label = { Text(L("رقم السيارة", "Plate number")) }, singleLine = true)
@@ -132,7 +149,7 @@ object CarPhoto {
                     }
                 }
             },
-            confirmButton = { TextButton({ if (vm.saveCar(id, name, color, plate)) close() }) { Text(L("حفظ", "Save")) } },
+            confirmButton = { TextButton({ if (vm.saveCar(id, name, color, plate, make, model, year, shape)) close() }) { Text(L("حفظ", "Save")) } },
             dismissButton = { TextButton(close) { Text(L("إلغاء", "Cancel")) } })
     }
 }

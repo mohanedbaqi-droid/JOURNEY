@@ -367,6 +367,7 @@ object CarCare {
         }
         CarList.load(c).firstOrNull { it.device == id }?.let {
             out["c"] = JSONObject().put("name", it.name).put("plate", it.plate).put("color", it.color)
+                .put("make", it.make).put("model", it.model).put("year", it.year).put("shape", it.shape)
         }
         SavedPlaces.load(c, id).forEach { out["p:${it.id}"] = JSONObject().put("n", it.name).put("la", it.lat).put("lo", it.lon).put("r", it.radius) }
         battery.forEach { val k = "b:${it.t / 3_600_000 * 3600}"; if (k !in out) out[k] = JSONObject().put("v", r2(it.v)).put("r", if (it.running) 1 else 0) }
@@ -414,7 +415,11 @@ object CarCare {
                     if (it.device != id) it else it.copy(
                         name = v.optString("name").ifEmpty { it.name },
                         plate = if (v.has("plate")) v.optString("plate") else it.plate,
-                        color = if (v.has("color")) v.optString("color") else it.color)
+                        color = if (v.has("color")) v.optString("color") else it.color,
+                        make = if (v.has("make")) v.optString("make") else it.make,
+                        model = if (v.has("model")) v.optString("model") else it.model,
+                        year = if (v.has("year")) v.optInt("year") else it.year,
+                        shape = if (v.has("shape")) v.optString("shape") else it.shape)
                 })
                 revision++
             }

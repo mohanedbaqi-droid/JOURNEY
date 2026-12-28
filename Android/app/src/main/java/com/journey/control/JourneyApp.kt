@@ -168,7 +168,12 @@ internal val Language=staticCompositionLocalOf{"ar"}
  Box(Modifier.fillMaxWidth()){
   if(photo!=null)androidx.compose.foundation.Image(photo,null,Modifier.fillMaxWidth().aspectRatio(1920f/1200f),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
   else if(CarList.hasJourneyPhoto(device)||vm.demoEnabled.collectAsState().value)JourneyCarVisual(s,angled)
-  else GenericCarVisual(s,car?.color?:"",car?.plate?:"")
+  else{
+   // The drawing made for this make, model and year, when there is one.
+   val figure=remember(car?.shape){CarFigure.load(ctx,car?.shape?:"")}
+   if(figure!=null)FigureCarVisual(s,car!!.shape,figure,car.color,car.plate)
+   else GenericCarVisual(s,car?.color?:"",car?.plate?:"")
+  }
   TireTempOverlay(s,Modifier.matchParentSize())
   if(s.online&&s.gpsValid&&s.roadLimit>0)RoadLimitSign(s.roadLimit,Modifier.align(Alignment.TopStart))
  }

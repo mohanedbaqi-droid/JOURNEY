@@ -86,7 +86,7 @@ object CarPaint {
     }
 }
 
-@Composable private fun IraqPlate(number: String, height: androidx.compose.ui.unit.Dp) {
+@Composable internal fun IraqPlate(number: String, height: androidx.compose.ui.unit.Dp) {
     // Sizes follow the drawing, not the phone's text size setting.
     val density = LocalDensity.current
     fun size(part: Float) = with(density) { (height * part).toSp() }
