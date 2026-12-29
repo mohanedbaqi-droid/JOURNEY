@@ -128,6 +128,8 @@ object CarPicture {
         CarPhoto.file(c, device).takeIf { it.exists() }?.let { f ->
             BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = 2 })?.let { return it }
         }
+        // 2.4.241: the drawing of this make, model and year, when there is one.
+        if (!CarList.hasJourneyPhoto(device)) FigureBitmap.render(c, device, s, 640, 400)?.let { return it }
         val out = Bitmap.createBitmap(640, 400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val to = android.graphics.Rect(0, 0, 640, 400)

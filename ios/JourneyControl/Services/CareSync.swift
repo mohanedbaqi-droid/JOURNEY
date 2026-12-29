@@ -42,6 +42,19 @@ final class CareSync {
     private var flight: Flight?
     private var lastSyncAt = Date.distantPast
     private var lastRevision = -1
+    private var watched = ""
+    private var pullAgain = false
+
+    /// 2.4.241: looks for changes every 3 s so they reach the board at once.
+    private init() {
+        Task { @MainActor [weak self] in
+            while true {
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self else { return }
+                if !self.watched.isEmpty { self.tick(self.watched) }
+            }
+        }
+    }
 
     // MARK: storage
 
@@ -69,11 +82,22 @@ final class CareSync {
 
     // MARK: triggers
 
-    /// Called with every state update: syncs soon after a change, else every 10 min.
+    /// Syncs at once after an edit, within a minute for the odometer and battery, else every 10 min.
     func tick(_ id: String) {
+        watched = id
         let revision = CarCareStore.shared.revision
         let age = Date().timeIntervalSince(lastSyncAt)
-        if age >= 600 || (revision != lastRevision && age >= 60) { sync(id) }
+        if age >= 600 || (revision != lastRevision && age >= 60) || (age >= 3 && (pullAgain || hasEdits(id))) { sync(id) }
+    }
+
+    /// A refuel, maintenance, setting, car detail or place was changed here.
+    private func hasEdits(_ id: String) -> Bool {
+        var state = load(id)
+        guard state.synced else { return false }
+        stamp(&state, id)
+        return state.base.contains { key, rec in
+            rec.dirty && (key.hasPrefix("f:") || key.hasPrefix("m:") || key.hasPrefix("s:") || key.hasPrefix("p:") || key == "c")
+        }
     }
 
     /// On connect and when the app comes to the front.
@@ -83,7 +107,8 @@ final class CareSync {
 
     func sync(_ id: String) {
         guard !id.isEmpty, !UserDefaults.standard.bool(forKey: "journey.demo.enabled") else { return }
-        if let f = flight, Date().timeIntervalSince(f.at) < 30 { return }
+        watched = id
+        if let f = flight, Date().timeIntervalSince(f.at) < 15 { return }
         var state = load(id)
         stamp(&state, id)
         save(state, id)
@@ -107,16 +132,23 @@ final class CareSync {
                                      "phoneID": AppConfig.phoneID, "since": state.since,
                                      "e": state.epoch, "put": put]
         guard MQTTService.shared.publishCarePacket(packet, to: id) else { return }
+        pullAgain = false
         flight = Flight(id: requestID, device: id, at: Date(), sent: sent)
         lastSyncAt = Date()
         lastRevision = CarCareStore.shared.revision
     }
 
     func receive(_ payload: String, deviceID: String) {
-        guard var f = flight, f.device == deviceID,
-              let data = payload.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              json["id"] as? String == f.id else { return }
+        guard let data = payload.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        // Another phone saved something in the car book: fetch it now.
+        if json["id"] as? String != flight?.id, json["done"] as? Bool == true,
+           (json["ack"] as? NSNumber)?.intValue ?? 0 > 0, deviceID == watched {
+            pullAgain = true
+            if flight == nil { sync(deviceID) }
+            return
+        }
+        guard var f = flight, f.device == deviceID, json["id"] as? String == f.id else { return }
         if let items = json["items"] as? [[String: Any]] {
             f.items.append(contentsOf: items)
             flight = f
@@ -145,7 +177,7 @@ final class CareSync {
 
         let more = state.base.values.contains { $0.dirty }
         let progressed = firstTime || (json["ack"] as? NSNumber)?.intValue ?? 0 > 0
-        if more && progressed { sync(deviceID) }
+        if (more && progressed) || pullAgain { sync(deviceID) }
     }
 
     // MARK: merge

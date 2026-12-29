@@ -21,6 +21,8 @@ object CareSync {
     private var flight: Flight? = null
     private var lastSyncAt = 0L
     private var lastRevision = -1
+    private var watched = ""
+    private var pullAgain = false
 
     private fun folder(c: Context) = File(c.filesDir, "care-sync").apply { mkdirs() }
     private fun file(c: Context, id: String) = File(folder(c), id.filter { it.isLetterOrDigit() || it == '-' || it == '_' } + ".json")
@@ -32,16 +34,31 @@ object CareSync {
     /** After restoring a backup: merge with the board again. */
     fun reset(c: Context) { flight = null; folder(c).listFiles()?.forEach { it.delete() } }
 
-    /** Called with every state update: syncs soon after a change, else every 10 min. */
+    /** Syncs at once after an edit, within a minute for the odometer and battery, else every 10 min. */
     fun tick(c: Context, id: String, send: (String) -> Boolean) {
+        watched = id
         val age = System.currentTimeMillis() - lastSyncAt
-        if (age >= 600_000 || (CarCare.revision != lastRevision && age >= 60_000)) sync(c, id, send)
+        if (age >= 600_000 || (CarCare.revision != lastRevision && age >= 60_000) ||
+            (age >= 3_000 && (pullAgain || hasEdits(c, id)))) sync(c, id, send)
+    }
+
+    /** A refuel, maintenance, setting, car detail or place was changed here. */
+    private fun hasEdits(c: Context, id: String): Boolean {
+        val state = load(c, id)
+        if (!state.optBoolean("synced")) return false
+        stamp(c, id, state)
+        val base = state.getJSONObject("base")
+        return base.keys().asSequence().any {
+            (it.startsWith("f:") || it.startsWith("m:") || it.startsWith("s:") || it.startsWith("p:") || it == "c") &&
+                base.getJSONObject(it).optBoolean("dirty")
+        }
     }
 
     fun sync(c: Context, id: String, send: (String) -> Boolean) {
         if (id.isBlank()) return
+        watched = id
         val now = System.currentTimeMillis()
-        flight?.let { if (now - it.at < 30_000) return }
+        flight?.let { if (now - it.at < 15_000) return }
         val state = load(c, id)
         stamp(c, id, state)
         save(c, id, state)
@@ -67,6 +84,7 @@ object CareSync {
         val packet = JSONObject().put("schema", 1).put("action", "care_sync").put("id", request)
             .put("phoneID", phoneId(c)).put("since", state.optInt("since")).put("e", state.optString("epoch")).put("put", put)
         if (!send(packet.toString())) return
+        pullAgain = false
         flight = Flight(request, id, now, sent)
         lastSyncAt = now
         lastRevision = CarCare.revision
@@ -75,10 +93,15 @@ object CareSync {
     private fun phoneId(c: Context) = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getString("phoneID", "") ?: ""
 
     fun receive(c: Context, device: String, payload: String, send: (String) -> Boolean) {
-        val f = flight ?: return
-        if (f.device != device) return
         val json = runCatching { JSONObject(payload) }.getOrNull() ?: return
-        if (json.optString("id") != f.id) return
+        // Another phone saved something in the car book: fetch it now.
+        if (json.optString("id") != flight?.id && json.optBoolean("done") && json.optInt("ack") > 0 && device == watched) {
+            pullAgain = true
+            if (flight == null) sync(c, device, send)
+            return
+        }
+        val f = flight ?: return
+        if (f.device != device || json.optString("id") != f.id) return
         json.optJSONArray("items")?.let { a -> for (i in 0 until a.length()) f.items += a.getJSONObject(i); return }
         if (!json.optBoolean("done")) return
         flight = null
@@ -100,7 +123,7 @@ object CareSync {
         lastRevision = CarCare.revision
 
         val more = base.keys().asSequence().any { base.getJSONObject(it).optBoolean("dirty") }
-        if (more && (firstTime || json.optInt("ack") > 0)) sync(c, device, send)
+        if ((more && (firstTime || json.optInt("ack") > 0)) || pullAgain) sync(c, device, send)
     }
 
     private fun apply(c: Context, id: String, items: List<JSONObject>, state: JSONObject) {
