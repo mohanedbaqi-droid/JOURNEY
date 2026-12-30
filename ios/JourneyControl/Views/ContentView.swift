@@ -83,7 +83,7 @@ struct ContentView: View {
                     Group {
                         switch selectedTab {
                         case 4:
-                            JourneyAppInfoView()
+                            JourneyAppInfoView(vehicle: vehicle)
                         case 3:
                             OBDStatusView(vehicle: vehicle, deviceID: device.deviceID)
                                 .environmentObject(mqtt)
@@ -1186,6 +1186,7 @@ struct ContentView: View {
 }
 
 private struct JourneyAppInfoView: View {
+    let vehicle: VehicleState
     var body: some View {
         ZStack {
             JourneyWallpaperView()
@@ -1205,6 +1206,26 @@ private struct JourneyAppInfoView: View {
                             .font(.subheadline)
                             .foregroundStyle(JourneyTheme.ink.opacity(0.62))
                     }
+
+                    JourneyVersionRows(vehicle: vehicle, mainOverride: nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .glassCard(padding: 18)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(JL("شنو الجديد", "What's new"), systemImage: "gift.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(JourneyTheme.accent)
+                        ForEach([
+                            JL("ثيمات للتطبيق كله", "Themes for the whole app"),
+                            JL("صفحة فحص جديدة ومسح تلقائي", "A new diagnostics page and auto clear"),
+                            JL("وديني للسيارة، وتأكيد وصول الأمر", "Take me to the car, and command confirmation"),
+                            JL("صفحات البانزين والصيانة والقطعة والإعدادات مرتبة", "Tidier fuel, service, module and settings pages"),
+                        ], id: \.self) { line in
+                            Label(line, systemImage: "sparkle").font(.caption)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .glassCard(padding: 18)
 
                     // 2.4.166: what the app is, its features and its developer.
                     VStack(alignment: .leading, spacing: 10) {
@@ -1577,7 +1598,19 @@ private struct ESPStatusView: View {
     var body: some View {
         let fresh = deviceID.flatMap { mqtt.freshStatuses[$0] }
         List {
-            Section(JL("الاتصال المباشر", "Direct connection")) {
+            Section {
+                boardHero
+                BigStats(items: [
+                    (vehicle.online && vehicle.cellularRegistered ? vehicle.cellularNetwork : "—", JL("الشبكة", "Network")),
+                    (vehicle.online ? vehicle.espBatteryPercent.map { String(format: "%.0f%%", $0) } ?? "—" : "—", JL("البطارية", "Battery")),
+                    (vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.0f°", $0) } ?? "—" : "—", JL("الحرارة", "Heat")),
+                ])
+                statusRow(JL("قطعة OBD", "OBD adapter"), vehicle.online && vehicle.obdConnected ? JL("متصلة", "Connected") : JL("بانتظار الاتصال", "Waiting for connection"))
+                statusRow(JL("السيرفر", "Server"), vehicle.online && vehicle.cloudConnected ? JL("متصل", "Connected") : JL("غير متصل", "Disconnected"))
+                JourneyVersionRows(vehicle: vehicle, mainOverride: fresh?.version)
+            }
+            Section {
+              DisclosureGroup(JL("الاتصال المباشر", "Direct connection")) {
                 let bleLinked = JLStored(bluetoothStatus).hasPrefix(JL("BLE متصل", "BLE connected"))
                 Label(bleLinked ? JLStored(bluetoothStatus)
                       : (vehicle.online ? JL("بعيد عن السيارة — متصل عبر السيرفر", "Away from the car — connected via server")
@@ -1600,14 +1633,14 @@ private struct ESPStatusView: View {
                             .font(.caption).foregroundStyle(.orange)
                     }
                 }
+              }
             }
-            Section(JL("صحة البورد", "Board health")) {
+            Section {
+              DisclosureGroup(JL("صحة البورد", "Board health")) {
                 if vehicle.espTemperatureC != nil { statusRow(JL("حرارة شريحة البورد", "Board chip temperature"), vehicle.online ? vehicle.espTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—") }
                 if vehicle.bleTemperatureC != nil {
                     statusRow(JL("حرارة قطعة البلوتوث", "Bluetooth module temperature"), vehicle.online ? vehicle.bleTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—" : "—")
                 }
-                // App, Bluetooth board and main board versions sit together as one block.
-                JourneyVersionRows(vehicle: vehicle, mainOverride: fresh?.version)
                 statusRow(JL("بطارية البورد", "Board battery"), vehicle.online && vehicle.espBatteryPercent != nil ? String(format: "%.0f%% · %.2f V", vehicle.espBatteryPercent ?? 0, vehicle.espBatteryVoltage ?? 0) : JL("غير متاحة — تحتاج حساس بطارية", "Unavailable — battery gauge required"))
                 if vehicle.online, vehicle.espBatteryPercent != nil, let power = vehicle.espBatteryPowerState {
                     HStack {
@@ -1637,8 +1670,10 @@ private struct ESPStatusView: View {
                 if vehicle.online && vehicle.espResetReason == 9 {
                     Text(JL("آخر إعادة تشغيل: هبوط تغذية (Brownout)، وليس إثباتاً لعطل حراري.", "Last reset: brownout; this does not prove a thermal fault.")).foregroundStyle(.orange)
                 }
+              }
             }
-            Section(JL("تشخيص البورد الكامل", "Full board diagnostics")) {
+            Section {
+              DisclosureGroup(JL("تشخيص البورد الكامل", "Full board diagnostics")) {
                 Button {
                     guard let deviceID else { return }
                     _ = mqtt.requestFullDiagnostics(for: deviceID, via: .bluetooth)
@@ -1677,14 +1712,18 @@ private struct ESPStatusView: View {
                 Text(JL("اختَر البلوتوث للفحص المحلي أو الإنترنت للفحص عن بُعد. كل مسار مستقل ولا يتحول تلقائياً إلى الثاني.",
                         "Choose Bluetooth for local diagnostics or Internet for remote diagnostics. Each route is independent and never silently switches."))
                     .font(.caption).foregroundStyle(.secondary)
+              }
             }
-            Section(JL("OBD عبر BLE", "OBD over BLE")) {
+            Section {
+              DisclosureGroup(JL("OBD عبر BLE", "OBD over BLE")) {
                 statusRow(JL("قطعة OBD", "OBD adapter"), vehicle.obdConnected ? JL("متصلة", "Connected") : JL("بانتظار الاتصال", "Waiting for connection"))
                 statusRow(JL("السرعة", "Speed"), speedUnit == "mph" ? "\(Int((Double(vehicle.speedKph) * 0.621371).rounded())) mph" : "\(vehicle.speedKph) km/h")
                 statusRow(JL("الردود/ث", "Responses/s"), "\(vehicle.obdResponseRate)")
                 statusRow(JL("آخر حدث", "Last event"), vehicle.lastEvent)
+              }
             }
-            Section(JL("إعدادات محفوظة على البورد", "Settings saved on the board")) {
+            Section {
+              DisclosureGroup(JL("إعدادات محفوظة على البورد", "Settings saved on the board")) {
                 settingSlider(JL("نبضة زر الريموت", "Remote button pulse"), value: $pulseMs, range: 100...2000, suffix: "ms")
                 settingSlider(JL("انتظار تشغيل الريموت", "Remote wake delay"), value: $wakeDelayMs, range: 100...5000, suffix: "ms")
                 settingSlider(JL("فصل طاقة الريموت", "Remote power off delay"), value: $powerOffDelayMs, range: 200...10000, suffix: "ms")
@@ -1698,8 +1737,10 @@ private struct ESPStatusView: View {
                 }
                 Button(JL("حفظ الإعدادات على البورد", "Save settings to the board"), systemImage: "square.and.arrow.down") { saveSettings() }
                     .disabled(deviceID == nil)
+              }
             }
-            Section(JL("الحماية والطاقة", "Security and power")) {
+            Section {
+              DisclosureGroup(JL("الحماية والطاقة", "Security and power")) {
                 Toggle(JL("وضع الصيانة", "Maintenance mode"), isOn: $maintenanceMode)
                     .onChange(of: maintenanceMode) { enabled in setMaintenance(enabled) }
                 Picker(JL("توفير الطاقة", "Power saving"), selection: $powerSaveMode) {
@@ -1717,8 +1758,10 @@ private struct ESPStatusView: View {
                     .disabled(deviceID == nil)
                 Button(JL("حذف بطاقة NFC", "Delete NFC card"), systemImage: "trash") { send(.nfcForget) }
                     .disabled(deviceID == nil)
+              }
             }
-            Section(JL("تحديث Firmware", "Firmware update")) {
+            Section {
+              DisclosureGroup(JL("تحديث Firmware", "Firmware update")) {
                 Button(JL("اختيار ملف firmware.bin من الآيفون", "Choose firmware.bin from iPhone"), systemImage: "doc.badge.plus") {
                     showingFirmwareImporter = true
                 }
@@ -1765,6 +1808,7 @@ private struct ESPStatusView: View {
                 Text(JL("يقبل رابط HTTPS مباشر أو رابط Cloudflare R2 موقّع بعد firmware.bin. إرسال الرابط لا يعني نجاح التنزيل أو التثبيت.", "The update URL must provide a directly downloadable firmware.bin. The board downloads it through its cellular connection, then restarts."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+              }
             }
             Section {
                 Text(JL("الإعدادات تحفظ داخل البورد، لذلك تبقى بعد فصل الكهرباء ولا تحتاج كمبيوتر.", "Settings are stored on the board and remain after power loss. No computer is required."))
@@ -1817,6 +1861,18 @@ private struct ESPStatusView: View {
         }
         .onAppear { loadSettings(); syncTempWarning() }
         .onChange(of: vehicle.espTempWarningC) { _ in syncTempWarning() }
+    }
+
+    private var boardHero: some View {
+        let good = vehicle.online && vehicle.obdConnected && vehicle.espThermalLevel == 0
+        let title = !vehicle.online ? JL("القطعة غير متصلة", "The module is offline")
+            : vehicle.espThermalLevel > 0 ? JL("حرارة القطعة مرتفعة", "The module is running hot")
+            : !vehicle.obdConnected ? JL("قطعة OBD غير متصلة", "The OBD adapter is not connected")
+            : JL("القطعة تمام", "The module is fine")
+        let note = !vehicle.online ? JL("تأكد من الشريحة والإنترنت، أو اقترب من السيارة.", "Check the SIM and the internet, or go near the car.")
+            : JL("متصلة بالتطبيق", "Connected to the app")
+        return StatusHeroCard(good: good, title: title, note: note)
+            .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
     }
 
     private func captureDiagnostics() {
@@ -3136,6 +3192,59 @@ private struct MQTTSettingsView: View {
 
     private func tr(_ ar: String, _ en: String) -> String { JL(ar, en) }
 
+    // 2.4.252: the long form is split into groups.
+    private enum Group_: String, CaseIterable, Identifiable {
+        case look, car, alerts, board, backup
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .look: return JL("الشكل واللغة", "Look and language")
+            case .car: return JL("السيارة والقراءات", "Vehicle and readings")
+            case .alerts: return JL("التنبيهات", "Alerts")
+            case .board: return JL("القطعة والاتصال", "Module and connection")
+            case .backup: return JL("النسخ الاحتياطي", "Backup")
+            }
+        }
+        var icon: String {
+            switch self {
+            case .look: return "paintpalette.fill"
+            case .car: return "car.fill"
+            case .alerts: return "bell.badge.fill"
+            case .board: return "cpu"
+            case .backup: return "externaldrive.badge.icloud"
+            }
+        }
+        var words: String {
+            switch self {
+            case .look: return "ثيم مظهر خط لغة ترتيب الرئيسية خلفية ويدجت theme language font home wallpaper widget"
+            case .car: return "سرعة حرارة وحدة فولت speed temperature unit"
+            case .alerts: return "اشعارات إشعارات تنبيه محرك قفل سرقة تقرير notifications theft report"
+            case .board: return "شريحة 4G انترنت إنترنت سيرفر مطور تحديث APN SIM PIN MQTT cellular server update developer"
+            case .backup: return "نسخة احتياطية استرجاع backup restore"
+            }
+        }
+    }
+    @State private var group: Group_?
+    @State private var search = ""
+
+    private var groupRows: some View {
+        Section {
+            TextField(JL("دوّر بالإعدادات", "Search settings"), text: $search)
+                .autocorrectionDisabled()
+            ForEach(Group_.allCases.filter { search.isEmpty || ($0.title + " " + $0.words).localizedCaseInsensitiveContains(search) }) { g in
+                Button { group = g; search = "" } label: {
+                    HStack {
+                        Label(g.title, systemImage: g.icon)
+                        Spacer()
+                        Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var selectedDeviceID: String? { devices.selectedDevice?.deviceID }
     private var vehicle: VehicleState {
         guard let id = selectedDeviceID else { return VehicleState() }
@@ -3144,6 +3253,14 @@ private struct MQTTSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if group == nil {
+                    groupRows
+                } else {
+                    Button { group = nil } label: {
+                        Label(JL("كل الإعدادات", "All settings"), systemImage: "chevron.backward")
+                    }
+                }
+                if group == .look {
                 Section {
                     Picker(JL("ثيم التطبيق", "App theme"), selection: $homeThemeName) {
                         ForEach(HomeTheme.allCases) { Text($0.title).tag($0.rawValue) }
@@ -3190,6 +3307,8 @@ private struct MQTTSettingsView: View {
                 JourneyWallpaperSettingsSection()
                 JourneyWidgetSettingsSection()
 
+                }
+                if group == .car {
                 Section {
                     Picker(JL("وحدة السرعة", "Speed unit"), selection: $speedUnit) {
                         Text("km/h").tag("kmh")
@@ -3206,6 +3325,8 @@ private struct MQTTSettingsView: View {
                     Label(JL("السيارة والقراءات", "Vehicle and readings"), systemImage: "car.fill")
                 }
 
+                }
+                if group == .alerts {
                 Section {
                     Toggle(JL("الإشعارات والتطبيق مسدود", "Notifications while closed"), isOn: $backgroundAlive)
                         .onChange(of: backgroundAlive) { _, _ in BackgroundKeepAlive.shared.apply() }
@@ -3241,6 +3362,8 @@ private struct MQTTSettingsView: View {
                     Label(JL("الإشعارات", "Notifications"), systemImage: "bell.badge.fill")
                 }
 
+                }
+                if group == .backup {
                 Section {
                     Button {
                         exportURL = JourneyBackup.makeBackup(into: FileManager.default.temporaryDirectory)
@@ -3279,6 +3402,8 @@ private struct MQTTSettingsView: View {
                     Label(JL("النسخ الاحتياطي", "Backup"), systemImage: "externaldrive.badge.icloud")
                 }
 
+                }
+                if group == .board {
                 Section {
                     Toggle(JL("تشغيل الشريحة / 4G", "Enable cellular / 4G"), isOn: $cellularEnabled)
                         .tint(.green)
@@ -3412,6 +3537,7 @@ private struct MQTTSettingsView: View {
                     }
                 }
 
+                }
                 if let errorText {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }

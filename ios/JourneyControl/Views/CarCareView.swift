@@ -72,14 +72,19 @@ struct FuelLogView: View {
         let consumption = care.consumption(deviceID)
         List {
             Section {
-                if let f = care.fuelShown(vehicle) {
-                    let liters = Double(f.percent) / 100 * care.tankLiters
-                    row(JL("بالخزان هسه", "In the tank now"), tankLine(liters))
-                    row(JL("يكفي تقريباً", "Range about"), rangeLine(liters))
-                } else {
-                    Text(JL("مستوى البانزين ينقرا أول ما يشتغل المحرك.", "The fuel level is read once the engine runs."))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                let shown = care.fuelShown(vehicle)
+                let liters: Double? = shown.map { Double($0.percent) / 100 * care.tankLiters }
+                FuelGaugeCard(percent: shown?.percent, liters: liters,
+                              rangeKm: liters.map { care.rangeKm(deviceID, liters: $0) })
+                if let text = care.fuelText(vehicle) { row(JL("بالخزان هسه", "In the tank now"), text) }
+            }
+
+            Section {
+                FuelMonthsChart(entries: entries)
+                Button(JL("سجّل تعبئة", "Add a refuel"), systemImage: "plus.circle.fill") { addingManual = true }
+            }
+
+            Section {
                 row(JL("الصرفية المستخدمة", "Consumption used"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), care.consumptionOrDefault(deviceID)) + consumptionSource(consumption))
                 if let measured = consumption, care.manualConsumption > 0 || care.consumptionFromTank(deviceID) != nil {
                     row(JL("من التعبئات", "From refuels"), String(format: JL("%.1f لتر / 100 كم", "%.1f L/100 km"), measured))
@@ -92,6 +97,7 @@ struct FuelLogView: View {
             }
 
             Section {
+                DisclosureGroup(JL("الأسعار وحجم الخزان والصرفية", "Prices, tank size and consumption")) {
                 HStack {
                     Text(JL("سعر لتر البانزين العادي", "Regular petrol, price per litre"))
                     Spacer()
@@ -125,8 +131,7 @@ struct FuelLogView: View {
                     Text(JL("لتر/100كم", "L/100km")).foregroundStyle(.secondary)
                 }
                 Button(JL("حفظ", "Save")) { savePrice() }
-            } header: {
-                Text(JL("الإعدادات", "Settings"))
+                }
             } footer: {
                 Text(JL("التطبيق يكتشف التعبئة بنفسه لما يصعد مستوى الخزان، ويحسب اللترات والسعر. تكدر تعدل أي تعبئة بالضغط عليها.\nمعدل الصرف: اكتب الرقم اللي يطلع بطبلون السيارة (لتر لكل 100 كم) حتى ينحسب عليه كلشي: كلفة المشاوير والمسافة الباقية والإحصائيات. خليه فارغ حتى يحسبه التطبيق بنفسه: من التعبئات، أو من نزول الخزان ويه الكيلومترات (يطلع بعد حدود 80 كم سياقة).",
                         "The app detects a refuel by itself when the tank level rises, and works out the liters and cost. Tap any refuel to edit it.\nConsumption: enter your car's figure (L/100 km) and every estimate uses it: trip cost, range and stats. Leave it empty to let the app work it out from refuels."))
@@ -190,14 +195,6 @@ struct FuelLogView: View {
         }
     }
 
-    private func tankLine(_ liters: Double) -> String {
-        let pct: String = (care.fuelText(vehicle) ?? "\(vehicle.fuelLevelPercent)%") + " • "
-        return pct + CarCareFormat.liters(liters)
-    }
-    private func rangeLine(_ liters: Double) -> String {
-        let km: Double = care.rangeKm(deviceID, liters: liters)
-        return String(format: JL("%.0f كم", "%.0f km"), km)
-    }
     private func monthLine(_ month: [FuelEntry]) -> String {
         let liters: Double = month.reduce(0) { $0 + $1.liters }
         let cost: Double = month.reduce(0) { $0 + $1.cost }
@@ -394,12 +391,12 @@ struct MaintenanceView: View {
     var body: some View {
         List {
             Section {
-                HStack {
-                    Text(JL("عداد المسافة", "Odometer"))
-                    Spacer()
+                VStack(spacing: 2) {
+                    Text(JL("العداد", "Odometer")).font(.caption).foregroundStyle(.secondary)
                     Text(care.odometer(deviceID).map { String(format: JL("%.0f كم", "%.0f km"), $0) } ?? JL("غير محدد", "Not set"))
-                        .foregroundStyle(.secondary).monospacedDigit()
+                        .font(.system(size: 34, weight: .heavy, design: .rounded)).monospacedDigit()
                 }
+                .frame(maxWidth: .infinity)
                 HStack {
                     TextField(JL("اكتب قراءة العداد", "Enter the odometer reading"), text: $odometerText).keyboardType(.numberPad)
                     Button(JL("حفظ", "Save")) {
@@ -419,10 +416,14 @@ struct MaintenanceView: View {
                             Spacer()
                             if u.fraction >= 1 {
                                 Text(JL("صار وقته", "Due")).font(.caption.bold()).foregroundStyle(.red)
+                            } else if let left = u.kmLeft {
+                                Text(String(format: JL("باقي %.0f كم", "%.0f km left"), left))
+                                    .font(.caption.bold()).foregroundStyle(barColor(u.fraction))
                             }
                         }
                         ProgressView(value: min(u.fraction, 1))
                             .tint(barColor(u.fraction))
+                            .scaleEffect(x: 1, y: 2, anchor: .center)
                         Text(detail(item, u)).font(.caption).foregroundStyle(.secondary)
                         HStack {
                             Button(JL("سويتها هسه", "Done now"), systemImage: "checkmark.circle") { care.markServiced(deviceID, itemID: item.id) }

@@ -85,8 +85,11 @@ struct JourneyMapDashboardView: View {
             Group {
                 switch selection {
                 case .live:
-                    VehicleMapView(vehicle: vehicle, vehicleName: vehicleName, deviceID: deviceID)
-                        .environmentObject(mqtt)
+                    VStack(spacing: 0) {
+                        VehicleMapView(vehicle: vehicle, vehicleName: vehicleName, deviceID: deviceID)
+                            .environmentObject(mqtt)
+                        todayStrip
+                    }
                 case .trips:
                     tripsPage
                 case .stops:
@@ -200,6 +203,21 @@ struct JourneyMapDashboardView: View {
     private func emptyState(_ title: String, _ detail: String, _ symbol: String) -> some View {
         ContentUnavailableView(title, systemImage: symbol, description: Text(detail))
             .frame(maxWidth: .infinity, minHeight: 180)
+    }
+
+    /// 2.4.252: speed, and what was driven today.
+    private var todayStrip: some View {
+        _ = store.revision
+        let trips = store.analyse(store.points(key, on: Calendar.current.startOfDay(for: Date()))).trips
+        return BigStats(items: [
+            ("\(speedNow)", JL("كم/س", "km/h")),
+            (Self.distanceText(trips.reduce(0) { $0 + $1.distance }), JL("اليوم", "Today")),
+            ("\(trips.count)", JL("الرحلات", "Trips")),
+            (Self.durationText(trips.reduce(0) { $0 + $1.duration }), JL("وقت القيادة", "Driving")),
+        ])
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 18).fill(JourneyTheme.card))
+        .padding(.horizontal, 8).padding(.bottom, 6)
     }
 
     // MARK: - Trips
