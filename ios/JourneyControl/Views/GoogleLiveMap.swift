@@ -19,6 +19,8 @@ struct GoogleLiveMap: UIViewRepresentable {
     let stops: [CLLocationCoordinate2D]
     let selected: Bool
     let follow: Bool
+    /// The other saved cars: name and place.
+    let others: [(String, CLLocationCoordinate2D)]
 
     // The SDK takes one key per launch.
     @MainActor private static var provided = false
@@ -46,7 +48,7 @@ struct GoogleLiveMap: UIViewRepresentable {
     func updateUIView(_ map: GMSMapView, context: Context) {
         let memory = context.coordinator
         // Trails and stops only change now and then; do not redraw them every second.
-        let drawing = "\(selected)-\(trips.map(\.count))-\(stops.count)"
+        let drawing = "\(selected)-\(trips.map(\.count))-\(stops.count)-" + others.map { "\($0.0),\($0.1.latitude),\($0.1.longitude)" }.joined(separator: ";")
         if drawing != memory.drawn {
             memory.drawn = drawing
             map.clear()
@@ -62,6 +64,12 @@ struct GoogleLiveMap: UIViewRepresentable {
             for stop in stops {
                 let marker = GMSMarker(position: stop)
                 marker.icon = GMSMarker.markerImage(with: .systemBlue)
+                marker.map = map
+            }
+            for other in others {
+                let marker = GMSMarker(position: other.1)
+                marker.title = other.0
+                marker.icon = GMSMarker.markerImage(with: .systemPurple)
                 marker.map = map
             }
         }
@@ -81,6 +89,14 @@ struct GoogleLiveMap: UIViewRepresentable {
             var bounds = GMSCoordinateBounds(coordinate: first, coordinate: first)
             trips.joined().forEach { bounds = bounds.includingCoordinate($0) }
             map.animate(with: GMSCameraUpdate.fit(bounds, withPadding: 50))
+        } else if !follow, !others.isEmpty, let first = car ?? others.first?.1 {
+            // All the cars in one view, once; after that the driver moves the map.
+            let target = "all-\(others.count)"
+            guard memory.centred != target, !memory.centred.hasPrefix("trip-") else { return }
+            memory.centred = target
+            var bounds = GMSCoordinateBounds(coordinate: first, coordinate: first)
+            others.forEach { bounds = bounds.includingCoordinate($0.1) }
+            map.animate(with: GMSCameraUpdate.fit(bounds, withPadding: 60))
         } else if follow, let car {
             let target = "\(car.latitude),\(car.longitude)"
             guard memory.centred != target else { return }

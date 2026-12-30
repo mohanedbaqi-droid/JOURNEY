@@ -10,7 +10,10 @@ private func moreNotify(_ id: String, _ title: String, _ body: String, trigger: 
     content.title = title
     content.body = body
     content.sound = .default
-    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+    // A booked reminder is not in the in-app list until it has happened.
+    if trigger == nil { UNUserNotificationCenter.current().addLogged(request) }
+    else { UNUserNotificationCenter.current().add(CarTag.stamp(request)) }
 }
 
 // MARK: - Papers

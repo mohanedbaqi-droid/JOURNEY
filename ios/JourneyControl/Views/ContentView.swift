@@ -2594,10 +2594,45 @@ struct VehicleMapView: View {
         .onChange(of: phone.location) { _ in
             Task { await refreshRoute() }
         }
-        .onAppear { phone.start(); followCar() }
+        .onAppear { phone.start(); openMap() }
         .onDisappear { phone.stop() }
     }
 
+
+    private struct OtherCar: Identifiable {
+        let id: String
+        let name: String
+        let coordinate: CLLocationCoordinate2D
+    }
+
+    /// 2.4.257: the rest of the saved cars, where each one is or was last seen.
+    private var otherCars: [OtherCar] {
+        _ = tripStore.revision
+        return CarProfiles.all.compactMap { car in
+            guard !car.deviceID.isEmpty, car.deviceID != deviceKey else { return nil }
+            let s = mqtt.state(for: car.deviceID)
+            guard OwnerEntry.mapsAllowed(s.ownerList) else { return nil }
+            let here: CLLocationCoordinate2D
+            if s.gpsValid && s.latitude != 0 {
+                here = CLLocationCoordinate2D(latitude: s.latitude, longitude: s.longitude)
+            } else if let last = tripStore.allPoints(car.deviceID).last {
+                here = last.coordinate
+            } else {
+                return nil
+            }
+            return OtherCar(id: car.deviceID, name: CarProfiles.name(car.deviceID), coordinate: here)
+        }
+    }
+
+    /// With more than one car the map opens wide enough to show them all.
+    private func openMap() {
+        if otherCars.isEmpty {
+            followCar()
+        } else {
+            follow = false
+            position = .automatic
+        }
+    }
 
     private var carCoordinate: CLLocationCoordinate2D? {
         guard vehicle.gpsValid else { return nil }
@@ -2616,7 +2651,8 @@ struct VehicleMapView: View {
                                   ? (vehicle.simulatedEngineRunning ? .systemGreen : .systemYellow) : .systemGray,
                               trips: shownTrips.map { $0.points.map(\.coordinate) },
                               stops: shownStops.map(\.coordinate),
-                              selected: selectedTrip != nil, follow: follow)
+                              selected: selectedTrip != nil, follow: follow,
+                              others: otherCars.map { ($0.name, $0.coordinate) })
             }
         }
         // Trailing and below the locate button: the leading corner holds the labels.
@@ -2668,8 +2704,18 @@ struct VehicleMapView: View {
                 MapPolyline(route.polyline)
                     .stroke(JourneyTheme.highlight, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
+            ForEach(otherCars) { other in
+                Annotation(other.name, coordinate: other.coordinate, anchor: .center) {
+                    Image(systemName: "car.fill")
+                        .font(.title3)
+                        .foregroundStyle(.white)
+                        .padding(9)
+                        .background(JourneyTheme.icon(.blue), in: Circle())
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            }
             if let car = carCoordinate {
-                Annotation(showName ? vehicleName : "", coordinate: car, anchor: .center) {
+                Annotation(showName || !otherCars.isEmpty ? vehicleName : "", coordinate: car, anchor: .center) {
                     Image(systemName: vehicle.gpsSpeed >= 5 ? "location.north.fill" : "car.fill")
                     // Annotations stay upright on screen, so subtract the map's own turn.
                     .rotationEffect(.degrees(vehicle.gpsSpeed >= 5 ? vehicle.gpsCourse - mapHeading : 0))

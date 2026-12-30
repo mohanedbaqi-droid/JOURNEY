@@ -212,13 +212,14 @@ final class VehicleNotificationService {
         UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: "journey.refuel.\(Int(Date().timeIntervalSince1970 / 1200))", content: content, trigger: nil))
     }
 
-    func notifyMaintenance(_ title: String) {
+    func notifyMaintenance(_ title: String, carID: String) {
         let content = UNMutableNotificationContent()
+        content.userInfo = ["journey.car": carID]
         content.title = JL("موعد صيانة", "Maintenance due")
         content.body = JL("صار وقت: \(title)", "Due now: \(title)")
         content.sound = .default
         content.threadIdentifier = "journey.care"
-        UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: "journey.maint.\(title)", content: content, trigger: nil))
+        UNUserNotificationCenter.current().addLogged(UNNotificationRequest(identifier: "journey.maint.\(carID).\(title)", content: content, trigger: nil))
     }
 
     private func eventText(for type: String) -> String {

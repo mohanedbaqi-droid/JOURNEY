@@ -514,7 +514,7 @@ final class CarCareStore: ObservableObject {
             let key = "care.dueNotified.\(id).\(item.id).\(Int(item.lastDate.timeIntervalSince1970))"
             if u.fraction >= 1, !defaults.bool(forKey: key) {
                 defaults.set(true, forKey: key)
-                VehicleNotificationService.shared.notifyMaintenance(Self.maintenanceTitle(item.id))
+                VehicleNotificationService.shared.notifyMaintenance(Self.maintenanceTitle(item.id), carID: id)
             }
         }
     }

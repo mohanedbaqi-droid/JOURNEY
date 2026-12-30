@@ -111,8 +111,9 @@ final class NotificationLog: ObservableObject {
 extension UNUserNotificationCenter {
     /// Same as `add(_:)`, and also writes the notification to the in-app list.
     func addLogged(_ request: UNNotificationRequest) {
-        NotificationLog.shared.record(request)
-        add(request)
+        let tagged = CarTag.stamp(request)
+        NotificationLog.shared.record(tagged)
+        add(tagged)
     }
 }
 
@@ -207,5 +208,23 @@ struct NotificationCenterView: View {
         f.dateStyle = .medium
         f.timeStyle = .short
         return f.string(from: d)
+    }
+}
+
+/// 2.4.257: with more than one car saved, every alert says which car it is
+/// about, by name and by its ID.
+enum CarTag {
+    static func stamp(_ request: UNNotificationRequest) -> UNNotificationRequest {
+        let cars = CarProfiles.all
+        guard cars.count > 1, let content = request.content.mutableCopy() as? UNMutableNotificationContent else { return request }
+        let told = content.userInfo["journey.car"] as? String ?? content.userInfo["journey.refuel.car"] as? String
+        // Otherwise the car is named in the alert's identifier or its title.
+        let car = cars.first { $0.deviceID == told }
+            ?? cars.first { !$0.deviceID.isEmpty && request.identifier.contains($0.deviceID) }
+            ?? cars.first { !$0.name.isEmpty && (content.title == $0.name || content.title == "🚨 " + $0.name) }
+        guard let car else { return request }
+        let name = CarProfiles.name(car.deviceID)
+        content.subtitle = content.title.contains(name) ? car.deviceID : name + " · " + car.deviceID
+        return UNNotificationRequest(identifier: request.identifier, content: content, trigger: request.trigger)
     }
 }

@@ -192,7 +192,7 @@ enum MonthlyReport {
         if r.fuelEstimated { body += JL(" (تقديري)", " (est.)") }
         if let low = r.restingLow { body += String(format: JL(" • أقل بطارية %.1fV", " • lowest battery %.1fV"), low) }
         if !r.serviceDue.isEmpty { body += JL(" • صيانة: ", " • service: ") + r.serviceDue.joined(separator: JL("، ", ", ")) }
-        journeyNotify("journey.report.\(stamp)", JL("تقرير \(monthName(last))", "\(monthName(last)) report"), body)
+        journeyNotify("journey.report.\(id).\(stamp)", JL("تقرير \(monthName(last))", "\(monthName(last)) report"), body)
     }
 }
 

@@ -1062,11 +1062,14 @@ final class MQTTService: ObservableObject {
     /// Ask the board to send its stored events again (at most every 2 minutes).
     private var lastEventsRequestAt = Date.distantPast
     func requestMissedEvents() {
-        guard let deviceID = subscribedCloudDeviceID,
+        guard let selected = subscribedCloudDeviceID,
               Date().timeIntervalSince(lastEventsRequestAt) > 120 else { return }
-        let packet: [String: Any] = ["schema": 1, "action": "events_get", "id": UUID().uuidString,
-                                     "phoneID": AppConfig.phoneID]
-        if publishFirmwarePacket(packet, to: deviceID) { lastEventsRequestAt = Date() }
+        // 2.4.257: every saved car, not only the one on screen.
+        for deviceID in Set(CarProfiles.all.map(\.deviceID) + [selected]) where !deviceID.isEmpty {
+            let packet: [String: Any] = ["schema": 1, "action": "events_get", "id": UUID().uuidString,
+                                         "phoneID": AppConfig.phoneID]
+            if publishFirmwarePacket(packet, to: deviceID) { lastEventsRequestAt = Date() }
+        }
     }
 
     func disconnect() {
