@@ -38,6 +38,8 @@ struct ContentView: View {
     @AppStorage("journey.demo.locked") private var demoLocked = true
     @AppStorage("journey.demo.engine") private var demoEngine = false
     @AppStorage("journey.settings.appearance") private var appAppearance = "dark"
+    @AppStorage(HomeTheme.key) private var homeThemeName = HomeTheme.classic.rawValue
+    private var homeTheme: HomeTheme { HomeTheme(rawValue: homeThemeName) ?? .classic }
     @AppStorage("journey.settings.textSize") private var appTextSize = "normal"
     @AppStorage("journey.settings.language") private var appLanguage = "ar"
     @AppStorage("journey.settings.speedUnit") private var appSpeedUnit = "kmh"
@@ -46,6 +48,7 @@ struct ContentView: View {
     private func appText(_ ar: String, _ en: String) -> String { JL(ar, en) }
 
     private var preferredScheme: ColorScheme? {
+        if let fixed = homeTheme.scheme { return fixed }
         switch appAppearance {
         case "light": return .light
         case "system": return nil
@@ -292,19 +295,29 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 18) {
                 AnyView(quickNavigation)
-                AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
-                AnyView(statusStrip(vehicle))
+                if homeTheme == .classic {
+                    AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
+                    AnyView(statusStrip(vehicle))
+                }
                 if device.deviceID.isEmpty {
                     if let car = devices.selectedDevice {
                         AnyView(linkDeviceButton(car))
                     } else {
                         AnyView(addCarButton)
                     }
-                    AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
-                    AnyView(sampleTelemetryCard)
+                    if homeTheme == .classic {
+                        AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
+                        AnyView(sampleTelemetryCard)
+                    } else {
+                        AnyView(themedHome(device, state: vehicle).disabled(true).opacity(0.6))
+                    }
                 } else {
-                    AnyView(mainControls(device, state: vehicle))
-                    AnyView(telemetryCard(vehicle))
+                    if homeTheme == .classic {
+                        AnyView(mainControls(device, state: vehicle))
+                        AnyView(telemetryCard(vehicle))
+                    } else {
+                        AnyView(themedHome(device, state: vehicle))
+                    }
                     AnyView(keylessEntryCard)
                     AnyView(systemHealthCard(device: device, state: vehicle))
                     AnyView(ownerManagementCard(device: device, state: vehicle))
@@ -326,6 +339,28 @@ struct ContentView: View {
             .padding()
             .padding(.top, 12)
         }
+        .background { if homeTheme != .classic { ThemedHomeBackground(theme: homeTheme) } }
+    }
+
+    /// The same commands as mainControls, drawn by the chosen theme.
+    private func themedHome(_ device: DeviceProfile, state: VehicleState) -> some View {
+        let id = device.deviceID
+        return ThemedHomeView(
+            theme: homeTheme,
+            state: state,
+            deviceID: id,
+            actions: HomeActions(
+                lock: { _ = mqtt.send(.lock, to: id) },
+                unlock: { _ = mqtt.send(.unlock, to: id) },
+                start: { confirmStart = true },
+                alarm: { _ = mqtt.send(.horn, to: id) },
+                remotePower: { authenticateRemotePower(device, state: state) },
+                faults: { selectedTab = 3 },
+                map: { selectedTab = 2 },
+                isActive: { mqtt.isButtonActive($0, for: id) }
+            ),
+            car: JourneySelectedCarView(state: state)
+        )
     }
 
     // كل ما يخص الفتح والقفل وحالة المحرك والريموت في صفحة مستقلة.
@@ -2880,6 +2915,7 @@ private struct MQTTSettingsView: View {
     @State private var espCloudMessage: String?
 
     @AppStorage("journey.settings.appearance") private var appearance = "dark"
+    @AppStorage(HomeTheme.key) private var homeThemeName = HomeTheme.classic.rawValue
     @AppStorage("journey.settings.textSize") private var textSize = "normal"
     @AppStorage("journey.settings.language") private var language = "ar"
     @AppStorage("journey.settings.languageMode") private var languageMode = "system"
@@ -2918,10 +2954,15 @@ private struct MQTTSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(JL("المظهر", "Appearance"), selection: $appearance) {
-                        Text(JL("داكن", "Dark")).tag("dark")
-                        Text(JL("فاتح", "Light")).tag("light")
-                        Text(JL("حسب النظام", "System")).tag("system")
+                    Picker(JL("ثيم الرئيسية", "Home theme"), selection: $homeThemeName) {
+                        ForEach(HomeTheme.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    if (HomeTheme(rawValue: homeThemeName) ?? .classic) == .classic {
+                        Picker(JL("المظهر", "Appearance"), selection: $appearance) {
+                            Text(JL("داكن", "Dark")).tag("dark")
+                            Text(JL("فاتح", "Light")).tag("light")
+                            Text(JL("حسب النظام", "System")).tag("system")
+                        }
                     }
                     Picker(JL("حجم الخط", "Text size"), selection: $textSize) {
                         Text(JL("صغير", "Small")).tag("small")
