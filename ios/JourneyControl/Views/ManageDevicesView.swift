@@ -47,6 +47,7 @@ struct ManageDevicesView: View {
                             "Add the car first, then link its device."))
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("السيارات", "Cars"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -131,6 +132,7 @@ private struct AddCarView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("إضافة سيارة", "Add a car"))
             .onChange(of: brand) { _, _ in modelKey = ""; year = 0 }
             .onChange(of: modelKey) { _, _ in year = 0 }
@@ -211,6 +213,7 @@ struct LinkDeviceView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("ربط الجهاز", "Link the device"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("بعدين", "Later")) { dismiss() } }
@@ -280,6 +283,7 @@ private struct EditCarView: View {
                             "Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."))
                 }
             }
+            .journeyThemedList()
             .navigationTitle(car.name)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { photo = CarPhotoStore.image(car.deviceID) }

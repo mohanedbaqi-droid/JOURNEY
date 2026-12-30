@@ -16,6 +16,7 @@ struct NFCAccessView: View {
                 safetySection
                 recentEventsSection
             }
+            .journeyThemedList()
             .scrollContentBackground(.hidden)
             .background { JourneyWallpaperView() }
             .navigationTitle(JL("مفاتيح NFC", "NFC keys"))
@@ -50,7 +51,7 @@ struct NFCAccessView: View {
                         .font(.title2.bold())
                         .foregroundStyle(JourneyTheme.accent)
                         .frame(width: 48, height: 48)
-                        .background(.cyan.opacity(0.14), in: Circle())
+                        .background(JourneyTheme.highlight.opacity(0.14), in: Circle())
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(JL("مفتاح iPhone", "iPhone key")).font(.headline)
@@ -111,7 +112,7 @@ struct NFCAccessView: View {
                 ForEach(store.credentials) { credential in
                     HStack(spacing: 12) {
                         Image(systemName: credential.kind.symbol)
-                            .foregroundStyle(credential.isEnabled ? .cyan : .secondary)
+                            .foregroundStyle(credential.isEnabled ? JourneyTheme.highlight : .secondary)
                             .frame(width: 28)
 
                         Button {
@@ -263,6 +264,7 @@ private struct AddNFCCredentialView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("إضافة مفتاح NFC", "Add NFC key"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -312,6 +314,7 @@ private struct EditNFCCredentialView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("تعديل المفتاح", "Edit key"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

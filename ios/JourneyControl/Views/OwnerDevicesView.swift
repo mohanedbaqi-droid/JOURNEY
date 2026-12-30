@@ -131,7 +131,7 @@ struct OwnerDeviceList: View {
             }
         }
         .padding(12)
-        .background(JourneyTheme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+        .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func right(_ entry: OwnerEntry, _ right: OwnerRights, _ title: String) -> some View {

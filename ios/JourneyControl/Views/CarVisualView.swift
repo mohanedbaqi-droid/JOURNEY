@@ -59,7 +59,7 @@ struct CarVisualView: View {
                 if let v = p[0] { tireBadge(v).position(x: carWidth * 0.88, y: carHeight * 0.80) } // front left
                 // 2.4.145: weather at the car above it, the car's own outside sensor
                 // in the empty space under the front bumper, the cabin on the windshield.
-                tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: .cyan)
+                tempBadge(weather.temperatureC.map { "\(Int($0.rounded()))°" }, icon: "cloud.sun.fill", color: JourneyTheme.highlight)
                     .position(x: carWidth * 0.5, y: carHeight * 0.05)
                 if let t = LastTemps.outside(state) {
                     tempBadge(Optional(t).map { "\($0)°" }, icon: "thermometer.sun.fill", color: .yellow)

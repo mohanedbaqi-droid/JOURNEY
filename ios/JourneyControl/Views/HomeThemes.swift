@@ -38,6 +38,73 @@ enum HomeTheme: String, CaseIterable, Identifiable {
     }
 }
 
+extension HomeTheme {
+    static var current: HomeTheme { HomeTheme(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .classic }
+
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+
+    var accentColor: Color? {
+        switch self {
+        case .classic: return nil
+        case .calm: return Self.rgb(0.55, 0.72, 0.95)
+        case .light: return Self.rgb(0.15, 0.39, 0.92)
+        case .sport, .map: return Self.rgb(0.13, 0.80, 0.93)
+        case .gold: return Self.rgb(0.85, 0.68, 0.30)
+        case .carbon: return Self.rgb(0.93, 0.20, 0.24)
+        case .glass: return Self.rgb(0.50, 0.70, 1.0)
+        case .silver: return Self.rgb(0.62, 0.70, 0.82)
+        case .ocean: return Self.rgb(0.20, 0.70, 0.90)
+        case .sunset: return Self.rgb(0.98, 0.52, 0.28)
+        case .forest: return Self.rgb(0.22, 0.72, 0.46)
+        }
+    }
+
+    /// The bar at the top of every page.
+    var surfaceColor: Color? {
+        switch self {
+        case .classic: return nil
+        case .calm: return .black
+        case .light: return Self.rgb(0.93, 0.95, 0.97)
+        case .sport: return Self.rgb(0.04, 0.08, 0.15)
+        case .gold: return Self.rgb(0.09, 0.075, 0.06)
+        case .carbon: return Self.rgb(0.075, 0.078, 0.086)
+        case .glass: return Self.rgb(0.22, 0.14, 0.45)
+        case .map: return Self.rgb(0.06, 0.09, 0.15)
+        case .silver: return Self.rgb(0.17, 0.19, 0.22)
+        case .ocean: return Self.rgb(0.0, 0.30, 0.45)
+        case .sunset: return Self.rgb(0.62, 0.25, 0.12)
+        case .forest: return Self.rgb(0.04, 0.24, 0.17)
+        }
+    }
+
+    var cardColor: Color? {
+        switch self {
+        case .classic: return nil
+        case .light: return .white
+        case .gold: return Self.rgb(0.91, 0.78, 0.47).opacity(0.09)
+        case .glass, .ocean, .sunset, .forest: return .white.opacity(0.12)
+        default: return .white.opacity(0.07)
+        }
+    }
+}
+
+/// Lets the theme's background show behind a list or form.
+private struct JourneyThemedList: ViewModifier {
+    @AppStorage(HomeTheme.key) private var name = HomeTheme.classic.rawValue
+
+    func body(content: Content) -> some View {
+        let theme = HomeTheme(rawValue: name) ?? .classic
+        content
+            .scrollContentBackground(theme == .classic ? .automatic : .hidden)
+            .background { if theme != .classic { ThemedHomeBackground(theme: theme) } }
+            .tint(JourneyTheme.accent)
+    }
+}
+
+extension View {
+    func journeyThemedList() -> some View { modifier(JourneyThemedList()) }
+}
+
 struct ThemedHomeBackground: View {
     let theme: HomeTheme
 

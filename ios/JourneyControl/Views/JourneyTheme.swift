@@ -3,8 +3,14 @@ import UIKit
 
 enum JourneyTheme {
     static let ink = Color(uiColor: .label)
-    static let surface = Color(uiColor: .systemBackground)
-    static let accent = Color(uiColor: UIColor { traits in
+    // 2.4.249: these follow the theme picked in Settings; classic is as before.
+    static var surface: Color { HomeTheme.current.surfaceColor ?? Color(uiColor: .systemBackground) }
+    static var accent: Color { HomeTheme.current.accentColor ?? classicAccent }
+    /// Where the app used plain cyan.
+    static var highlight: Color { HomeTheme.current.accentColor ?? .cyan }
+    static var card: Color { HomeTheme.current.cardColor ?? ink.opacity(0.06) }
+
+    private static let classicAccent = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .light
             ? UIColor(red: 0, green: 0.36, blue: 0.48, alpha: 1)
             : UIColor.systemCyan
@@ -97,16 +103,16 @@ extension View {
         if #available(iOS 26.0, *) {
             self
                 .glassEffect(
-                    .regular.tint(Color.cyan.opacity(selected ? 0.80 : 0.22)).interactive(),
+                    .regular.tint(JourneyTheme.highlight.opacity(selected ? 0.80 : 0.22)).interactive(),
                     in: Circle()
                 )
-                .shadow(color: .cyan.opacity(selected ? 0.40 : 0.0), radius: 12, y: 2)
+                .shadow(color: JourneyTheme.highlight.opacity(selected ? 0.40 : 0.0), radius: 12, y: 2)
         } else {
             self
-                .background(selected ? Color.cyan.opacity(0.92) : Color.cyan.opacity(0.14), in: Circle())
+                .background(selected ? JourneyTheme.highlight.opacity(0.92) : JourneyTheme.highlight.opacity(0.14), in: Circle())
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().stroke(Color.white.opacity(selected ? 0.55 : 0.25), lineWidth: 1))
-                .shadow(color: .cyan.opacity(selected ? 0.45 : 0.0), radius: 10, y: 2)
+                .shadow(color: JourneyTheme.highlight.opacity(selected ? 0.45 : 0.0), radius: 10, y: 2)
         }
     }
 }
@@ -140,7 +146,7 @@ struct JourneyDuoGauge: View {
                     .stroke(JourneyTheme.ink.opacity(0.18), style: stroke)
                 if level > 0 {
                     arc(ringStart, filledEnd, radius, center)
-                        .stroke(Color.cyan, style: stroke)
+                        .stroke(JourneyTheme.highlight, style: stroke)
                 }
 
                 Text(networkType)
@@ -214,7 +220,7 @@ struct JourneyBatteryGauge: View {
                     .stroke(JourneyTheme.ink.opacity(0.18), style: stroke)
                 if carLevel > 0 {
                     arc(ringStart, filledEnd, radius, center)
-                        .stroke(Color.cyan, style: stroke)
+                        .stroke(JourneyTheme.highlight, style: stroke)
                 }
 
                 Text(label)

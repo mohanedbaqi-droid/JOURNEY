@@ -45,7 +45,7 @@ struct CarCareView: View {
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
             case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
-            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }
+            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }.journeyThemedList()
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
             }
         }
@@ -163,6 +163,7 @@ struct FuelLogView: View {
                 Button(JL("إضافة تعبئة يدوياً", "Add a refuel manually"), systemImage: "plus.circle.fill") { addingManual = true }
             }
         }
+        .journeyThemedList()
         .onAppear {
             priceText = String(Int(care.pricePerLiter))
             premiumText = String(Int(CarCareStore.premiumPrice))
@@ -270,6 +271,7 @@ struct FuelEditSheet: View {
                     Text(CarCareFormat.money(liters * price)).foregroundStyle(.secondary)
                 }
             }
+            .journeyThemedList()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -329,6 +331,7 @@ struct DrivingStatsView: View {
             }
             monthlySection(MonthlyReport.build(deviceID, month: MonthlyReport.monthStart(Date(), offset: -1)))
         }
+        .journeyThemedList()
     }
 
     // 2.4.133: last month's report (also sent as a notification on the 1st).
@@ -432,6 +435,7 @@ struct MaintenanceView: View {
                 }
             }
         }
+        .journeyThemedList()
         .sheet(item: $editingItem) { item in
             MaintenanceIntervalSheet(item: item) { km, months, lastKm, lastDate in
                 care.setInterval(deviceID, itemID: item.id, km: km, months: months, lastKm: lastKm, lastDate: lastDate)
@@ -495,6 +499,7 @@ struct MaintenanceIntervalSheet: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .journeyThemedList()
             .navigationTitle(CarCareStore.maintenanceTitle(item.id))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -589,6 +594,7 @@ struct BatteryHistoryView: View {
                 Text(JL("قبل التشغيل ← أوطى نقطة وقت التشغيل. البطارية الزينة ما تنزل تحت 10 فولت تقريباً. إذا نزلت تحت 9.6 يوصلك تنبيه.", "Before start → lowest while cranking. A healthy battery stays above about 10 V. Below 9.6 V you get an alert."))
             }
         }
+        .journeyThemedList()
     }
 
     private func status(_ v: Double, running: Bool) -> (String, Color) {
@@ -682,6 +688,7 @@ struct SmartAssistantView: View {
                         "The assistant only analyses readings and history stored on the phone and never sends commands to the car. Not a final diagnosis."))
             }
         }
+        .journeyThemedList()
     }
 
     private func row(_ i: AIInsight) -> some View {
@@ -751,7 +758,7 @@ struct SmartAssistantView: View {
 
     private func color(_ s: AIInsight.Severity) -> Color {
         switch s {
-        case .info: return .cyan
+        case .info: return JourneyTheme.highlight
         case .attention: return .orange
         case .critical: return .red
         }

@@ -94,6 +94,7 @@ struct ContentView: View {
                             overviewPage(device: device, vehicle: vehicle)
                         }
                     }
+                    .id(homeThemeName)
                     .safeAreaInset(edge: .top, spacing: 0) {
                         deviceHeader(device, vehicle: vehicle)
                             .padding(.horizontal)
@@ -468,7 +469,7 @@ struct ContentView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? Color.cyan : JourneyTheme.ink.opacity(0.62))
+            .foregroundStyle(selected ? JourneyTheme.highlight : JourneyTheme.ink.opacity(0.62))
             .frame(maxWidth: .infinity, minHeight: 54)
             .contentShape(Rectangle())
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)
@@ -487,7 +488,7 @@ struct ContentView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? Color.white : Color.cyan)
+            .foregroundStyle(selected ? Color.white : JourneyTheme.highlight)
             .frame(width: size, height: size)
             .journeyHomeBubble(selected: selected)
             .scaleEffect(selected ? 1.0 : 0.94)
@@ -523,17 +524,17 @@ struct ContentView: View {
     private var quickNavigation: some View {
         HStack(spacing: 0) {
                 topAction(JL("الفحص", "Diagnostics"), icon: "point.3.connected.trianglepath.dotted") { selectedTab = 3 }
-                    .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
+                    .overlay(alignment: .trailing) { Divider().overlay(JourneyTheme.highlight.opacity(0.18)) }
                 topAction(JL("البورد", "Board"), icon: "cpu.fill") { showingLocalDiagnostics = true }
-                    .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
+                    .overlay(alignment: .trailing) { Divider().overlay(JourneyTheme.highlight.opacity(0.18)) }
                 topAction(JL("الكارت", "Card"), icon: "wave.3.right.circle.fill") { showingNFC = true }
-                    .overlay(alignment: .trailing) { Divider().overlay(.cyan.opacity(0.18)) }
+                    .overlay(alignment: .trailing) { Divider().overlay(JourneyTheme.highlight.opacity(0.18)) }
                 topAction(JL("الشاشة", "Display"), icon: "display") { showingHUD = true }
         }
         .journeyLiquidGlass(in: RoundedRectangle(cornerRadius: 25))
         .overlay(
             RoundedRectangle(cornerRadius: 25)
-                .stroke(LinearGradient(colors: [JourneyTheme.ink.opacity(0.22), .cyan.opacity(0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                .stroke(LinearGradient(colors: [JourneyTheme.ink.opacity(0.22), JourneyTheme.highlight.opacity(0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
     }
@@ -747,7 +748,7 @@ struct ContentView: View {
                     .font(.title3.bold())
                     .foregroundStyle(JourneyTheme.accent)
                     .frame(width: 42, height: 42)
-                    .background(.cyan.opacity(0.14), in: Circle())
+                    .background(JourneyTheme.highlight.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(JL("الدخول الذكي", "Smart entry"))
                         .font(.subheadline.bold())
@@ -785,7 +786,7 @@ struct ContentView: View {
             }
             HStack(spacing: 10) {
                 healthMetric(JL("البطارية", "Battery"), value: String(format: "%.1f V", state.batteryVoltage), icon: "battery.75percent", tint: state.batteryVoltage >= 12 ? .green : .orange)
-                healthMetric(JL("آخر تحديث", "Last update"), value: updateText, icon: "clock.arrow.circlepath", tint: state.online ? .cyan : .orange)
+                healthMetric(JL("آخر تحديث", "Last update"), value: updateText, icon: "clock.arrow.circlepath", tint: state.online ? JourneyTheme.highlight : .orange)
             }
             if let last = mqtt.commandHistory.first {
                 Label(last.title, systemImage: last.icon)
@@ -954,7 +955,7 @@ struct ContentView: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity)
-        .background(JourneyTheme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+        .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func statusPill(_ title: String, icon: String, active: Bool) -> some View {
@@ -963,9 +964,9 @@ struct ContentView: View {
             .lineLimit(1)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity)
-            .foregroundStyle(active ? .cyan : JourneyTheme.ink.opacity(0.65))
-            .background(active ? .cyan.opacity(0.13) : JourneyTheme.ink.opacity(0.055), in: Capsule())
-            .overlay(Capsule().stroke(active ? .cyan.opacity(0.30) : JourneyTheme.ink.opacity(0.07)))
+            .foregroundStyle(active ? JourneyTheme.highlight : JourneyTheme.ink.opacity(0.65))
+            .background(active ? JourneyTheme.highlight.opacity(0.13) : JourneyTheme.ink.opacity(0.055), in: Capsule())
+            .overlay(Capsule().stroke(active ? JourneyTheme.highlight.opacity(0.30) : JourneyTheme.ink.opacity(0.07)))
     }
 
     private func mainControls(_ device: DeviceProfile, state: VehicleState) -> some View {
@@ -1043,13 +1044,13 @@ struct ContentView: View {
                         .background(statusActive ? .green.opacity(0.14) : JourneyTheme.ink.opacity(0.07), in: Capsule())
                 }
             }
-            .foregroundStyle(statusActive ? .green : .cyan)
+            .foregroundStyle(statusActive ? .green : JourneyTheme.highlight)
             .padding(13)
             .frame(maxWidth: .infinity, minHeight: 78)
-            .background((statusActive ? Color.green : Color.cyan).opacity(statusActive ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 18))
+            .background((statusActive ? Color.green : JourneyTheme.highlight).opacity(statusActive ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 18))
             .scaleEffect(feedbackKey != nil && pressedControlToken == feedbackKey ? 0.975 : 1.0)
             .animation(.easeOut(duration: 0.12), value: pressedControlToken)
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke((statusActive ? Color.green : Color.cyan).opacity(0.55)))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke((statusActive ? Color.green : JourneyTheme.highlight).opacity(0.55)))
         }
         .buttonStyle(.plain)
     }
@@ -1067,7 +1068,7 @@ struct ContentView: View {
             HStack {
                 Text(JL("بيانات السيارة", "Vehicle data")).font(.headline)
                 Spacer()
-                Text(vehicleStatusText(state)).font(.caption).foregroundStyle(.cyan.opacity(0.75))
+                Text(vehicleStatusText(state)).font(.caption).foregroundStyle(JourneyTheme.highlight.opacity(0.75))
             }
             Divider().overlay(JourneyTheme.ink.opacity(0.08))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 13) {
@@ -1502,12 +1503,13 @@ private extension View {
     func glassCard(padding: CGFloat = 0) -> some View {
         self
             .padding(padding)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+            .background(HomeTheme.current.cardColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.ultraThinMaterial),
+                        in: RoundedRectangle(cornerRadius: 24))
             .overlay(
                 RoundedRectangle(cornerRadius: 24)
                     .stroke(
                         LinearGradient(
-                            colors: [JourneyTheme.ink.opacity(0.42), .cyan.opacity(0.12), JourneyTheme.ink.opacity(0.05)],
+                            colors: [JourneyTheme.ink.opacity(0.42), JourneyTheme.highlight.opacity(0.12), JourneyTheme.ink.opacity(0.05)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -1559,7 +1561,7 @@ private struct ESPStatusView: View {
                       : (vehicle.online ? JL("بعيد عن السيارة — متصل عبر السيرفر", "Away from the car — connected via server")
                                         : JL("بانتظار السيارة — يرتبط تلقائياً لما تقرب", "Waiting for the car — links automatically when near")),
                       systemImage: bleLinked ? "antenna.radiowaves.left.and.right" : (vehicle.online ? "icloud.fill" : "antenna.radiowaves.left.and.right"))
-                    .foregroundStyle(bleLinked ? .green : (vehicle.online ? .cyan : .orange))
+                    .foregroundStyle(bleLinked ? .green : (vehicle.online ? JourneyTheme.highlight : .orange))
                 statusRow(JL("حالة البورد", "Board status"), fresh != nil ? JL("FRESH HID متصل", "FRESH HID connected") : (vehicle.online ? JL("متصل", "Connected") : JL("بانتظار الاتصال", "Waiting for connection")))
                 statusRow(JL("وقت التشغيل", "Uptime"), journeyUptimeText(fresh.map { Int($0.uptimeMs / 1000) } ?? Int(vehicle.uptimeSeconds)))
                 statusRow(JL("طاقة الريموت", "Remote power"), fresh.map { $0.remotePower ? JL("مشتغلة", "On") : JL("مطفأة", "Off") } ?? (!vehicle.online ? JL("غير متاح", "Unavailable") : (vehicle.remotePowered ? JL("مشتغلة", "On") : JL("مطفأة", "Off"))))
@@ -1748,6 +1750,7 @@ private struct ESPStatusView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .journeyThemedList()
         .fileImporter(isPresented: $showingFirmwareImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             switch result {
             case .success(let urls):
@@ -2016,7 +2019,7 @@ private struct OBDStatusView: View {
                         obdRow(JL("آخر رد", "Last response"), vehicle.obdLastReply.isEmpty ? "—" : vehicle.obdLastReply)
                     }
                     .padding(14)
-                    .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("قطعة OBD المعتمدة", "Assigned OBD adapter")).font(.headline)
@@ -2028,7 +2031,7 @@ private struct OBDStatusView: View {
                         obdRow(JL("الاتصال", "Connection"), vehicle.obdConnected ? JL("متصل", "Connected") : JL("بانتظار الاتصال التلقائي", "Waiting for automatic connection"))
                     }
                     .padding(14)
-                    .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("البانزين", "Fuel")).font(.headline)
@@ -2043,7 +2046,7 @@ private struct OBDStatusView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(14)
-                    .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(JL("الأخطاء والتحليل", "Faults and analysis")).font(.headline)
@@ -2075,7 +2078,7 @@ private struct OBDStatusView: View {
                         if !statusMessage.isEmpty { Text(JLStored(statusMessage)).font(.caption).foregroundStyle(JourneyTheme.accent) }
                     }
                     .padding(14)
-                    .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
 
                 }
                 .padding()
@@ -2410,7 +2413,7 @@ struct VehicleMapView: View {
             }
             if let route {
                 MapPolyline(route.polyline)
-                    .stroke(.cyan, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                    .stroke(JourneyTheme.highlight, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
             if let car = carCoordinate {
                 Annotation(showName ? vehicleName : "", coordinate: car, anchor: .center) {
@@ -2550,8 +2553,8 @@ struct VehicleMapView: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .foregroundStyle(active ? .cyan : JourneyTheme.ink.opacity(0.64))
-            .background(active ? .cyan.opacity(0.13) : JourneyTheme.ink.opacity(0.055), in: Capsule())
+            .foregroundStyle(active ? JourneyTheme.highlight : JourneyTheme.ink.opacity(0.64))
+            .background(active ? JourneyTheme.highlight.opacity(0.13) : JourneyTheme.ink.opacity(0.055), in: Capsule())
     }
 }
 
@@ -2593,7 +2596,7 @@ private struct VehicleMapEntryCard: View {
                             .font(.caption.bold())
                             .foregroundStyle(.white)
                             .padding(7)
-                            .background(.cyan, in: Circle())
+                            .background(JourneyTheme.highlight, in: Circle())
                             .shadow(color: .black.opacity(0.35), radius: 4)
                     }
                 }
@@ -2630,7 +2633,7 @@ private struct VehicleMapEntryCard: View {
             }
             .frame(height: 126)
             .clipShape(RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.cyan.opacity(0.38), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(JourneyTheme.highlight.opacity(0.38), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(JL("الخريطة والتعقّب", "Map and tracking"))
@@ -2719,7 +2722,7 @@ private struct KeylessEntrySettingsView: View {
                 calibrationSection
 
                 Section(JL("ثبات الإشارة", "Signal stability")) {
-                    settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: .cyan)
+                    settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: JourneyTheme.highlight)
                     settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 0.0...30.0, step: 1.0, suffix: JL(" ث", " s"), tint: .orange)
                 }
 
@@ -2740,6 +2743,7 @@ private struct KeylessEntrySettingsView: View {
                         .foregroundStyle(.orange)
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("الدخول الذكي", "Smart entry"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -2954,7 +2958,7 @@ private struct MQTTSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(JL("ثيم الرئيسية", "Home theme"), selection: $homeThemeName) {
+                    Picker(JL("ثيم التطبيق", "App theme"), selection: $homeThemeName) {
                         ForEach(HomeTheme.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                     if (HomeTheme(rawValue: homeThemeName) ?? .classic) == .classic {
@@ -3217,6 +3221,7 @@ private struct MQTTSettingsView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+            .journeyThemedList()
             .id(language)
             .navigationTitle(JL("الإعدادات", "Settings"))
             .navigationBarTitleDisplayMode(.inline)
@@ -3402,6 +3407,7 @@ private struct SettingsAboutView: View {
                 Label(JL("إعدادات الواجهة تُحفظ محلياً وتبقى بعد إعادة تشغيل التطبيق.", "Interface settings are saved locally and remain after restarting the app."), systemImage: "internaldrive.fill")
             }
         }
+        .journeyThemedList()
         .navigationTitle(JL("النظام والتحديث", "System and updates"))
     }
 }
@@ -3612,7 +3618,7 @@ private struct JourneyIsolatedDemoView: View {
     private func stateChip(_ title: String, icon: String, active: Bool) -> some View {
         Label(title, systemImage: icon)
             .font(.caption.bold())
-            .foregroundStyle(active ? .cyan : JourneyTheme.ink)
+            .foregroundStyle(active ? JourneyTheme.highlight : JourneyTheme.ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .background(JourneyTheme.surface.opacity(0.85), in: Capsule())
@@ -3640,13 +3646,13 @@ private struct JourneyIsolatedDemoView: View {
                     .font(.system(size: 9, weight: .bold))
                     .opacity(0.7)
             }
-            .foregroundStyle(active ? Color.cyan : JourneyTheme.ink)
+            .foregroundStyle(active ? JourneyTheme.highlight : JourneyTheme.ink)
             .frame(maxWidth: .infinity, minHeight: 69)
             .padding(.horizontal, 4)
-            .background(active ? Color.cyan.opacity(0.18) : JourneyTheme.surface.opacity(0.85),
+            .background(active ? JourneyTheme.highlight.opacity(0.18) : JourneyTheme.surface.opacity(0.85),
                         in: RoundedRectangle(cornerRadius: 13))
             .overlay(RoundedRectangle(cornerRadius: 13)
-                .stroke(active ? Color.cyan.opacity(0.6) : JourneyTheme.ink.opacity(0.12), lineWidth: 1))
+                .stroke(active ? JourneyTheme.highlight.opacity(0.6) : JourneyTheme.ink.opacity(0.12), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

@@ -162,7 +162,7 @@ struct JourneyAngledCarView: View {
             )
             .overlay(Circle().fill(.white.opacity(0.76)).scaleEffect(0.34))
             .shadow(color: .white.opacity(0.85), radius: 2)
-            .shadow(color: .cyan.opacity(0.28), radius: 3.5)
+            .shadow(color: JourneyTheme.highlight.opacity(0.28), radius: 3.5)
     }
 
     private func fittedCarImageRect(in canvasSize: CGSize) -> CGRect {
@@ -243,15 +243,15 @@ struct JourneyAngledCarView: View {
 
     private var groundGlow: some View {
         Ellipse()
-            .fill(.cyan.opacity(state.simulatedEngineRunning ? 0.18 : 0.07))
+            .fill(JourneyTheme.highlight.opacity(state.simulatedEngineRunning ? 0.18 : 0.07))
             .frame(width: 228, height: 318)
             .blur(radius: 30)
     }
 
     private var hornWaves: some View {
         HStack(spacing: 205) {
-            Image(systemName: "wave.3.left").font(.title).foregroundStyle(.cyan)
-            Image(systemName: "wave.3.right").font(.title).foregroundStyle(.cyan)
+            Image(systemName: "wave.3.left").font(.title).foregroundStyle(JourneyTheme.highlight)
+            Image(systemName: "wave.3.right").font(.title).foregroundStyle(JourneyTheme.highlight)
         }
         .scaleEffect(pulse ? 1.16 : 0.86)
         .opacity(pulse ? 1 : 0.42)

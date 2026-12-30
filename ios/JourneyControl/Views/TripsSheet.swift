@@ -56,6 +56,7 @@ struct TripsSheet: View {
                     }
                 }
             }
+            .journeyThemedList()
             .navigationTitle(JL("الرحلات والوقفات", "Trips & stops"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

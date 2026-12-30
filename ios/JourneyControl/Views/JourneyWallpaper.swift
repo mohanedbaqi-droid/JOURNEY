@@ -47,8 +47,17 @@ struct JourneyWallpaperView: View {
     @ObservedObject private var store = JourneyWallpaperStore.shared
     @AppStorage("journey.settings.wallpaper") private var wallpaper = "original"
     @AppStorage("journey.settings.wallpaperDim") private var dim = 0.45
+    @AppStorage(HomeTheme.key) private var themeName = HomeTheme.classic.rawValue
 
     var body: some View {
+        if let theme = HomeTheme(rawValue: themeName), theme != .classic {
+            ThemedHomeBackground(theme: theme).allowsHitTesting(false).accessibilityHidden(true)
+        } else {
+            classic
+        }
+    }
+
+    private var classic: some View {
         GeometryReader { proxy in
             ZStack {
                 if wallpaper == "photo", let image = store.image {
@@ -74,7 +83,7 @@ struct JourneyWallpaperView: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
-                    Circle().fill(.cyan.opacity(0.09)).frame(width: 360)
+                    Circle().fill(JourneyTheme.highlight.opacity(0.09)).frame(width: 360)
                         .blur(radius: 70).offset(x: 130, y: -290)
                 }
             }

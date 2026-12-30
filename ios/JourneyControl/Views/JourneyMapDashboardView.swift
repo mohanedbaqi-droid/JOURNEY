@@ -177,7 +177,7 @@ struct JourneyMapDashboardView: View {
             if vehicle.gpsValid {
                 Annotation("", coordinate: CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)) {
                     Image(systemName: "car.fill").font(.caption).foregroundStyle(.white)
-                        .padding(6).background(Circle().fill(Color.cyan))
+                        .padding(6).background(Circle().fill(JourneyTheme.highlight))
                 }
             }
         }
@@ -300,7 +300,7 @@ struct JourneyMapDashboardView: View {
                                 let item = MKMapItem(placemark: MKPlacemark(coordinate: stop.coordinate))
                                 item.name = JL("وقفة Sayarti IQ", "Sayarti IQ stop")
                                 item.openInMaps()
-                            } label: { Image(systemName: "map").foregroundStyle(.cyan) }
+                            } label: { Image(systemName: "map").foregroundStyle(JourneyTheme.highlight) }
                         }
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(selectedStop == stop ? 0.12 : 0.06)))

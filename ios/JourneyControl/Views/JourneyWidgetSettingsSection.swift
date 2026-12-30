@@ -82,7 +82,7 @@ struct JourneyWidgetSettingsSection: View {
             } else if JourneyWidgetStore.keychainSnapshotPresent {
                 Label(JL("نسخة Keychain البديلة محفوظة — جرّب الويدجت", "Keychain backup stored — test the widget"),
                       systemImage: "key.fill")
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(JourneyTheme.highlight)
                 Text(JL("الحفظ داخل التطبيق ما يثبت وصول الويدجت. إذا ظهرت القراءات على ويدجت الشاشة الرئيسية فالمشاركة نجحت.",
                         "App-side storage alone does not prove extension access. If readings appear on the Home Screen widget, sharing is confirmed."))
                     .font(.footnote)
