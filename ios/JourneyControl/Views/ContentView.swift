@@ -2086,7 +2086,15 @@ private struct OBDStatusView: View {
                 VStack(spacing: 12) {
                     Text(JL("فحص السيارة", "Car check")).font(.title3.bold())
                     hero
-                    ForEach(codes, id: \.self) { codeCard($0) }
+                    ForEach(codes, id: \.self) { code in
+                        VStack(alignment: .leading, spacing: 4) {
+                            codeCard(code)
+                            if let since = seenAt(code, in: vehicle.dtcSince) {
+                                Text(JL("موجود من ", "Present since ") + since)
+                                    .font(.caption2).foregroundStyle(.secondary).padding(.horizontal, 6)
+                            }
+                        }
+                    }
                     clearCard
                     readingsCard
                     if let deviceID { WorkshopReportButton(deviceID: deviceID) }
@@ -2296,7 +2304,7 @@ private struct OBDStatusView: View {
 
     @ViewBuilder private func pastClear(_ entry: String) -> some View {
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        if parts.count == 3 {
+        if parts.count >= 3 {
             var seen = Set<String>()
             let list = (parts[1] + "," + parts[2]).split(separator: ",").map(String.init).filter { seen.insert($0).inserted }
             VStack(alignment: .leading, spacing: 4) {
@@ -2304,6 +2312,9 @@ private struct OBDStatusView: View {
                 ForEach(list, id: \.self) { raw in
                     let e = TroubleCodeDictionary.describe(raw)
                     Text("\(e.code) — \(e.title)").font(.caption).foregroundStyle(.secondary)
+                    if parts.count > 3, let since = seenAt(raw, in: parts[3]) {
+                        Text(JL("ظهر ", "First seen ") + since).font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -2341,6 +2352,17 @@ private struct OBDStatusView: View {
         case "link_lost": return JL("انقطعت قطعة OBD أثناء الفحص.", "The OBD adapter disconnected during the scan.")
         default: return nil
         }
+    }
+
+    /// The date a code was first seen, from "P0365=epoch,…".
+    private func seenAt(_ code: String, in list: String) -> String? {
+        for item in list.split(separator: ",") {
+            let pair = item.split(separator: "=")
+            guard pair.count == 2, pair[0] == code else { continue }
+            let text = clearedTime(String(pair[1]))
+            return text.isEmpty ? nil : text
+        }
+        return nil
     }
 
     private func clearedTime(_ epoch: String) -> String {
