@@ -1982,123 +1982,288 @@ private struct OBDStatusView: View {
     @State private var clearConfirmation = false
     @State private var statusMessage = ""
 
+    // 2.4.250: the page answers "is the car all right?" first; the technical
+    // readings are folded away at the bottom.
+    @ObservedObject private var care = CarCareStore.shared
+    @State private var openCodes: Set<String> = []
+    @State private var showManual = false
+    @State private var showPast = false
+    @State private var showDetails = false
+
     var body: some View {
         ZStack {
             JourneyWallpaperView()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Label(
-                        vehicle.obdConnected ? JL("OBD متصل", "OBD connected") : JL("بانتظار قطعة OBD", "Waiting for OBD adapter"),
-                        systemImage: vehicle.obdConnected ? "checkmark.shield.fill" : "exclamationmark.triangle.fill"
-                    )
-                    .font(.headline)
-                    .foregroundStyle(vehicle.obdConnected ? .green : .orange)
-
-                    Text(JL("البورد يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.", "The board sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
-                    Group {
-                        obdRow(JL("الحالة", "Status"), obdStatusArabic(vehicle.obdStatus))
-                        obdRow(JL("الردود بالثانية", "Responses per second"), "\(vehicle.obdResponseRate)")
-                        obdRow(JL("فحص PIDs", "PID scan"), vehicle.obdStandardScanComplete ? JL("اكتمل: \(vehicle.obdSupportedPids) مدعوم", "Complete: \(vehicle.obdSupportedPids) supported") : "\(vehicle.obdScanProgress)% — \(vehicle.obdScannedPids)/\(vehicle.obdSupportedPids)")
-                        obdRow(JL("PID الحالي", "Current PID"), vehicle.obdCurrentPid.isEmpty ? "—" : vehicle.obdCurrentPid)
-                        obdRow(JL("مجموع الردود", "Total responses"), "\(vehicle.obdTotalResponses)")
-                        obdRow(JL("صلاحية المحرك", "Engine reading"), vehicle.rpmValid ? JL("صالحة", "Valid") : JL("غير متاحة", "Unavailable"))
-                        obdRow(JL("الأبواب", "Doors"), vehicle.doorsValid ? (vehicle.simulatedDoorsOpen ? JL("مفتوحة", "Open") : JL("مغلقة", "Closed")) : "—")
-                        obdRow(JL("الإضاءة", "Lights"), !vehicle.lightsValid ? "—" : vehicle.lightsAuto ? JL("أوتو", "AUTO") : vehicle.headlightsOn ? JL("ضوء كامل", "Headlights") : vehicle.parkingLightsOn ? JL("ضوء خفيف", "Parking") : JL("طافي", "OFF"))
-                        obdRow(JL("الإشارات", "Turn signals"), vehicle.turnsValid ? "L:\(vehicle.leftSignalOn ? 1 : 0) R:\(vehicle.rightSignalOn ? 1 : 0)" : "—")
-                        Text(vehicle.readDiagnostics).font(.caption.monospaced()).textSelection(.enabled)
-                        obdRow("RPM", vehicle.rpmValid ? "\(vehicle.rpm)" : "—")
-                        obdRow(JL("الكير", "Gear"), vehicle.gearSelectorValid ? vehicle.gearSelector : "—")
-                        obdRow(JL("السرعة", "Speed"), !vehicle.speedValid ? "—" : UserDefaults.standard.string(forKey: "journey.settings.speedUnit") == "mph" ? "\(Int((Double(vehicle.speedKph) * 0.621371).rounded())) mph" : "\(vehicle.speedKph) km/h")
-                        obdRow(JL("فولت البطارية", "Battery voltage"), vehicle.batteryVoltage > 0 ? String(format: "%.2f V", vehicle.batteryVoltage) : "—")
-                        obdRow(JL("حالة السويتش / ACC", "Ignition / ACC status"), ignitionStateArabic(vehicle.ignitionState))
-                        obdRow(JL("حالة CAN", "CAN status"), vehicle.canAwake ? JL("صاحي", "Awake") : JL("نايم / بانتظار الاستيقاظ", "Asleep / Waiting to wake"))
-                        obdRow(JL("آخر رد", "Last response"), vehicle.obdLastReply.isEmpty ? "—" : vehicle.obdLastReply)
+                VStack(spacing: 12) {
+                    Text(JL("فحص السيارة", "Car check")).font(.title3.bold())
+                    hero
+                    ForEach(codes, id: \.self) { codeCard($0) }
+                    clearCard
+                    readingsCard
+                    foldedCard
+                    if !statusMessage.isEmpty {
+                        Text(JLStored(statusMessage)).font(.caption).foregroundStyle(JourneyTheme.accent)
                     }
-                    .padding(14)
-                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(JL("قطعة OBD المعتمدة", "Assigned OBD adapter")).font(.headline)
-                        Text(JL("يتصل البورد مباشرة بقطعة KONNWEI المحفوظة تلقائياً، بدون بحث أو اختيار من التطبيق.",
-                                "The board automatically connects to its saved KONNWEI adapter. No app-side scanning or selection."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        obdRow(JL("القطعة", "Adapter"), vehicle.obdAdapterName.isEmpty ? "KONNWEI" : vehicle.obdAdapterName)
-                        obdRow(JL("الاتصال", "Connection"), vehicle.obdConnected ? JL("متصل", "Connected") : JL("بانتظار الاتصال التلقائي", "Waiting for automatic connection"))
-                    }
-                    .padding(14)
-                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(JL("البانزين", "Fuel")).font(.headline)
-                        // 2.4.147: the level comes from the car computer (PID 2F);
-                        // the old 180:B6 calibration and the CAN sweep are gone.
-                        obdRow(JL("النسبة", "Level"), CarCareStore.shared.fuelText(vehicle) ?? JL("ينقرا أول ما يشتغل المحرك", "Read once the engine runs"))
-                        if let f = CarCareStore.shared.fuelShown(vehicle) {
-                            let liters = Double(f.percent) / 100 * CarCareStore.shared.tankLiters
-                            obdRow(JL("بالخزان", "In the tank"), String(format: JL("حوالي %.0f لتر", "about %.0f L"), liters))
-                        }
-                        Text(JL("تجي من كمبيوتر السيارة، وآخر قراءة تبقى معروضة.", "Read from the car computer; the last reading stays on screen."))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(14)
-                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(JL("الأخطاء والتحليل", "Faults and analysis")).font(.headline)
-                        TroubleCodesView(vehicle: vehicle)
-                        Text(JL("الأخطاء تنقرا وحدها كل 15 دقيقة والمحرك شغال، وتكدر تفحص هسه بالزر.", "Codes are read automatically every 15 minutes while the engine runs; tap to scan now."))
-                            .font(.caption).foregroundStyle(.secondary)
-                        Button(vehicle.obdDtcBusy ? JL("جاري الفحص…", "Scanning…") : JL("فحص الأخطاء الآن", "Scan trouble codes now"), systemImage: "stethoscope") { scanTroubleCodes() }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(deviceID == nil || vehicle.obdDtcBusy || !vehicle.obdConnected)
-                        Toggle(JL("أفهم أن المسح قد يطفي اللمبة مؤقتاً", "I understand clearing may temporarily turn off the warning lamp"), isOn: $clearConfirmation)
-                            .font(.caption)
-                        Button(vehicle.obdClearInProgress ? JL("جاري مسح الأخطاء…", "Clearing trouble codes…") : JL("مسح أخطاء السيارة", "Clear vehicle trouble codes"), systemImage: "trash.slash") {
-                            clearTroubleCodes()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.red)
-                        .disabled(deviceID == nil || !vehicle.rpmValid || vehicle.simulatedEngineRunning || !clearConfirmation || vehicle.obdClearInProgress)
-                        if let auto = vehicle.dtcAuto {
-                            Toggle(JL("امسح الأخطاء وحدها من تنطفي السيارة", "Clear codes by themselves when the engine stops"),
-                                   isOn: Binding(get: { auto }, set: { setAutoClear($0) }))
-                                .font(.subheadline)
-                            Text(JL("قبل المسح تنحفظ الأكواد هنا ويوصلك إشعار.", "The codes are recorded here first and you get a notification."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        if vehicle.simulatedEngineRunning {
-                            Text(JL("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.", "Stop the engine first. Clearing is blocked while running."))
-                                .font(.caption).foregroundStyle(.orange)
-                        }
-                        if !statusMessage.isEmpty { Text(JLStored(statusMessage)).font(.caption).foregroundStyle(JourneyTheme.accent) }
-                    }
-                    .padding(14)
-                    .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
-
                 }
                 .padding()
-                .padding(.top, 12)
+                .padding(.top, 4)
                 .padding(.bottom, 120)
             }
         }
-        .tint(JourneyTheme.accent)
     }
 
-    private func calibrateFuel(_ point: String) {
-        guard let deviceID else { return }
-        let command = VehicleCommand(action: .fuelCalibrate, fuelPoint: point)
-        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("انحفظت نقطة البانزين.", "Fuel point saved.") : JL("تعذر إرسال المعايرة", "Could not send calibration")
+    /// Every code once, whichever lists it is in.
+    private var codes: [String] {
+        var seen = Set<String>()
+        return (vehicle.diagnosticCodes + vehicle.pendingCodes + vehicle.permanentCodes).filter { seen.insert($0).inserted }
+    }
+    private var scanned: Bool { vehicle.obdDtcAgeSec >= 0 }
+
+    private var heroTitle: String {
+        if vehicle.obdDtcBusy { return JL("جاري الفحص…", "Scanning…") }
+        switch codes.count {
+        case 0: return scanned ? JL("السيارة سليمة", "The car is fine") : JL("ما صار فحص بعد", "Not scanned yet")
+        case 1: return JL("أكو عطل واحد", "1 fault")
+        case 2: return JL("أكو عطلين", "2 faults")
+        default: return JL("أكو \(codes.count) أعطال", "\(codes.count) faults")
+        }
+    }
+    private var heroColor: Color { !codes.isEmpty ? .orange : scanned ? .green : .gray }
+    private var heroNote: String {
+        if let failure = failureText { return failure }
+        if scanned { return JL("آخر فحص ", "Last scan ") + ageText(vehicle.obdDtcAgeSec) }
+        if !vehicle.obdConnected { return JL("بانتظار قطعة OBD", "Waiting for the OBD adapter") }
+        return JL("شغّل السويج ودوس افحص", "Turn the ignition on and scan")
     }
 
-    private func sweepCan() {
-        guard let deviceID else { return }
-        let command = VehicleCommand(action: .canSniff)
-        statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("بدأ البحث (حوالي 7 دقايق). بعدها اسحب التشخيص.", "Sweep started (about 7 minutes). Then pull diagnostics.") : JL("تعذر إرسال طلب البحث", "Could not send sweep request")
+    private var hero: some View {
+        VStack(spacing: 10) {
+            Image(systemName: !codes.isEmpty ? "exclamationmark" : scanned ? "checkmark" : "questionmark")
+                .font(.system(size: 28, weight: .heavy))
+                .frame(width: 56, height: 56)
+                .background(Color.white.opacity(0.16), in: Circle())
+            Text(heroTitle).font(.title2.bold())
+            Text(heroNote).font(.footnote).opacity(0.85).multilineTextAlignment(.center)
+            Button { scanTroubleCodes() } label: {
+                Text(JL("افحص هسه", "Scan now"))
+                    .font(.headline)
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            .disabled(deviceID == nil || vehicle.obdDtcBusy || !vehicle.obdConnected)
+            .opacity(deviceID == nil || vehicle.obdDtcBusy || !vehicle.obdConnected ? 0.5 : 1)
+        }
+        .foregroundStyle(.white)
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background {
+            // Dark underneath, so the white text reads on the light theme too.
+            ZStack {
+                RoundedRectangle(cornerRadius: 22).fill(Color.black.opacity(0.55))
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(LinearGradient(colors: [heroColor.opacity(0.75), heroColor.opacity(0.35)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+        }
+    }
+
+    private func codeCard(_ raw: String) -> some View {
+        let e = TroubleCodeDictionary.describe(raw)
+        let open = openCodes.contains(raw)
+        let tint: Color = e.severity == .urgent ? .red : e.severity == .check ? .orange : .blue
+        var kinds: [String] = []
+        if vehicle.diagnosticCodes.contains(raw) { kinds.append(JL("مخزن", "Stored")) }
+        if vehicle.pendingCodes.contains(raw) { kinds.append(JL("معلق", "Pending")) }
+        if vehicle.permanentCodes.contains(raw) { kinds.append(JL("دائم", "Permanent")) }
+        return Button {
+            if open { openCodes.remove(raw) } else { openCodes.insert(raw) }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(e.code).font(.headline.monospacedDigit())
+                    Spacer()
+                    Text(kinds.joined(separator: " · "))
+                        .font(.caption2.bold())
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(tint.opacity(0.15), in: Capsule())
+                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption).foregroundStyle(.secondary)
+                }
+                Text(e.title).font(.subheadline)
+                if open {
+                    Divider()
+                    Text(e.advice).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(alignment: .leading) {
+                Capsule().fill(tint).frame(width: 4).padding(.vertical, 12)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var clearCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let auto = vehicle.dtcAuto {
+                Toggle(JL("امسح الأخطاء من تنطفي السيارة", "Clear codes when the engine stops"),
+                       isOn: Binding(get: { auto }, set: { setAutoClear($0) }))
+                    .font(.subheadline)
+                Text(JL("تنحفظ قبل المسح ويوصلك إشعار.", "They are recorded first and you get a notification."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Divider()
+            }
+            DisclosureGroup(JL("المسح اليدوي", "Clear by hand"), isExpanded: $showManual) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle(JL("أفهم أن المسح قد يطفي اللمبة مؤقتاً", "I understand clearing may temporarily turn off the warning lamp"), isOn: $clearConfirmation)
+                        .font(.caption)
+                    Button(vehicle.obdClearInProgress ? JL("جاري مسح الأخطاء…", "Clearing trouble codes…") : JL("مسح أخطاء السيارة", "Clear vehicle trouble codes"), systemImage: "trash.slash") {
+                        clearTroubleCodes()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .disabled(deviceID == nil || !vehicle.rpmValid || vehicle.simulatedEngineRunning || !clearConfirmation || vehicle.obdClearInProgress)
+                    if vehicle.simulatedEngineRunning {
+                        Text(JL("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.", "Stop the engine first. Clearing is blocked while running."))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .font(.subheadline)
+        }
+        .padding(14)
+        .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var readingsCard: some View {
+        VStack(spacing: 12) {
+            if let f = care.fuelShown(vehicle) {
+                let liters = Int((Double(f.percent) / 100 * care.tankLiters).rounded())
+                reading("fuelpump.fill", JL("البانزين", "Fuel"),
+                        "\(f.percent)% · " + JL("حوالي \(liters) لتر", "about \(liters) L"))
+            } else {
+                reading("fuelpump.fill", JL("البانزين", "Fuel"), JL("ينقرا من يشتغل المحرك", "Read once the engine runs"))
+            }
+            reading("minus.plus.batteryblock.fill", JL("البطارية", "Battery"),
+                    vehicle.batteryVoltage > 0 ? String(format: "%.1f V", vehicle.batteryVoltage) : "—")
+            reading("powerplug.fill", JL("قطعة OBD", "OBD adapter"),
+                    vehicle.obdConnected ? JL("متصلة", "Connected") : JL("بانتظار الاتصال", "Waiting"),
+                    color: vehicle.obdConnected ? .green : .orange)
+        }
+        .padding(14)
+        .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func reading(_ icon: String, _ title: String, _ value: String, color: Color = .secondary) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundStyle(JourneyTheme.accent).frame(width: 24)
+            Text(title)
+            Spacer()
+            Text(value).monospacedDigit().foregroundStyle(color)
+        }
+        .font(.subheadline)
+    }
+
+    /// "epoch|stored|pending;…", newest first.
+    private var pastClears: [String] { vehicle.dtcLog.split(separator: ";").map(String.init) }
+
+    private var foldedCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            DisclosureGroup(isExpanded: $showPast) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if pastClears.isEmpty {
+                        Text(JL("ماكو سجل", "Nothing yet")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    ForEach(pastClears, id: \.self) { entry in
+                        pastClear(entry)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            } label: {
+                Label(JL("المسح السابق", "Earlier clears"), systemImage: "clock.arrow.circlepath")
+            }
+            Divider()
+            DisclosureGroup(isExpanded: $showDetails) {
+                technicalRows.padding(.top, 8)
+            } label: {
+                Label(JL("تفاصيل فنية", "Technical details"), systemImage: "gearshape.fill")
+            }
+        }
+        .font(.subheadline)
+        .padding(14)
+        .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    @ViewBuilder private func pastClear(_ entry: String) -> some View {
+        let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        if parts.count == 3 {
+            var seen = Set<String>()
+            let list = (parts[1] + "," + parts[2]).split(separator: ",").map(String.init).filter { seen.insert($0).inserted }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(JL("انمسحت ", "Cleared ") + clearedTime(parts[0])).font(.subheadline.bold())
+                ForEach(list, id: \.self) { raw in
+                    let e = TroubleCodeDictionary.describe(raw)
+                    Text("\(e.code) — \(e.title)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var technicalRows: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            obdRow(JL("الحالة", "Status"), obdStatusArabic(vehicle.obdStatus))
+            obdRow(JL("الردود بالثانية", "Responses per second"), "\(vehicle.obdResponseRate)")
+            obdRow(JL("فحص PIDs", "PID scan"), vehicle.obdStandardScanComplete ? JL("اكتمل: \(vehicle.obdSupportedPids) مدعوم", "Complete: \(vehicle.obdSupportedPids) supported") : "\(vehicle.obdScanProgress)% — \(vehicle.obdScannedPids)/\(vehicle.obdSupportedPids)")
+            obdRow(JL("PID الحالي", "Current PID"), vehicle.obdCurrentPid.isEmpty ? "—" : vehicle.obdCurrentPid)
+            obdRow(JL("مجموع الردود", "Total responses"), "\(vehicle.obdTotalResponses)")
+            obdRow(JL("صلاحية المحرك", "Engine reading"), vehicle.rpmValid ? JL("صالحة", "Valid") : JL("غير متاحة", "Unavailable"))
+            obdRow(JL("الأبواب", "Doors"), vehicle.doorsValid ? (vehicle.simulatedDoorsOpen ? JL("مفتوحة", "Open") : JL("مغلقة", "Closed")) : "—")
+            obdRow(JL("الإضاءة", "Lights"), !vehicle.lightsValid ? "—" : vehicle.lightsAuto ? JL("أوتو", "AUTO") : vehicle.headlightsOn ? JL("ضوء كامل", "Headlights") : vehicle.parkingLightsOn ? JL("ضوء خفيف", "Parking") : JL("طافي", "OFF"))
+            obdRow(JL("الإشارات", "Turn signals"), vehicle.turnsValid ? "L:\(vehicle.leftSignalOn ? 1 : 0) R:\(vehicle.rightSignalOn ? 1 : 0)" : "—")
+            Text(vehicle.readDiagnostics).font(.caption.monospaced()).textSelection(.enabled)
+            obdRow("RPM", vehicle.rpmValid ? "\(vehicle.rpm)" : "—")
+            obdRow(JL("الكير", "Gear"), vehicle.gearSelectorValid ? vehicle.gearSelector : "—")
+            obdRow(JL("السرعة", "Speed"), !vehicle.speedValid ? "—" : UserDefaults.standard.string(forKey: "journey.settings.speedUnit") == "mph" ? "\(Int((Double(vehicle.speedKph) * 0.621371).rounded())) mph" : "\(vehicle.speedKph) km/h")
+            obdRow(JL("فولت البطارية", "Battery voltage"), vehicle.batteryVoltage > 0 ? String(format: "%.2f V", vehicle.batteryVoltage) : "—")
+            obdRow(JL("حالة السويتش / ACC", "Ignition / ACC status"), ignitionStateArabic(vehicle.ignitionState))
+            obdRow(JL("حالة CAN", "CAN status"), vehicle.canAwake ? JL("صاحي", "Awake") : JL("نايم / بانتظار الاستيقاظ", "Asleep / Waiting to wake"))
+            obdRow(JL("آخر رد", "Last response"), vehicle.obdLastReply.isEmpty ? "—" : vehicle.obdLastReply)
+            obdRow(JL("القطعة", "Adapter"), vehicle.obdAdapterName.isEmpty ? "KONNWEI" : vehicle.obdAdapterName)
+            Text(JL("البورد يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك أو بمفتاح المسح من تنطفي السيارة.", "The board sends standard read-only OBD requests over BLE. Control commands are not used. Codes are cleared only when you confirm it, or by the engine-off switch."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var failureText: String? {
+        switch vehicle.obdDtcResult {
+        case "no_reply": return JL("كمبيوتر السيارة ما رد. شغّل السويج (أو المحرك) وعيد الفحص.", "The car computer did not reply. Turn the ignition on and scan again.")
+        case "timeout": return JL("انتهى الوقت بدون رد. عيد الفحص.", "Timed out. Scan again.")
+        case "link_lost": return JL("انقطعت قطعة OBD أثناء الفحص.", "The OBD adapter disconnected during the scan.")
+        default: return nil
+        }
+    }
+
+    private func clearedTime(_ epoch: String) -> String {
+        guard let seconds = TimeInterval(epoch), seconds > 0 else { return "" }
+        return Date(timeIntervalSince1970: seconds).formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private func ageText(_ seconds: Int) -> String {
+        if seconds < 60 { return JL("قبل لحظات", "just now") }
+        if seconds < 3600 { return JL("قبل \(seconds / 60) دقيقة", "\(seconds / 60) min ago") }
+        if seconds < 86400 { return JL("قبل \(seconds / 3600) ساعة", "\(seconds / 3600) h ago") }
+        return JL("قبل \(seconds / 86400) يوم", "\(seconds / 86400) days ago")
     }
 
     private func scanTroubleCodes() {
@@ -3702,112 +3867,3 @@ final class PhoneLocationProvider: NSObject, ObservableObject, CLLocationManager
     }
 }
 
-/// 2.4.130: fault codes with their meaning (stored, pending, permanent).
-struct TroubleCodesView: View {
-    let vehicle: VehicleState
-    @ObservedObject private var care = CarCareStore.shared
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // 2.4.141: fuel level from the car computer (PID 2F), read in the
-            // same short pause as the automatic fault-code check.
-            HStack(spacing: 8) {
-                Image(systemName: "fuelpump.fill").foregroundStyle(.orange)
-                if let f = care.fuelShown(vehicle), let text = care.fuelText(vehicle) {
-                    let liters = Double(f.percent) / 100 * care.tankLiters
-                    Text(JL("البانزين: \(text) (حوالي \(Int(liters.rounded())) لتر)", "Fuel: \(text) (about \(Int(liters.rounded())) L)"))
-                        .font(.subheadline.weight(.semibold))
-                } else {
-                    Text(JL("البانزين: ينقرا أول ما يشتغل المحرك", "Fuel: read once the engine runs"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            if vehicle.obdDtcBusy {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text(JL("جاري قراءة الأكواد من السيارة…", "Reading codes from the car…")).font(.subheadline)
-                }
-            } else if vehicle.obdDtcAgeSec >= 0 {
-                Text(JL("آخر فحص: ", "Last scan: ") + ageText(vehicle.obdDtcAgeSec))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                Text(JL("ما صار فحص بعد. دوس «فحص الأخطاء الآن» والسويج شغال.", "No scan yet. Tap “Scan trouble codes now” with the ignition on."))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if let failure = failureText {
-                Label(failure, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
-            }
-            let stored = vehicle.diagnosticCodes
-            if vehicle.obdDtcAgeSec >= 0 && stored.isEmpty && vehicle.pendingCodes.isEmpty && vehicle.permanentCodes.isEmpty {
-                Label(JL("ماكو أكواد أعطال. السيارة سليمة.", "No trouble codes. All clear."), systemImage: "checkmark.seal.fill")
-                    .foregroundStyle(.green)
-            }
-            group(JL("أكواد مخزنة (شغّلت لمبة المحرك)", "Stored codes (turned on the engine lamp)"), stored)
-            group(JL("أكواد معلقة (بدأت تظهر ولسه ما ثبتت)", "Pending codes (seen, not yet confirmed)"), vehicle.pendingCodes)
-            group(JL("أكواد دائمة (ما تنمسح إلا بعد التصليح)", "Permanent codes (clear only after repair)"), vehicle.permanentCodes)
-            ForEach(vehicle.dtcLog.split(separator: ";").map(String.init), id: \.self) { entry in
-                let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-                if parts.count == 3 {
-                    let codes = (parts[1] + "," + parts[2]).split(separator: ",").map(String.init)
-                    group(JL("انمسحت ", "Cleared ") + clearedTime(parts[0]), Array(NSOrderedSet(array: codes)) as? [String] ?? codes)
-                }
-            }
-        }
-    }
-
-    private func clearedTime(_ epoch: String) -> String {
-        guard let seconds = TimeInterval(epoch), seconds > 0 else { return "" }
-        return Date(timeIntervalSince1970: seconds).formatted(date: .abbreviated, time: .shortened)
-    }
-
-    private var failureText: String? {
-        switch vehicle.obdDtcResult {
-        case "no_reply": return JL("كمبيوتر السيارة ما رد. شغّل السويج (أو المحرك) وعيد الفحص.", "The car computer did not reply. Turn the ignition on and scan again.")
-        case "timeout": return JL("انتهى الوقت بدون رد. عيد الفحص.", "Timed out. Scan again.")
-        case "link_lost": return JL("انقطعت قطعة OBD أثناء الفحص.", "The OBD adapter disconnected during the scan.")
-        default: return nil
-        }
-    }
-
-    @ViewBuilder private func group(_ title: String, _ codes: [String]) -> some View {
-        if !codes.isEmpty {
-            Text(title).font(.subheadline.weight(.semibold)).padding(.top, 4)
-            ForEach(codes, id: \.self) { raw in
-                let e = TroubleCodeDictionary.describe(raw)
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: icon(e.severity))
-                        .foregroundStyle(color(e.severity))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(e.code) — \(e.title)").font(.subheadline.weight(.semibold))
-                        Text(e.advice).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
-            }
-        }
-    }
-
-    private func icon(_ s: TroubleCodeDictionary.Severity) -> String {
-        switch s {
-        case .urgent: return "exclamationmark.octagon.fill"
-        case .check: return "exclamationmark.triangle.fill"
-        case .info: return "info.circle.fill"
-        }
-    }
-    private func color(_ s: TroubleCodeDictionary.Severity) -> Color {
-        switch s {
-        case .urgent: return .red
-        case .check: return .orange
-        case .info: return .blue
-        }
-    }
-
-    private func ageText(_ seconds: Int) -> String {
-        if seconds < 60 { return JL("قبل لحظات", "just now") }
-        if seconds < 3600 { return JL("قبل \(seconds / 60) دقيقة", "\(seconds / 60) min ago") }
-        if seconds < 86400 { return JL("قبل \(seconds / 3600) ساعة", "\(seconds / 3600) h ago") }
-        return JL("قبل \(seconds / 86400) يوم", "\(seconds / 86400) days ago")
-    }
-}
