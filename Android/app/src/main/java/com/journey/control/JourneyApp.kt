@@ -493,7 +493,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
  Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   Text(label,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f),fontSize=14.sp)
   Spacer(Modifier.width(10.dp))
-  Text(value,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.End)
+  Text(value,fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.End)
  }
 }
 @Composable internal fun SectionTitle(t:String,icon:ImageVector?=null){
@@ -664,7 +664,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   }
   OutlinedButton({cal("empty")},enabled=canCal){Text(L("الخزان فارغ الآن","Tank is empty now"),fontSize=12.sp)}
   HorizontalDivider(color=ink.copy(alpha=.1f))
-  Text(L("نسبة البانزين تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال. البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The fuel level comes from the car computer every 15 minutes while the engine runs. The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  Text(L("البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("can_sniff"))"ok_sweep" else "fail"},enabled=on&&s.obdConnected){Icon(Icons.Default.Search,null);Spacer(Modifier.width(6.dp));Text(L("بحث بكل رسائل CAN","Sweep all CAN messages"))}
  }
  GlassCard{
@@ -699,7 +699,6 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
    else->L("تعذر الإرسال؛ تأكد من الاتصال.","Could not send; check the connection.")
   },fontSize=12.sp,color=Cyan)
  }
- Row(verticalAlignment=Alignment.Top){Icon(Icons.Default.Info,null,tint=Cyan,modifier=Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text(L("OBD القياسي يعطي سرعة وRPM وحرارة؛ الأبواب واللايتات والإشارات ليست ضمن PIDs القياسية.","Standard OBD provides speed, RPM and temperature. Doors, lights and turn signals are not standard PIDs."),fontSize=12.sp,color=Cyan)}
  Spacer(Modifier.height(90.dp))
  if(confirmClear)AlertDialog({confirmClear=false},title={Text(L("تأكيد مسح الأعطال","Confirm clearing codes"))},text={Text(L("يمسح رموز الأعطال وقد يصفر جاهزية فحص الانبعاثات.","Clears trouble codes and may reset emissions readiness."))},
   confirmButton={TextButton({confirmClear=false;msg=if(vm.send("obd_clear_dtc",JSONObject().put("obdClearConfirmed",true)))"ok_clear" else "fail"}){Text(L("مسح","Clear"))}},

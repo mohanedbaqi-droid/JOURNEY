@@ -2004,7 +2004,7 @@ private struct OBDStatusView: View {
                             let liters = Double(f.percent) / 100 * CarCareStore.shared.tankLiters
                             obdRow(JL("بالخزان", "In the tank"), String(format: JL("حوالي %.0f لتر", "about %.0f L"), liters))
                         }
-                        Text(JL("تجي من كمبيوتر السيارة كل 15 دقيقة والمحرك شغال، وآخر قراءة تبقى معروضة.", "Read from the car computer every 15 minutes while the engine runs; the last reading stays on screen."))
+                        Text(JL("تجي من كمبيوتر السيارة، وآخر قراءة تبقى معروضة.", "Read from the car computer; the last reading stays on screen."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(14)
@@ -2042,12 +2042,6 @@ private struct OBDStatusView: View {
                     .padding(14)
                     .background(JourneyTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
 
-                    Label(
-                        JL("OBD القياسي يعطي سرعة وRPM وحرارة؛ الأبواب واللايتات والإشارات ليست ضمن PIDs القياسية.", "Standard OBD provides speed, RPM and temperature. Doors, lights and turn signals are not standard PIDs."),
-                        systemImage: "info.circle.fill"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(JourneyTheme.accent)
                 }
                 .padding()
                 .padding(.top, 12)
@@ -2138,7 +2132,7 @@ private struct OBDStatusView: View {
         HStack {
             Text(title).foregroundStyle(.secondary)
             Spacer()
-            Text(value).font(.system(.subheadline, design: .monospaced)).multilineTextAlignment(.trailing)
+            Text(value).font(.subheadline).monospacedDigit().multilineTextAlignment(.trailing)
         }
     }
 }
@@ -3681,8 +3675,6 @@ struct TroubleCodesView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Text(JL("البانزين والأخطاء ينقرن وحدهن كل 15 دقيقة والمحرك شغال.", "Fuel and fault codes are read automatically every 15 minutes while the engine runs."))
-                .font(.caption).foregroundStyle(.secondary)
             if vehicle.obdDtcBusy {
                 HStack(spacing: 8) {
                     ProgressView()
