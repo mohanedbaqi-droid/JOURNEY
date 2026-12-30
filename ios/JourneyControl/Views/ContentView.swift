@@ -2089,6 +2089,10 @@ private struct OBDStatusView: View {
                     ForEach(codes, id: \.self) { code in
                         VStack(alignment: .leading, spacing: 4) {
                             codeCard(code)
+                            if timesSeen(code) > 0 {
+                                Text(JL("رجع! مسجل قبل \(timesSeen(code)) مرة", "Back again: \(timesSeen(code)) earlier in the history"))
+                                    .font(.caption2.bold()).foregroundStyle(.orange).padding(.horizontal, 6)
+                            }
                             if let since = seenAt(code, in: vehicle.dtcSince) {
                                 Text(JL("موجود من ", "Present since ") + since)
                                     .font(.caption2).foregroundStyle(.secondary).padding(.horizontal, 6)
@@ -2308,6 +2312,14 @@ private struct OBDStatusView: View {
         .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 
+    /// How many times a code is in the history.
+    private func timesSeen(_ code: String) -> Int {
+        vehicle.dtcHist.split(separator: ";").filter {
+            let parts = $0.split(separator: "|", omittingEmptySubsequences: false)
+            return parts.count >= 4 && parts[1] == code
+        }.count
+    }
+
     /// One code that went away: "end|code|since|c or s".
     @ViewBuilder private func pastCode(_ entry: String) -> some View {
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
@@ -2315,6 +2327,10 @@ private struct OBDStatusView: View {
             let e = TroubleCodeDictionary.describe(parts[1])
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(e.code) — \(e.title)").font(.subheadline.bold())
+                if timesSeen(parts[1]) > 1 {
+                    Text(JL("تكرر \(timesSeen(parts[1])) مرات", "\(timesSeen(parts[1])) times in the history"))
+                        .font(.caption.bold()).foregroundStyle(.orange)
+                }
                 if !clearedTime(parts[2]).isEmpty {
                     Text(JL("ظهر ", "First seen ") + clearedTime(parts[2])).font(.caption).foregroundStyle(.secondary)
                 }

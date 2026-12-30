@@ -115,6 +115,32 @@ enum WorkshopReport {
             lines.append("• \(e.code) (\(kinds.joined(separator: JL("، ", ", ")))) — \(e.title)")
         }
 
+        let history = s.dtcHist.split(separator: ";")
+            .map { $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init) }
+            .filter { $0.count >= 4 }
+        if !history.isEmpty {
+            func date(_ epoch: String) -> String? {
+                guard let seconds = TimeInterval(epoch), seconds > 0 else { return nil }
+                return day.string(from: Date(timeIntervalSince1970: seconds))
+            }
+            lines.append("")
+            lines.append(JL("سجل الأخطاء:", "Fault history:"))
+            var listed = Set<String>()
+            for entry in history where listed.insert(entry[1]).inserted {
+                let e = TroubleCodeDictionary.describe(entry[1])
+                let times = history.filter { $0[1] == entry[1] }
+                var line = "• \(e.code) — \(e.title)"
+                if times.count > 1 { line += JL(" (تكرر \(times.count) مرات)", " (\(times.count) times)") }
+                lines.append(line)
+                for one in times {
+                    var parts: [String] = []
+                    if let since = date(one[2]) { parts.append(JL("ظهر ", "seen ") + since) }
+                    parts.append((one[3] == "c" ? JL("انمسح ", "cleared ") : JL("راح وحده ", "gone by itself ")) + (date(one[0]) ?? ""))
+                    lines.append("   " + parts.joined(separator: JL("، ", ", ")))
+                }
+            }
+        }
+
         let done = care.maintenance(car)
         if !done.isEmpty {
             lines.append("")

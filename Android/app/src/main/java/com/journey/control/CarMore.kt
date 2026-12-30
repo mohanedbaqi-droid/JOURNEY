@@ -146,6 +146,20 @@ object WorkshopReport {
             ).joinToString(t("، ", ", "))
             lines += "• ${e.code} ($kinds) — ${e.title}"
         }
+        val history = s.dtcHist.split(";").map { it.split("|") }.filter { it.size >= 4 }
+        if (history.isNotEmpty()) {
+            fun date(v: String) = v.toLongOrNull()?.takeIf { it > 0 }?.let { day.format(java.util.Date(it * 1000)) }
+            lines += ""
+            lines += t("سجل الأخطاء:", "Fault history:")
+            for ((code, times) in history.groupBy { it[1] }) {
+                val e = TroubleCodes.describe(en, code)
+                lines += "• ${e.code} — ${e.title}" + if (times.size > 1) t(" (تكرر ${times.size} مرات)", " (${times.size} times)") else ""
+                for (one in times) lines += "   " + listOfNotNull(
+                    date(one[2])?.let { t("ظهر ", "seen ") + it },
+                    (if (one[3] == "c") t("انمسح ", "cleared ") else t("راح وحده ", "gone by itself ")) + date(one[0]).orEmpty(),
+                ).joinToString(t("، ", ", "))
+            }
+        }
         val done = CarCare.maintenance().filter { it.lastKm > 0 }
         if (done.isNotEmpty()) {
             lines += ""

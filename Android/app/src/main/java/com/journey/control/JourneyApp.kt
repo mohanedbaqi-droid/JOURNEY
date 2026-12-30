@@ -662,14 +662,18 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  "OFF_OR_SLEEP"->L("طافي / CAN نايم","Off / CAN asleep")
  else->L("غير معروف","Unknown")
 }
+/** How many times a code is in the history. */
+private fun timesSeen(history:String,code:String)=history.split(";").count{it.split("|").let{p->p.size>=4&&p[1]==code}}
+
 /** One code that went away: "end|code|since|c or s". */
-@Composable private fun FaultRow(entry:String){
+@Composable private fun FaultRow(entry:String,times:Int){
  val p=entry.split("|");if(p.size<4)return
  val ink=MaterialTheme.colorScheme.onSurface
  fun date(v:String)=v.toLongOrNull()?.takeIf{it>0}?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(java.util.Date(it*1000))}
  val e=TroubleCodes.describe(English.current,p[1])
  Column(Modifier.padding(bottom=8.dp)){
   Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp)
+  if(times>1)Text(L("تكرر $times مرات","$times times in the history"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFFF97316))
   date(p[2])?.let{Text(L("ظهر","First seen")+" $it",fontSize=12.sp,color=ink.copy(alpha=.7f))}
   Text((if(p[3]=="c")L("انمسح","Cleared")else L("راح وحده","Went by itself"))+" "+date(p[0]).orEmpty(),fontSize=12.sp,color=if(p[3]=="c")ink.copy(alpha=.7f)else Color(0xFF22C55E))
  }
@@ -690,7 +694,8 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
  CodeCards(s)
  if(s.dtcSince.isNotBlank())GlassCard{
   s.dtcSince.split(",").forEach{item->val c=item.substringBefore("=")
-   codeSeen(s.dtcSince,c)?.let{Row2(c,L("موجود من","Since")+" $it")}}
+   codeSeen(s.dtcSince,c)?.let{Row2(c,L("موجود من","Since")+" $it")}
+   timesSeen(s.dtcHist,c).takeIf{it>0}?.let{Text(L("رجع! مسجل قبل $it مرة","Back again: $it earlier in the history"),fontSize=12.sp,fontWeight=FontWeight.Bold,color=Color(0xFFF97316))}}
  }
  WorkshopReportButton(s)
  GlassCard{
@@ -720,7 +725,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
  }
  GlassCard{
   Folded(L("سجل الأخطاء","Fault history")){
-   if(s.dtcHist.isNotBlank())s.dtcHist.split(";").forEach{FaultRow(it)}
+   if(s.dtcHist.isNotBlank())s.dtcHist.split(";").forEach{FaultRow(it,timesSeen(s.dtcHist,it.split("|").getOrNull(1).orEmpty()))}
    else{
    if(s.dtcLog.isBlank())Text(L("ماكو سجل","Nothing yet"),fontSize=12.sp,color=ink.copy(alpha=.6f))
   // 2.4.244: what was cleared, newest first ("epoch|stored|pending;...").
