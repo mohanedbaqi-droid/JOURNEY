@@ -13,10 +13,87 @@
  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
  <application android:icon="@drawable/app_icon" android:supportsRtl="true" android:theme="@style/Theme.Journey" android:label="Sayarti IQ" android:usesCleartextTraffic="true">
   <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
+  </activity>
+  <activity-alias android:name=".IconClassic" android:targetActivity=".MainActivity" android:icon="@drawable/app_icon" android:enabled="true" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
-  </activity>
+  </activity-alias>
+  <activity-alias android:name=".IconCalm" android:targetActivity=".MainActivity" android:icon="@drawable/icon_calm" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconLight" android:targetActivity=".MainActivity" android:icon="@drawable/icon_light" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconSport" android:targetActivity=".MainActivity" android:icon="@drawable/icon_sport" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconGold" android:targetActivity=".MainActivity" android:icon="@drawable/icon_gold" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconCarbon" android:targetActivity=".MainActivity" android:icon="@drawable/icon_carbon" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconGlass" android:targetActivity=".MainActivity" android:icon="@drawable/icon_glass" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconSilver" android:targetActivity=".MainActivity" android:icon="@drawable/icon_silver" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconOcean" android:targetActivity=".MainActivity" android:icon="@drawable/icon_ocean" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconSunset" android:targetActivity=".MainActivity" android:icon="@drawable/icon_sunset" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconForest" android:targetActivity=".MainActivity" android:icon="@drawable/icon_forest" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconCluster" android:targetActivity=".MainActivity" android:icon="@drawable/icon_cluster" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconUconnect" android:targetActivity=".MainActivity" android:icon="@drawable/icon_uconnect" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconNeon" android:targetActivity=".MainActivity" android:icon="@drawable/icon_neon" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconDesert" android:targetActivity=".MainActivity" android:icon="@drawable/icon_desert" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
+  <activity-alias android:name=".IconViolet" android:targetActivity=".MainActivity" android:icon="@drawable/icon_violet" android:enabled="false" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity-alias>
   <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment"/>
   <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc"/>
   <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="1"/>

@@ -311,6 +311,10 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
     val ctx = LocalContext.current
     val en = English.current
     val cons = CarCare.consumption()
+    val level = if (s.fuelValid) s.fuel else null
+    val inTank = level?.let { it / 100.0 * CarCare.tankLiters }
+    FuelGaugeCard(level, inTank, inTank?.let { CarCare.rangeKm(it) })
+    FuelMonthsCard(CarCare.fuelLog())
     GlassCard {
         SectionTitle(L("الخزان", "Tank"), Icons.Default.LocalGasStation)
         if (s.fuelValid) {
@@ -438,6 +442,7 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
     val en = English.current
     GlassCard {
         SectionTitle(L("عداد السيارة", "Odometer"), Icons.Default.Speed)
+        CarCare.odometer()?.let { Text(f0(it) + L(" كم", " km"), fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         var odo by remember { mutableStateOf(CarCare.odometer()?.let { f0(it) } ?: "") }
         Note(L("اكتب قراءة العداد مرة وحدة، والتطبيق يزيد عليها المسافة من الـ GPS.", "Enter the reading once; the app adds the GPS distance."))
         Row(verticalAlignment = Alignment.CenterVertically) {

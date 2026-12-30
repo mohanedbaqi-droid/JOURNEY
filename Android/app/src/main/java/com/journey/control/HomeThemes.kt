@@ -43,6 +43,11 @@ internal enum class HomeTheme(
     OCEAN("أزرق البحر", "Ocean", true, Color(0xFF33B3E6), Color(0xFF004D73), Color(0xFF031229), Color(0xFF17678C)),
     SUNSET("غروب", "Sunset", true, Color(0xFFFA8547), Color(0xFF9E401F), Color(0xFF170A29), Color(0xFF9C4C62)),
     FOREST("أخضر غامق", "Forest", true, Color(0xFF38B875), Color(0xFF0A3D2B), Color(0xFF03120D), Color(0xFF1C5A42)),
+    CLUSTER("دوج", "Dodge", true, Color(0xFFF2382E), Color(0xFF17191F), Color(0xFF000000), Color(0xFF22242C)),
+    UCONNECT("شاشة الجورني", "Journey centre screen", true, Color(0xFFDE1F29), Color(0xFF1A1C24), Color(0xFF050508), Color(0xFF333842)),
+    NEON("نيون", "Neon", true, Color(0xFFFF2EBF), Color(0xFF0D001A), Color(0xFF1F002E), Color(0xFF3A1458)),
+    DESERT("صحراوي", "Desert", false, Color(0xFFAD611F), Color(0xFFFAEDD1), Color(0xFFEDD4A8), Color(0xFFFFF7E8)),
+    VIOLET("بنفسجي ليلي", "Violet night", true, Color(0xFFB385FF), Color(0xFF47197A), Color(0xFF12082E), Color(0xFF5A3A8C)),
     AUTO("تلقائي (فاتح نهاراً وغامق ليلاً)", "Automatic (light by day)", true, Color(0xFF8CB8F2), Color.Black, Color.Black, Color.Black);
 
     /** What is really drawn: "auto" is light from 6 to 18 and calm otherwise. */
@@ -72,19 +77,9 @@ internal object ThemeState {
 }
 
 @Composable internal fun ThemeCard() = CardX(L("ثيم التطبيق", "App theme")) {
-    val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton({ open = true }, Modifier.fillMaxWidth()) {
-            Text(L(ThemeState.picked.ar, ThemeState.picked.en))
-        }
-        DropdownMenu(open, { open = false }) {
-            HomeTheme.values().forEach { t ->
-                DropdownMenuItem({ Text(L(t.ar, t.en)) }, { ThemeState.set(ctx, t); open = false },
-                    leadingIcon = { Box(Modifier.size(18.dp).clip(CircleShape).background(t.resolved.accent)) })
-            }
-        }
-    }
+    OutlinedButton({ open = true }, Modifier.fillMaxWidth()) { Text(L(ThemeState.picked.ar, ThemeState.picked.en)) }
+    if (open) ThemePickerDialog { open = false }
 }
 
 internal fun faultCodes(s: VehicleState): List<String> {
@@ -127,8 +122,8 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
     val main = listOf(lock, unlock, start, alarm)
 
     @Composable fun panel(content: @Composable ColumnScope.() -> Unit) = Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(theme.card.copy(alpha = if (theme.dark) .55f else 1f))
-            .border(1.dp, ink.copy(alpha = .10f), RoundedCornerShape(22.dp)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(theme.corner)).background(theme.card.copy(alpha = if (theme.dark) .55f else 1f))
+            .border(theme.edgeWidth, theme.edge(ink), RoundedCornerShape(theme.corner)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 
     @Composable fun row(c: Command, title: String, value: String) = Row(
@@ -193,13 +188,13 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(summary, Modifier.fillMaxWidth(), color = muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         when (theme) {
-            HomeTheme.LIGHT -> {
+            HomeTheme.LIGHT, HomeTheme.DESERT -> {
                 panel { VehicleHero(vm, s) }
                 panel { stats(ink) }
                 tiles(main, ink, theme.card, Color.White, false)
                 panel { extraRows() }
             }
-            HomeTheme.SPORT -> {
+            HomeTheme.SPORT, HomeTheme.NEON -> {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween) {
                     gauge(fuelText, (fuel ?: 0) / 100f, L("البانزين", "Fuel"), Color(0xFFFF9F1C))
                     gauge(if (s.battery > 0) "%.1f".format(java.util.Locale.US, s.battery) else "—",
@@ -236,11 +231,81 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                 tiles(listOf(lock, unlock, alarm), ink, theme.card, Color.White, false)
                 extraRows()
             }
-            HomeTheme.GLASS, HomeTheme.OCEAN, HomeTheme.SUNSET, HomeTheme.FOREST -> {
+            HomeTheme.GLASS, HomeTheme.OCEAN, HomeTheme.SUNSET, HomeTheme.FOREST, HomeTheme.VIOLET -> {
                 panel { VehicleHero(vm, s) }
                 panel { stats(Color.White) }
                 panel { tiles(main, Color.White, Color.White.copy(alpha = .08f), Color.Black, false) }
                 panel { extraRows() }
+            }
+            HomeTheme.CLUSTER -> {
+                DodgeClusterView(if (s.online && s.rpmValid) s.rpm else null, if (s.online && s.speedValid) s.speed else null,
+                    if (s.online && s.coolantValid) s.coolant else null, fuel, if (s.gearValid) s.gear else "",
+                    if (rangeText == "—") "" else L("يكفي ", "") + rangeText)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    @Composable fun light(icon: ImageVector, lit: Boolean, color: Color) =
+                        Icon(icon, null, Modifier.size(19.dp), tint = if (lit) color else Color.White.copy(alpha = .14f))
+                    val orange = Color(0xFFF97316)
+                    light(Icons.Default.Build, codes.isNotEmpty(), orange)
+                    light(if (s.canLockValid && !s.canLocked) Icons.Default.LockOpen else Icons.Default.Lock, s.online && s.canLockValid,
+                        if (s.canLocked) Color(0xFF22C55E) else orange)
+                    light(Icons.Default.MeetingRoom, s.online && s.doorsValid && s.doorOpenMask != 0, Color(0xFFEF4444))
+                    light(Icons.Default.Highlight, s.online && s.lightsValid && s.headlightsOn, Color(0xFF22C55E))
+                    light(Icons.Default.LocalGasStation, fuel != null && fuel <= 15, orange)
+                    light(Icons.Default.BatteryAlert, s.battery > 6 && s.battery < 11.8, Color(0xFFEF4444))
+                    Text(voltsText, fontSize = 12.sp, color = Color.White.copy(alpha = .6f))
+                }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF290A0F), Color(0xFF080808))))
+                    .border(3.dp, Color(0xFF9E9E9E), RoundedCornerShape(14.dp))) {
+                    Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = .6f)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                        Text(summary, Modifier.weight(1f), fontSize = 12.sp, color = Color.White)
+                        Text(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()), fontSize = 12.sp, color = Color.White)
+                    }
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Color.Red))
+                    VehicleHero(vm, s)
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                    main.forEach { c ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(66.dp).clip(CircleShape)
+                                .background(Brush.radialGradient(if (c.on) listOf(Color(0xFFE61F2B), Color(0xFF4D0308)) else listOf(Color(0xFF3D3D3D), Color(0xFF0D0D0D))))
+                                .border(3.dp, Brush.linearGradient(listOf(Color.White, Color.Gray, Color.White.copy(alpha = .7f))), CircleShape)
+                                .clickable { c.run() }, contentAlignment = Alignment.Center) { Icon(c.icon, c.title, tint = Color.White) }
+                            Text(c.title, fontSize = 11.sp, color = Color.White.copy(alpha = .75f))
+                        }
+                    }
+                }
+                extraRows()
+            }
+            HomeTheme.UCONNECT -> {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF050505))
+                    .border(2.dp, Color.White.copy(alpha = .28f), RoundedCornerShape(18.dp)).padding(8.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF212633), Color(0xFF0A0D12)))), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = .55f)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date()), Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Color.White)
+                            Icon(if (s.online) Icons.Default.Wifi else Icons.Default.WifiOff, null, Modifier.size(18.dp), tint = Color.White)
+                            Spacer(Modifier.width(8.dp)); Text(voltsText, fontSize = 12.sp, color = Color.White)
+                        }
+                        Text(summary, Modifier.fillMaxWidth(), fontSize = 12.sp, color = Color.White.copy(alpha = .7f), textAlign = TextAlign.Center)
+                        VehicleHero(vm, s)
+                        val map = Command(Icons.Default.Map, L("الخريطة", "Map"), Color(0xFF22D3EE), false) { go(4) }
+                        for (line in (main + listOf(remote, map)).chunked(3)) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp)) {
+                            line.forEach { c ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                                    .background(Brush.verticalGradient(if (c.on) listOf(Color(0xFFE5202A), Color(0xFF73080F)) else listOf(Color(0xFF3D3D3D), Color(0xFF171717))))
+                                    .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(8.dp)).clickable { c.run() }.padding(vertical = 14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(c.icon, c.title, tint = Color.White)
+                                    Text(c.title, fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(Color.Red))
+                        Box(Modifier.padding(bottom = 8.dp)) { stats(Color.White) }
+                    }
+                }
+                extraRows()
             }
             HomeTheme.MAP -> {
                 Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(24.dp))) {

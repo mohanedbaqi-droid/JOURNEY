@@ -1,5 +1,7 @@
 package com.journey.control
 
+import androidx.compose.ui.draw.drawBehind
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.*
@@ -44,18 +46,23 @@ internal val Language=staticCompositionLocalOf{"ar"}
  val theme=ThemeState.current
  val themed=theme!=HomeTheme.CLASSIC
  LaunchedEffect(s.online,s.gpsValid,s.latitude,s.longitude){if(s.online&&s.gpsValid)JourneyHistory.record(appCtx,s.latitude,s.longitude)}
+ val letters=androidx.compose.material3.Typography().withFont(theme.font)
  CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr){
-  MaterialTheme(colorScheme=if(themed)themeColors(theme) else if(dark)darkColorScheme(
+  MaterialTheme(typography=letters,colorScheme=if(themed)themeColors(theme) else if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
-   Box(Modifier.fillMaxSize().background(if(themed)theme.brush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background))){
-   Scaffold(containerColor=Color.Transparent,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   Box(Modifier.fillMaxSize().background(if(themed)theme.brush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background)).drawBehind{themePattern(theme)}){
+   Scaffold(containerColor=Color.Transparent,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{BoardHero(s);EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
    }
   }
  }
 }
+private fun androidx.compose.material3.Typography.withFont(f:androidx.compose.ui.text.font.FontFamily)=copy(
+ titleLarge=titleLarge.copy(fontFamily=f),titleMedium=titleMedium.copy(fontFamily=f),titleSmall=titleSmall.copy(fontFamily=f),
+ bodyLarge=bodyLarge.copy(fontFamily=f),bodyMedium=bodyMedium.copy(fontFamily=f),bodySmall=bodySmall.copy(fontFamily=f),
+ labelLarge=labelLarge.copy(fontFamily=f),labelMedium=labelMedium.copy(fontFamily=f),labelSmall=labelSmall.copy(fontFamily=f))
 private fun themeColors(t:HomeTheme):ColorScheme{
  val ink=if(t.dark)Color(0xFFF2F6FA) else Color(0xFF12232D)
  val muted=if(t.dark)Color(0xFFB4C2CE) else Color(0xFF536876)
@@ -346,7 +353,9 @@ private fun themeColors(t:HomeTheme):ColorScheme{
 }
 @Composable internal fun GlassCard(content:@Composable ColumnScope.()->Unit){
  val ink=MaterialTheme.colorScheme.onSurface
- Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f)).border(1.dp,Brush.linearGradient(listOf(ink.copy(alpha=.16f),Cyan.copy(alpha=.14f))),RoundedCornerShape(24.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
+ val t=ThemeState.current
+ val shape=RoundedCornerShape(t.corner)
+ Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f)).border(t.edgeWidth,t.edge(ink),shape).padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
 
 @Composable private fun DemoControls(vm:JourneyViewModel)=CardX(L("التحكم بالديمو تحت صورة الجورني","Demo controls below Journey image")){
@@ -558,6 +567,13 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Box(Modifier.padding(horizontal=10.dp,vertical=8.dp)){Segments(listOf(L("الخريطة","Map"),L("الرحلات","Trips"),L("التوقفات","Stops"),L("الإحصائيات","Statistics")),section){section=it;shownTrip=null;refresh++}}
   when(section){
    0->Column(Modifier.fillMaxSize()){
+    val midnight=java.util.Calendar.getInstance().apply{set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0)}.timeInMillis
+    val today=trips.filter{it.start.t>=midnight}
+    Box(Modifier.padding(horizontal=12.dp)){BigStats(listOf(
+     "${if(s.online&&s.speedValid)s.speed else 0}" to L("كم/س","km/h"),
+     "%.1f ".format(java.util.Locale.US,today.sumOf{it.km})+L("كم","km") to L("اليوم","Today"),
+     "${today.size}" to L("الرحلات","Trips"),
+     fmtSpan(today.sumOf{it.end.t-it.start.t}) to L("وقت القيادة","Driving")))}
     Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
      Button({vm.send("unlock")},Modifier.weight(1f),enabled=s.online,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF22C55E))){Icon(Icons.Default.LockOpen,null);Spacer(Modifier.width(6.dp));Text(L("فتح","Unlock"))}
      Button({vm.send("lock")},Modifier.weight(1f),enabled=s.online,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF3B82F6))){Icon(Icons.Default.Lock,null);Spacer(Modifier.width(6.dp));Text(L("قفل","Lock"))}
@@ -810,6 +826,13 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   link("WhatsApp","07811119127",Icons.Default.Chat,"https://wa.me/9647811119127")
   link("Instagram","@h0k38",Icons.Default.PhotoCamera,"https://instagram.com/h0k38")
  }
+ GlassCard{
+  Text(L("شنو الجديد","What's new"),fontWeight=FontWeight.Bold,color=Cyan)
+  listOf(L("ثيم دوج وثيمات جديدة بصفحة صور","The Dodge theme and new themes on a picture page"),
+   L("تنبيهات وخريطة كل السيارات","Alerts and a map for every car"),
+   L("السنوية وتقرير المصلّح وكلفة المشوار","Car papers, mechanic report and trip cost"),
+   L("وضع الصف وتنبيه البطارية الضعيفة","Valet mode and weak battery alert")).forEach{Text("• $it",fontSize=13.sp)}
+ }
  AboutContent(s)
  Text("© 2026 Sayarti IQ • Designed by Mohaned Al‑Rubaie",fontSize=11.sp,color=ink.copy(alpha=.38f),modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
  Spacer(Modifier.height(90.dp))
@@ -818,14 +841,30 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun Field(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
 @Composable private fun SecretField(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
+ var group by rememberSaveable{mutableStateOf("")}
+ var search by remember{mutableStateOf("")}
  CarsCard(vm)
- ThemeCard()
- AlertsCard(vm,s)
- val watched by vm.selectedDeviceID.collectAsState()
- CarGuardCard(watched)
+ if(group.isEmpty()){
+  OutlinedTextField(search,{search=it},label={Text(L("دوّر بالإعدادات","Search settings"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+  val groups=listOf(
+   Triple("look",L("الشكل واللغة","Look and language"),"ثيم مظهر خط لغة خلفية ويدجت theme language widget"),
+   Triple("car",L("السيارة والقراءات","Vehicle and readings"),"سرعة حرارة وحدة فولت نسخة احتياطية speed temperature backup keyless"),
+   Triple("alerts",L("التنبيهات","Alerts"),"اشعارات إشعارات تنبيه محرك قفل سرقة تقرير notifications theft valet"),
+   Triple("board",L("القطعة والاتصال","Module and connection"),"شريحة انترنت إنترنت سيرفر تحديث APN SIM PIN MQTT cellular server update"))
+  groups.filter{search.isBlank()||(it.second+" "+it.third).contains(search.trim(),ignoreCase=true)}.forEach{(key,title,_)->
+   OutlinedButton({group=key;search=""},Modifier.fillMaxWidth()){Text(title,Modifier.weight(1f));Icon(Icons.Default.ExpandMore,null)}
+  }
+ }else TextButton({group=""}){Text(L("‹ كل الإعدادات","‹ All settings"))}
+ if(group=="look")ThemeCard()
+ if(group=="alerts"){
+  AlertsCard(vm,s)
+  val watched by vm.selectedDeviceID.collectAsState()
+  CarGuardCard(watched)
+ }
  val language by vm.language.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
  val lockStatus by vm.lockStatusEnabled.collectAsState()
+ if(group=="look"){
  CardX(L("الويدجت وشاشة القفل","Widgets and Lock Screen")){
   Text(L("أضف Sayarti IQ أو Sayarti IQ Large من قائمة ويدجت الشاشة الرئيسية. أوامر السيارة تفتح التطبيق للتحقق منها.","Add Sayarti IQ or Sayarti IQ Large from the home screen widget gallery. Car controls open the app for confirmation."),style=MaterialTheme.typography.bodySmall)
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){
@@ -838,8 +877,12 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   LanguagePicker(language){vm.setLanguage(it)}
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
   }
+ }
+ if(group=="car"){
  KeylessSettings(vm,s)
  CareSettingsCard()
+ }
+ if(group=="board"){
  OwnerCard(vm,s)
  GlassCard{
   Text(L("الربط بالبورد","Board connection"),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
@@ -856,7 +899,8 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  EspHealth(vm,s)
  CellularSettings(vm,s)
  OtaSettings(vm,s)
- AboutContent(s)
+ }
+ if(group.isEmpty())AboutContent(s)
  Spacer(Modifier.height(90.dp))
 }
 /** 152: like the iPhone "Devices" page: search, see signal, pick one. */
