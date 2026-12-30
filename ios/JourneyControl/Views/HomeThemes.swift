@@ -1,11 +1,12 @@
 import SwiftUI
 import UIKit
+import MapKit
 
 /// 2.4.247: looks for the home page, picked in Settings. "classic" is the page
-/// as it was; the other three only change how the car, its readings and the
+/// as it was; the others only change how the car, its readings and the
 /// commands are drawn — the commands themselves are the same.
 enum HomeTheme: String, CaseIterable, Identifiable {
-    case classic, calm, light, sport
+    case classic, calm, light, sport, gold, carbon, glass, map, silver, ocean, sunset, forest
 
     static let key = "journey.settings.homeTheme"
     var id: String { rawValue }
@@ -16,6 +17,14 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         case .calm: return JL("هادئ وفخم", "Calm")
         case .light: return JL("فاتح ونظيف", "Light")
         case .sport: return JL("عدادات رياضي", "Sport gauges")
+        case .gold: return JL("ذهبي ملكي", "Royal gold")
+        case .carbon: return JL("كاربون أحمر", "Red carbon")
+        case .glass: return JL("زجاج ملوّن", "Colour glass")
+        case .map: return JL("الخريطة", "Map")
+        case .silver: return JL("فضي", "Silver")
+        case .ocean: return JL("أزرق البحر", "Ocean")
+        case .sunset: return JL("غروب", "Sunset")
+        case .forest: return JL("أخضر غامق", "Forest")
         }
     }
 
@@ -24,7 +33,7 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         switch self {
         case .classic: return nil
         case .light: return .light
-        case .calm, .sport: return .dark
+        case .calm, .sport, .gold, .carbon, .glass, .map, .silver, .ocean, .sunset, .forest: return .dark
         }
     }
 }
@@ -40,6 +49,33 @@ struct ThemedHomeBackground: View {
             case .sport:
                 RadialGradient(colors: [Color(red: 0.07, green: 0.14, blue: 0.25), Color(red: 0.01, green: 0.02, blue: 0.05)],
                                center: .center, startRadius: 20, endRadius: 520)
+            case .gold:
+                LinearGradient(colors: [Color(red: 0.09, green: 0.075, blue: 0.06), Color(red: 0.04, green: 0.03, blue: 0.025)],
+                               startPoint: .top, endPoint: .bottom)
+            case .carbon:
+                Color(red: 0.075, green: 0.078, blue: 0.086)
+                    .overlay(alignment: .top) { Color.red.frame(height: 6) }
+            case .glass:
+                ZStack {
+                    Color(red: 0.12, green: 0.11, blue: 0.29)
+                    RadialGradient(colors: [.purple, .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                    RadialGradient(colors: [.cyan.opacity(0.8), .clear], center: .trailing, startRadius: 0, endRadius: 360)
+                    RadialGradient(colors: [.pink.opacity(0.8), .clear], center: .bottomLeading, startRadius: 0, endRadius: 420)
+                }
+            case .map:
+                Color(red: 0.06, green: 0.09, blue: 0.15)
+            case .silver:
+                LinearGradient(colors: [Color(red: 0.17, green: 0.19, blue: 0.22), Color(red: 0.05, green: 0.06, blue: 0.07)],
+                               startPoint: .top, endPoint: .bottom)
+            case .ocean:
+                LinearGradient(colors: [Color(red: 0.0, green: 0.30, blue: 0.45), Color(red: 0.01, green: 0.07, blue: 0.16)],
+                               startPoint: .top, endPoint: .bottom)
+            case .sunset:
+                LinearGradient(colors: [Color(red: 0.62, green: 0.25, blue: 0.12), Color(red: 0.36, green: 0.08, blue: 0.27),
+                                        Color(red: 0.09, green: 0.04, blue: 0.16)], startPoint: .top, endPoint: .bottom)
+            case .forest:
+                LinearGradient(colors: [Color(red: 0.04, green: 0.24, blue: 0.17), Color(red: 0.01, green: 0.07, blue: 0.05)],
+                               startPoint: .top, endPoint: .bottom)
             default:
                 LinearGradient(colors: [.black, Color(red: 0.08, green: 0.09, blue: 0.11)], startPoint: .top, endPoint: .bottom)
             }
@@ -59,6 +95,14 @@ struct HomeActions {
     var map: () -> Void
     /// True while the board has confirmed that button.
     var isActive: (String) -> Bool
+}
+
+private struct HomeCommand: Identifiable {
+    let key: String
+    let icon: String
+    let title: String
+    let action: () -> Void
+    var id: String { key }
 }
 
 struct ThemedHomeView<Car: View>: View {
@@ -102,6 +146,10 @@ struct ThemedHomeView<Car: View>: View {
         switch theme {
         case .light: lightLook
         case .sport: sportLook
+        case .gold, .silver: goldLook
+        case .carbon: carbonLook
+        case .glass, .ocean, .sunset, .forest: glassLook
+        case .map: mapLook
         default: calmLook
         }
     }
@@ -110,6 +158,193 @@ struct ThemedHomeView<Car: View>: View {
         {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             action()
+        }
+    }
+
+    // MARK: shared by the looks below
+
+    /// The metal of the gold look; the silver theme is the same page in silver.
+    private var goldColor: Color {
+        theme == .silver ? Color(red: 0.83, green: 0.86, blue: 0.90) : Color(red: 0.91, green: 0.78, blue: 0.47)
+    }
+
+    private func statRow(_ color: Color) -> some View {
+        HStack {
+            stat(fuelText, JL("البانزين", "Fuel"), color)
+            stat(rangeText, JL("يكفي", "Range"), color)
+            stat(voltsText, JL("البطارية", "Battery"), color)
+            Button(action: actions.faults) {
+                stat(faultsText, JL("الأعطال", "Faults"), (faults ?? 0) > 0 ? .orange : color)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func stat(_ value: String, _ title: String, _ color: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.title3.bold()).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private var commands: [HomeCommand] {
+        [HomeCommand(key: "lock", icon: "lock.fill", title: JL("قفل", "Lock"), action: actions.lock),
+         HomeCommand(key: "unlock", icon: "lock.open.fill", title: JL("فتح", "Unlock"), action: actions.unlock),
+         HomeCommand(key: "start", icon: "power", title: JL("تشغيل", "Start"), action: actions.start),
+         HomeCommand(key: "alarm", icon: "bell.fill", title: JL("إنذار", "Alarm"), action: actions.alarm)]
+    }
+
+    private var extraRows: some View {
+        VStack(spacing: 0) {
+            calmRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
+            Divider()
+            calmRow("mappin.and.ellipse", JL("موقع السيارة", "Car location"), gpsText, actions.map)
+        }
+    }
+
+    // MARK: gold
+
+    private var goldLook: some View {
+        VStack(spacing: 18) {
+            Text(summary).font(.footnote).foregroundStyle(.secondary)
+            LinearGradient(colors: [.clear, goldColor, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(height: 1).padding(.horizontal, 50)
+            car.padding(.horizontal, -14)
+            statRow(goldColor)
+            HStack {
+                ForEach(commands) { c in
+                    Button(action: press(c.action)) {
+                        VStack(spacing: 4) {
+                            Image(systemName: c.icon).font(.title3)
+                            Text(c.title).font(.caption2)
+                        }
+                        .foregroundStyle(actions.isActive(c.key) ? Color.black : goldColor)
+                        .frame(width: 70, height: 70)
+                        .background(actions.isActive(c.key) ? goldColor : Color.clear, in: Circle())
+                        .overlay(Circle().stroke(goldColor, lineWidth: 1.5))
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            extraRows
+        }
+    }
+
+    // MARK: red carbon
+
+    private var carbonLook: some View {
+        VStack(spacing: 16) {
+            Text(summary).font(.footnote).foregroundStyle(.secondary)
+            car.padding(.horizontal, -14)
+            statRow(.white)
+            Button(action: press(actions.start)) {
+                VStack(spacing: 4) {
+                    Image(systemName: "power").font(.system(size: 40, weight: .bold))
+                    Text(JL("تشغيل", "Start")).font(.headline)
+                }
+                .foregroundStyle(.white)
+                .frame(width: 124, height: 124)
+                .background(RadialGradient(colors: [.red, Color(red: 0.5, green: 0.04, blue: 0.08)],
+                                           center: .center, startRadius: 4, endRadius: 70), in: Circle())
+                .overlay(Circle().stroke(actions.isActive("start") ? Color.green : Color.white.opacity(0.15), lineWidth: 5))
+                .shadow(color: .red.opacity(0.6), radius: 14)
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: 8) {
+                ForEach(commands.filter { $0.key != "start" }) { c in
+                    Button(action: press(c.action)) {
+                        VStack(spacing: 6) {
+                            Image(systemName: c.icon).font(.title3)
+                            Text(c.title).font(.caption.bold())
+                        }
+                        .foregroundStyle(actions.isActive(c.key) ? Color.green : Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 68)
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottom) { Color.red.frame(height: 3).padding(.horizontal, 8) }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            extraRows
+        }
+    }
+
+    // MARK: colour glass
+
+    private func glassPanel<V: View>(_ content: V) -> some View {
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .background(Color.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.27)))
+    }
+
+    private var commandTiles: some View {
+        HStack(spacing: 6) {
+            ForEach(commands) { c in
+                Button(action: press(c.action)) {
+                    VStack(spacing: 6) {
+                        Image(systemName: c.icon).font(.title2)
+                        Text(c.title).font(.caption)
+                    }
+                    .foregroundStyle(actions.isActive(c.key) ? Color.green : Color.white)
+                    .frame(maxWidth: .infinity, minHeight: 62)
+                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var glassLook: some View {
+        VStack(spacing: 12) {
+            Text(summary).font(.footnote).foregroundStyle(.white.opacity(0.75))
+            glassPanel(car)
+            glassPanel(statRow(.white))
+            glassPanel(commandTiles)
+            glassPanel(extraRows)
+        }
+    }
+
+    // MARK: map
+
+    private var mapLook: some View {
+        VStack(spacing: 12) {
+            Text(summary).font(.footnote).foregroundStyle(.secondary)
+            Button(action: actions.map) {
+                Group {
+                    if state.gpsValid && (state.latitude != 0 || state.longitude != 0) {
+                        let spot = CLLocationCoordinate2D(latitude: state.latitude, longitude: state.longitude)
+                        Map(initialPosition: .region(MKCoordinateRegion(center: spot, latitudinalMeters: 500, longitudinalMeters: 500))) {
+                            Marker(JL("سيارتك", "Your car"), systemImage: "car.fill", coordinate: spot)
+                        }
+                        // A new position redraws the map around it.
+                        .id("\(Int(state.latitude * 5000)),\(Int(state.longitude * 5000))")
+                        .allowsHitTesting(false)
+                    } else {
+                        Label(JL("بانتظار موقع السيارة", "Waiting for the car's location"), systemImage: "location.slash")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.white.opacity(0.06))
+                    }
+                }
+                .frame(height: 250)
+                .clipShape(RoundedRectangle(cornerRadius: 24))
+                .contentShape(RoundedRectangle(cornerRadius: 24))
+            }
+            .buttonStyle(.plain)
+            VStack(spacing: 12) {
+                car
+                statRow(.white)
+                commandTiles
+                calmRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
+            }
+            .padding(14)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 28))
         }
     }
 
