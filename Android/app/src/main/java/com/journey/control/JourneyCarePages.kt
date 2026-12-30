@@ -298,7 +298,7 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
             }
             temp(CarWeather.temperature.value?.let { Math.round(it).toInt() }, Icons.Default.WbCloudy, Color(0xFF22D3EE), Modifier.align(Alignment.TopCenter))
             temp(CarPresence.outside(ctx, s), Icons.Default.Thermostat, Color(0xFFFACC15), Modifier.align(Alignment.BottomCenter))
-            temp(CarPresence.cabin(ctx, s)?.let { Math.round(it).toInt() }, Icons.Default.DirectionsCar, Color(0xFFFB923C), Modifier.align(Alignment.TopCenter).offset(y = h * .29f))
+            temp(CarPresence.cabin(ctx, s)?.let { Math.round(it).toInt() }, Icons.Default.DirectionsCar, Color(0xFFFB923C), Modifier.align(Alignment.TopCenter).offset(y = h * .29f - 31.dp))
         }
     }
 }

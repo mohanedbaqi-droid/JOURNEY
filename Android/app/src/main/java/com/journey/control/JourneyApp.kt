@@ -236,7 +236,11 @@ private fun themeColors(t:HomeTheme):ColorScheme{
    StatusStrip(s)
    if(demo)DemoControls(vm) else Controls(vm,s)
    Telemetry(s)
-  }else ThemedHome(vm,s,go)
+  }else{
+   ThemedHome(vm,s,go)
+   // Every theme shows the readings card.
+   Telemetry(s)
+  }
   KeylessCard(s)
   HealthCard(s)
   OwnerCard(vm,s)
