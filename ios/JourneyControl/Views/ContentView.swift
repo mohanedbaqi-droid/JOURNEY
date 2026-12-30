@@ -2026,6 +2026,13 @@ private struct OBDStatusView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
                         .disabled(deviceID == nil || !vehicle.rpmValid || vehicle.simulatedEngineRunning || !clearConfirmation || vehicle.obdClearInProgress)
+                        if let auto = vehicle.dtcAuto {
+                            Toggle(JL("امسح الأخطاء وحدها من تنطفي السيارة", "Clear codes by themselves when the engine stops"),
+                                   isOn: Binding(get: { auto }, set: { setAutoClear($0) }))
+                                .font(.subheadline)
+                            Text(JL("قبل المسح تنحفظ الأكواد هنا ويوصلك إشعار.", "The codes are recorded here first and you get a notification."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         if vehicle.simulatedEngineRunning {
                             Text(JL("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.", "Stop the engine first. Clearing is blocked while running."))
                                 .font(.caption).foregroundStyle(.orange)
@@ -2066,6 +2073,12 @@ private struct OBDStatusView: View {
         guard let deviceID else { return }
         let command = VehicleCommand(action: .obdScanDTC)
         statusMessage = mqtt.sendESPCommand(command, to: deviceID) ? JL("بدأ فحص أخطاء OBD.", "OBD trouble code scan started.") : JL("تعذر إرسال طلب فحص الأخطاء", "Could not send code scan request")
+    }
+
+    private func setAutoClear(_ on: Bool) {
+        guard let deviceID else { return }
+        let command = VehicleCommand(action: .obdDtcAuto, dtcAutoClear: on)
+        if !mqtt.sendESPCommand(command, to: deviceID) { statusMessage = JL("تعذر الإرسال", "Could not send") }
     }
 
     private func clearTroubleCodes() {
@@ -3693,7 +3706,19 @@ struct TroubleCodesView: View {
             group(JL("أكواد مخزنة (شغّلت لمبة المحرك)", "Stored codes (turned on the engine lamp)"), stored)
             group(JL("أكواد معلقة (بدأت تظهر ولسه ما ثبتت)", "Pending codes (seen, not yet confirmed)"), vehicle.pendingCodes)
             group(JL("أكواد دائمة (ما تنمسح إلا بعد التصليح)", "Permanent codes (clear only after repair)"), vehicle.permanentCodes)
+            ForEach(vehicle.dtcLog.split(separator: ";").map(String.init), id: \.self) { entry in
+                let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+                if parts.count == 3 {
+                    let codes = (parts[1] + "," + parts[2]).split(separator: ",").map(String.init)
+                    group(JL("انمسحت ", "Cleared ") + clearedTime(parts[0]), Array(NSOrderedSet(array: codes)) as? [String] ?? codes)
+                }
+            }
         }
+    }
+
+    private func clearedTime(_ epoch: String) -> String {
+        guard let seconds = TimeInterval(epoch), seconds > 0 else { return "" }
+        return Date(timeIntervalSince1970: seconds).formatted(date: .abbreviated, time: .shortened)
     }
 
     private var failureText: String? {

@@ -39,6 +39,7 @@ enum BenchAction: String, Codable, Hashable {
     case obdForget = "obd_forget"
     case obdScanDTC = "obd_scan_dtc"
     case obdClearDTC = "obd_clear_dtc"
+    case obdDtcAuto = "obd_dtc_auto"
     case espDiagnostics = "esp_diagnostics"
     /// 2.4.138: the app is on screen; the ESP sends cloud state every second for 35 s.
     case cloudWatch = "cloud_watch"
@@ -86,6 +87,7 @@ struct VehicleCommand: Codable {
     let powerSave: PowerSaveSettings?
     let obdAdapter: OBDAdapterSelection?
     let obdClearConfirmed: Bool?
+    let dtcAutoClear: Bool?
     let ownerTarget: String?
     let diagnosticSince: UInt32?
     let cellularSettings: ESPCellularSettings?
@@ -100,11 +102,11 @@ struct VehicleCommand: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, phoneID, action, schema, timestamp
         case keyless, presence, espSettings, firmwareURL, maintenanceMode
-        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings
+        case powerSave, obdAdapter, obdClearConfirmed, ownerTarget, diagnosticSince, cellularSettings, connectionPriority, fuelPoint, cloudSettings, dtcAutoClear
     }
     private enum ExtraKeys: String, CodingKey { case diagChunk }
 
-    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil) {
+    init(action: BenchAction, keyless: KeylessEntryConfig? = nil, presence: KeylessPresence? = nil, espSettings: ESPRuntimeSettings? = nil, firmwareURL: String? = nil, maintenanceMode: Bool? = nil, powerSave: PowerSaveSettings? = nil, obdAdapter: OBDAdapterSelection? = nil, obdClearConfirmed: Bool? = nil, ownerTarget: String? = nil, diagnosticSince: UInt32? = nil, cellularSettings: ESPCellularSettings? = nil, connectionPriority: ESPConnectionPriority? = nil, fuelPoint: String? = nil, cloudSettings: ESPCloudSettings? = nil, dtcAutoClear: Bool? = nil) {
         self.id = UUID().uuidString
         self.phoneID = AppConfig.phoneID
         self.action = action
@@ -118,6 +120,7 @@ struct VehicleCommand: Codable {
         self.powerSave = powerSave
         self.obdAdapter = obdAdapter
         self.obdClearConfirmed = obdClearConfirmed
+        self.dtcAutoClear = dtcAutoClear
         self.ownerTarget = ownerTarget
         self.diagnosticSince = diagnosticSince
         self.cellularSettings = cellularSettings
@@ -141,6 +144,7 @@ struct VehicleCommand: Codable {
         try container.encodeIfPresent(powerSave, forKey: .powerSave)
         try container.encodeIfPresent(obdAdapter, forKey: .obdAdapter)
         try container.encodeIfPresent(obdClearConfirmed, forKey: .obdClearConfirmed)
+        try container.encodeIfPresent(dtcAutoClear, forKey: .dtcAutoClear)
         try container.encodeIfPresent(ownerTarget, forKey: .ownerTarget)
         try container.encodeIfPresent(diagnosticSince, forKey: .diagnosticSince)
         // 2.4.121: this app accepts 1 KB online diagnostic pieces (11 instead of
@@ -320,6 +324,9 @@ struct BenchEvent: Identifiable, Equatable {
         case .obdScanDTC:
             title = JL("فحص أخطاء OBD", "Scan OBD trouble codes")
             icon = "stethoscope"
+        case .obdDtcAuto:
+            title = JL("المسح التلقائي للأخطاء", "Automatic code clearing")
+            icon = "arrow.counterclockwise"
         case .obdClearDTC:
             title = JL("مسح أخطاء OBD", "Clear OBD trouble codes")
             icon = "exclamationmark.triangle"

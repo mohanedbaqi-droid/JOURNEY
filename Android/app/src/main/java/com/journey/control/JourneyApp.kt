@@ -675,10 +675,20 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   if(allCodes.isEmpty())Row2(L("الأكواد","Codes"),L("لا توجد أكواد","No codes"))
   allCodes.forEach{c->val e=TroubleCodes.describe(English.current,c);Column{Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp,color=when(e.severity){2->Color(0xFFEF4444);1->Color(0xFFF97316);else->Cyan});Text(e.advice,fontSize=12.sp,color=ink.copy(alpha=.65f))}}
   Text(L("البانزين والأخطاء ينقرن وحدهن كل 15 دقيقة والمحرك شغال، وتكدر تفحص يدوياً هم.","Fuel and fault codes are read automatically every 15 minutes while the engine runs. You can also scan manually."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  // 2.4.244: what was cleared, newest first ("epoch|stored|pending;...").
+  s.dtcLog.split(";").forEach{entry->val p=entry.split("|");if(p.size==3){
+   val at=p[0].toLongOrNull()?.takeIf{it>0}?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(java.util.Date(it*1000))}.orEmpty()
+   Text(L("انمسحت","Cleared")+" $at",fontWeight=FontWeight.Bold,fontSize=13.sp)
+   (p[1].codes()+p[2].codes()).distinct().forEach{c->val e=TroubleCodes.describe(English.current,c);Text("${e.code} • ${e.title}",fontSize=12.sp,color=ink.copy(alpha=.8f))}
+  }}
   OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
   Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
   Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){
    Text(if(s.obdClearing)L("جاري مسح الأخطاء…","Clearing trouble codes…")else L("مسح أخطاء السيارة","Clear vehicle trouble codes"))
+  }
+  s.dtcAuto?.let{auto->
+   Row(verticalAlignment=Alignment.CenterVertically){Switch(auto,{msg=if(vm.send("obd_dtc_auto",JSONObject().put("dtcAutoClear",it)))"" else "fail"});Spacer(Modifier.width(8.dp));Text(L("امسح الأخطاء وحدها من تنطفي السيارة","Clear codes by themselves when the engine stops"),fontSize=12.sp)}
+   Text(L("قبل المسح تنحفظ الأكواد هنا ويوصلك إشعار.","The codes are recorded here first and you get a notification."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   }
   if(s.engineRunning)Text(L("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.","Stop the engine first. Clearing is blocked while running."),fontSize=12.sp,color=Color(0xFFF97316))
   if(msg.isNotEmpty())Text(when(msg){
