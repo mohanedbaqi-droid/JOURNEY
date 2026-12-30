@@ -355,9 +355,8 @@ struct ContentView: View {
         case .findCar:
             if linked { FindCarCard(deviceID: device.deviceID, state: vehicle).id(device.deviceID) }
         case .readings:
-            if homeTheme == .classic {
-                if linked { telemetryCard(vehicle) } else { sampleTelemetryCard }
-            }
+            // Every theme shows the readings; the card takes the theme's colours.
+            if linked { telemetryCard(vehicle) } else { sampleTelemetryCard }
         case .keyless:
             if linked { keylessEntryCard }
         case .health:

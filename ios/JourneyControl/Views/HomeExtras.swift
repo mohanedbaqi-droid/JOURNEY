@@ -201,7 +201,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .shortcuts: return JL("الأزرار العلوية (الفحص، البورد…)", "Top shortcuts")
         case .main: return JL("السيارة والأوامر", "Car and commands")
         case .findCar: return JL("وديني للسيارة", "Take me to the car")
-        case .readings: return JL("بيانات السيارة (الثيم الأصلي)", "Car readings (classic theme)")
+        case .readings: return JL("بيانات السيارة", "Car readings")
         case .keyless: return JL("الدخول الذكي", "Smart entry")
         case .health: return JL("صحة النظام", "System health")
         case .owners: return JL("المالكين والأجهزة", "Owners and devices")
