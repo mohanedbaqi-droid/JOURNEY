@@ -29,6 +29,7 @@ fun JourneyOsmMap(
     track: List<GeoPoint>,
     title: String,
     modifier: Modifier = Modifier,
+    others: List<Triple<String, Double, Double>> = emptyList(),
 ) {
     val ctx = LocalContext.current
     val map = remember {
@@ -51,6 +52,29 @@ fun JourneyOsmMap(
             outlinePaint.color = 0xFF35D9FF.toInt()
             outlinePaint.strokeWidth = 9f
         }
+    }
+    val otherMarkers = remember { mutableListOf<Marker>() }
+    val fitted = remember { booleanArrayOf(false) }
+    LaunchedEffect(others, valid, follow) {
+        map.overlays.removeAll(otherMarkers)
+        otherMarkers.clear()
+        for ((name, a, o) in others) otherMarkers.add(Marker(map).apply {
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            position = GeoPoint(a, o)
+            this.title = name
+            icon = ctx.getDrawable(org.osmdroid.library.R.drawable.marker_default)?.mutate()?.apply { setTint(0xFF9B59F6.toInt()) }
+        })
+        map.overlays.addAll(otherMarkers)
+        // Once, while not following: a view that holds all the cars.
+        if (!follow && !fitted[0] && others.isNotEmpty()) {
+            fitted[0] = true
+            val spots = others.map { GeoPoint(it.second, it.third) } + if (valid) listOf(GeoPoint(lat, lon)) else emptyList()
+            map.post {
+                if (spots.size > 1) map.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPoints(spots).increaseByScale(1.4f), false)
+                else map.controller.setCenter(spots[0])
+            }
+        }
+        map.invalidate()
     }
     DisposableEffect(map) {
         map.overlays.add(line)

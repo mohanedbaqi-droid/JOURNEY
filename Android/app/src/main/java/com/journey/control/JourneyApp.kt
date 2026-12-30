@@ -537,6 +537,10 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  val trips=remember(pts){JourneyHistory.trips(pts)}
  val stops=remember(trips){JourneyHistory.stops(trips)}
  var shownTrip by remember{mutableStateOf<HistTrip?>(null)}
+ val savedCars by vm.cars.collectAsState()
+ val onScreen by vm.selectedDeviceID.collectAsState()
+ val others=remember(savedCars,onScreen,vm.otherCars.intValue){savedCars.filter{it.device!=onScreen}.mapNotNull{car->LastPos.load(ctx,car.device)?.let{Triple(car.name,it.first,it.second)}}}
+ LaunchedEffect(Unit){if(others.isNotEmpty())follow=false}
  val (dot,stateText)=when{
   !s.online->Color.Gray to L("غير متصل","Offline")
   !s.rpmValid->Color.Gray to L("حالة المحرك غير معروفة","Engine state unknown")
@@ -561,7 +565,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
     Box(Modifier.fillMaxSize().padding(bottom=96.dp)){
      val live=s.online&&s.gpsValid
      val track=(shownTrip?.points?:trips.firstOrNull()?.points.orEmpty()).map{org.osmdroid.util.GeoPoint(it.lat,it.lon)}
-     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,"Sayarti IQ",Modifier.fillMaxSize())
+     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,savedCars.firstOrNull{it.device==onScreen}?.name?:"Sayarti IQ",Modifier.fillMaxSize(),others)
      Column(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha=.62f)).padding(10.dp)){
       Text(if(live)L("الموقع الحي","Live location")else L("بانتظار GPS","Waiting for GPS"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
       if(live)Text("%.5f, %.5f".format(java.util.Locale.US,s.latitude,s.longitude),color=Color.White.copy(alpha=.8f),fontSize=11.sp)
@@ -577,6 +581,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Route,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(fmtTime(tr.start.t),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text("%.1f ".format(java.util.Locale.US,tr.km)+L("كم","km"),color=Cyan,fontWeight=FontWeight.Bold)}
      Row2(L("المدة","Duration"),fmtSpan(tr.end.t-tr.start.t))
      Row2(L("نقاط المسار","Track points"),"${tr.points.size}")
+     Row2(L("الكلفة التقريبية","Estimated cost"),CarCare.money(ctx,CarGuard.cost(tr.km)))
      OutlinedButton({shownTrip=tr;section=0;follow=false}){Text(L("عرض على الخريطة","Show on map"))}
     }}
    }
@@ -643,6 +648,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  val on=s.online
  HealthHero(s){msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"}
  CodeCards(s)
+ WorkshopReportButton(s)
  GlassCard{
   s.dtcAuto?.let{auto->
    Row(verticalAlignment=Alignment.CenterVertically){Switch(auto,{msg=if(vm.send("obd_dtc_auto",JSONObject().put("dtcAutoClear",it)))"" else "fail"});Spacer(Modifier.width(8.dp));Text(L("امسح الأخطاء وحدها من تنطفي السيارة","Clear codes by themselves when the engine stops"),fontSize=12.sp)}
@@ -815,6 +821,8 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  CarsCard(vm)
  ThemeCard()
  AlertsCard(vm,s)
+ val watched by vm.selectedDeviceID.collectAsState()
+ CarGuardCard(watched)
  val language by vm.language.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
  val lockStatus by vm.lockStatusEnabled.collectAsState()

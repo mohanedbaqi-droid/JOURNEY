@@ -33,12 +33,12 @@ object CarAlerts {
     private val inZone = HashMap<String, Boolean>()
 
     /** Called every 15 s while the car's state is fresh. [start] sends the remote start. */
-    fun check(c: Context, id: String, s: VehicleState, start: () -> Boolean) {
+    fun check(c: Context, id: String, s: VehicleState, own: Boolean = true, start: () -> Boolean) {
         if (id.isBlank()) return
         val p = prefs(c, id)
         val now = System.currentTimeMillis()
         fun say(n: Int, ar: String, en: String, bodyAr: String, bodyEn: String, actions: List<String> = emptyList()) =
-            CareNotify.show(c, n, CareText.t(c, ar, en), CareText.t(c, bodyAr, bodyEn), actions = actions)
+            CareNotify.show(c, n, CareText.t(c, ar, en), CareText.t(c, bodyAr, bodyEn), actions = if (own) actions else emptyList(), from = id)
 
         val fuel = if (s.fuelValid && s.fuel > 0) s.fuel else null
         if (fuel != null && p.getBoolean("lowFuel", true)) {
@@ -72,7 +72,7 @@ object CarAlerts {
             cabinSentAt[id] = now
             say(7783, "🔥 السيارة حارة من جوه", "🔥 Hot cabin", "حرارة داخل السيارة ${Math.round(cabin)}°.", "Inside the car it is ${Math.round(cabin)}°.", listOf("start"))
         }
-        schedule(c, p, s, start) { n, ar, en, bodyAr, bodyEn, actions -> say(n, ar, en, bodyAr, bodyEn, actions) }
+        if (own) schedule(c, p, s, start) { n, ar, en, bodyAr, bodyEn, actions -> say(n, ar, en, bodyAr, bodyEn, actions) }
     }
 
     private fun schedule(c: Context, p: android.content.SharedPreferences, s: VehicleState, start: () -> Boolean,

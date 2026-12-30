@@ -552,8 +552,13 @@ object CareNotify {
         show(c, 7710, CareText.t(c, "تعبئة بانزين", "Refuel"),
             CareText.t(c, "انضاف تقريباً $liters لتر. شنو نوع البانزين؟", "About $liters L added. Which petrol?"), car = car, ts = e.t)
     }
-    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false, car: String = "", ts: Long = 0L, actions: List<String> = emptyList()) {
-        NotificationLog.add(c, title, text, car, ts)
+    fun show(c: Context, id: Int, title: String, text: String, urgent: Boolean = false, car: String = "", ts: Long = 0L, actions: List<String> = emptyList(), from: String = "") {
+        // With more than one car saved, every alert says which one it is about.
+        val cars = CarList.load(c)
+        val selected = c.getSharedPreferences("journey", Context.MODE_PRIVATE).getString("mqtt.deviceID", "").orEmpty()
+        val source = from.ifBlank { car.ifBlank { selected } }
+        val named = if (cars.size > 1) cars.firstOrNull { it.device == source }?.let { "${it.name} · ${it.device}" } else null
+        NotificationLog.add(c, if (named == null) title else "$title — $named", text, car, ts)
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = if (urgent) "journey_alerts" else "journey_car"
@@ -590,7 +595,8 @@ object CareNotify {
                     android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)).build())
             }
         }
-        m.notify(id, b.build())
+        if (named != null) b.setSubText(named)
+        m.notify(if (source.isNotBlank() && source != selected) source else null, id, b.build())
     }
 }
 
@@ -653,7 +659,7 @@ object VehicleEvents {
                car: String = "", ageSec: Int? = null, coolantNow: Int = 0): Boolean {
         if (type.isBlank()) return false
         val key = id.ifBlank { "$type.${System.currentTimeMillis() / 30000}" }
-        if (!seen.add(key)) return true
+        if (!seen.add("$car.$key")) return true
         if (seen.size > 200) seen.remove(seen.first())
         if (type == "road_limit" && !CarAlerts.roadLimitOn(c, car)) return true
         // Follow this phone's limits, and one engine alert per five minutes.
@@ -672,17 +678,17 @@ object VehicleEvents {
             val low = nums.getOrNull(1) ?: 0.0
             if (rest > 0) StartLog.add(c, rest, low)
             if (!(low > 0 && low < 9.6)) return true
-            CareNotify.show(c, 7790, "Sayarti IQ", if (CareText.en(c)) JourneyI18n.t("Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested.") else text + ". التشغيل ضعيف، افحص البطارية.")
+            CareNotify.show(c, 7790, "Sayarti IQ", if (CareText.en(c)) JourneyI18n.t("Weak engine start (lowest ${"%.1f".format(low)} V). Have the battery tested.") else text + ". التشغيل ضعيف، افحص البطارية.", from = car)
             return true
         }
         val now = System.currentTimeMillis()
-        if (cloud && now - (lastByType[type] ?: 0) < 30_000) return true
-        lastByType[type] = now
+        if (cloud && now - (lastByType["$type.$car"] ?: 0) < 30_000) return true
+        lastByType["$type.$car"] = now
         val theft = type.startsWith("theft_")
         if (theft && !CareText.flag(c, "notifyTheft", true)) return true
         val en = CareText.en(c)
         val body = body(c, type, text, ageSec, coolantNow) ?: return true
-        CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 Sayarti IQ" else "Sayarti IQ", body, urgent = theft)
+        CareNotify.show(c, 7800 + (abs(key.hashCode()) % 100), if (theft) "🚨 Sayarti IQ" else "Sayarti IQ", body, urgent = theft, from = car)
         return true
     }
 }

@@ -42,7 +42,8 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  private var lastCloudPacketAt=0L
  private val mqtt:JourneyMqttManager=JourneyMqttManager({device,packet->
   viewModelScope.launch {
-   if(!demoEnabled.value && device==selectedDeviceID.value && device.isNotBlank()){
+   if(device!=selectedDeviceID.value)runCatching{otherCar(device,packet)}
+   else if(!demoEnabled.value && device.isNotBlank()){
     val j=runCatching{JSONObject(packet)}.getOrNull()
     if(j!=null && j.optBoolean("cloudConnected",true)){
      lastCloudPacketAt=SystemClock.elapsedRealtime()
@@ -62,7 +63,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  },{device,payload->
   viewModelScope.launch{
    // Over Bluetooth the same events arrive inside the state packet.
-   if(!demoEnabled.value && device==selectedDeviceID.value && !ble.isLinked()){
+   if(!demoEnabled.value && (device!=selectedDeviceID.value || !ble.isLinked())){
     val j=runCatching{JSONObject(payload)}.getOrNull()
     if(j!=null)VehicleEvents.handle(getApplication(),"",j.optString("event"),j.optString("text"),true,device,0,j.optInt("coolantC",0))
    }
@@ -73,6 +74,23 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   }
  })
  private fun sendCare(packet:String):Boolean=mqtt.publish(selectedDeviceID.value,packet)
+ /** Bumped when a car that is not on screen moves, so the map redraws. */
+ val otherCars=androidx.compose.runtime.mutableIntStateOf(0)
+ private val otherStates=HashMap<String,VehicleState>()
+ private fun otherCar(device:String,packet:String){
+  if(demoEnabled.value||cars.value.none{it.device==device})return
+  val j=JSONObject(packet)
+  if(!j.optBoolean("cloudConnected",true))return
+  val app=getApplication<Application>()
+  val old=otherStates[device]?:VehicleState()
+  var next=JourneyStateDecoder.merge(old,j,SystemClock.elapsedRealtime())
+  if(!OwnerEntry.mapsAllowed(next.ownerList,phoneId))next=next.copy(gpsValid=false,latitude=0.0,longitude=0.0)
+  otherStates[device]=next
+  if(next.gpsValid){LastPos.save(app,device,next.latitude,next.longitude);otherCars.intValue++}
+  CarAlerts.check(app,device,next,false){false}
+  CarGuard.check(app,device,next,false)
+  if(next.eventType.isNotBlank())VehicleEvents.handle(app,next.eventId,next.eventType,next.eventText,true,device,next.eventAgeSec,if(old.coolantValid)old.coolant else 0)
+ }
  // 2.4.241: an edit reaches the other phone within seconds, also while the car sends nothing.
  init{TroubleCodes.app=getApplication();TroubleCodes.device={selectedDeviceID.value}}
  init{viewModelScope.launch{while(true){delay(3000);if(!demoEnabled.value&&mqtt.isConnected())runCatching{CareSync.tick(getApplication(),selectedDeviceID.value,::sendCare)}}}}
@@ -96,6 +114,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
 
  init{
   BackgroundLog.add(app,"LAUNCH "+BuildConfig.VERSION_NAME)
+  runCatching{CarPapers.arm(app)}
   if(demoEnabled.value){
    _state.value=demoState.value.toVehicleState()
    _status.value="DEMO"
@@ -123,7 +142,10 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
       runCatching{CarWatch.tick(getApplication(),mqtt.isConnected(),if(lastAnyStateAt==0L)-1L else nowW-lastAnyStateAt,_realState.value)}
       // Alerts and the scheduled start, only on a fresh reading of the selected car.
       if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)
-       runCatching{CarAlerts.check(getApplication(),selectedDeviceID.value,_realState.value){authorizedStart()}}
+       {
+        runCatching{CarAlerts.check(getApplication(),selectedDeviceID.value,_realState.value){authorizedStart()}}
+        runCatching{CarGuard.check(getApplication(),selectedDeviceID.value,_realState.value,true)}
+       }
       if(lastAnyStateAt!=0L&&nowW-lastAnyStateAt<120000&&!demoEnabled.value)runCatching{syncAlertLimits()}
      }
      BackgroundLog.tick(getApplication(),mqtt.isConnected()){mqtt.publishLog(selectedDeviceID.value,it)}
@@ -155,6 +177,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     CarCare.ingest(app,selectedDeviceID.value,next)
     if(mqtt.isConnected())CareSync.tick(app,selectedDeviceID.value,::sendCare)
     CarPresence.note(app,next)
+    if(next.gpsValid)LastPos.save(app,selectedDeviceID.value,next.latitude,next.longitude)
     LeaveReminder.ingest(app,next)
     val now=SystemClock.elapsedRealtime()
     if(now-lastHousekeepingAt>600_000){lastHousekeepingAt=now;CarCare.autoBackup(app);CarCare.monthlyIfDue(app)}
@@ -276,7 +299,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
   val car=SavedCar(id,name.trim().ifEmpty{"$make $model".trim().ifEmpty{id}},old?.address?:"",color,plate.trim(),make,model,year,shape)
   setCars(if(old==null)cars.value+car else cars.value.map{if(it.device==id)car else it})
   if(selectedDeviceID.value.isBlank()||cars.value.size==1)selectCar(id)
-  else ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value)
+  else{ble.only=CarList.allowedAddress(getApplication(),selectedDeviceID.value);if(old==null)connectMqtt()}
   return true
  }
  fun removeCar(device:String){
@@ -303,7 +326,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    return
   }
   mqtt.connect(mqttHost.value,mqttPort.value,mqttUsername.value,
-   password?:JourneyMqttSecrets.read(getApplication()),selectedDeviceID.value)
+   password?:JourneyMqttSecrets.read(getApplication()),selectedDeviceID.value,cars.value.map{it.device})
  }
  fun disconnectMqtt(){
   mqtt.stop()

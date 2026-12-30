@@ -21,7 +21,7 @@ class JourneyMqttManager(
  @Volatile private var client:MqttAsyncClient?=null
  @Volatile private var running=false
 
- fun connect(host:String,port:Int,username:String,password:String,deviceID:String) {
+ fun connect(host:String,port:Int,username:String,password:String,deviceID:String,others:List<String> = emptyList()) {
   stop()
   val trimmed=host.trim()
   if(trimmed.isEmpty()||port !in 1..65535||trimmed.contains("/")||trimmed.contains(":")){
@@ -46,6 +46,9 @@ class JourneyMqttManager(
        }
       })}
       .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
+     // A second car that the broker refuses must not disturb the first.
+     for(other in others.filter{it.isNotBlank()&&it!=deviceID&&it.none{ch->ch=='/'||ch=='#'||ch=='+'}})
+      runCatching{m.subscribe(arrayOf("journey/$other/telemetry/state","journey/$other/telemetry/events"),intArrayOf(1,1))}
     }
     override fun connectionLost(cause:Throwable?) {
      if(running&&client===m)onStatus(false,"MQTT_DISCONNECTED")

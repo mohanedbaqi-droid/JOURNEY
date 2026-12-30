@@ -168,7 +168,7 @@ fun carShareText(en: Boolean, s: VehicleState, ctx: Context): String? {
                 0 -> AssistantSection(vm, s)
                 1 -> FuelSection(s) { tick++ }
                 2 -> StatsSection()
-                3 -> MaintenanceSection { tick++ }
+                3 -> { MaintenanceSection { tick++ }; CarPapersCard(device); WorkshopReportButton(s) }
                 else -> BatterySection(s)
             }
         }
