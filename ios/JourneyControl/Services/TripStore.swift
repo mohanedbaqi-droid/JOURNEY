@@ -109,6 +109,18 @@ final class TripStore: ObservableObject {
         dirty.removeAll()
     }
 
+    /// Seconds the car stood with the engine on, from the recorded points: two
+    /// points standing still in a row, the later one with engine revs.
+    func idleSeconds(_ deviceID: String, from: TimeInterval, to: TimeInterval) -> TimeInterval {
+        let list = allPoints(deviceID)
+        var total: TimeInterval = 0
+        for (a, b) in zip(list, list.dropFirst()) where a.t >= from && b.t <= to {
+            let dt = b.t - a.t
+            if dt > 0 && dt <= 150 && a.kph < 5 && b.kph < 5 && (b.rpm ?? 0) > 0 { total += dt }
+        }
+        return total
+    }
+
     // MARK: input
 
     /// Live position from the ESP (about once a second). Thinned like the

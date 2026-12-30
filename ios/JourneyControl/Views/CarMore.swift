@@ -204,7 +204,7 @@ final class CarGuard {
         guard d.double(forKey: key) != trip.id else { return }
         d.set(trip.id, forKey: key)
         let care = CarCareStore.shared
-        let cost = trip.distance / 1000 * care.consumptionOrDefault(id) / 100 * care.estimatePrice
+        let cost = care.tripLiters(id, trip) * care.estimatePrice
         moreNotify("journey.guard.trip.\(id)", JL("⛽️ كلفة المشوار", "⛽️ Trip cost"),
                    String(format: JL("%.1f كم كلفك تقريباً ", "%.1f km cost about "), trip.distance / 1000) + CarCareFormat.money(cost))
     }

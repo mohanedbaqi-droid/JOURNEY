@@ -214,10 +214,11 @@ object CarGuard {
         if (now - trip.end.t !in 600_000L..2_400_000L || trip.km < 1.0 || p.getLong("tripSent.$id", 0L) == trip.start.t) return
         p.edit().putLong("tripSent.$id", trip.start.t).apply()
         CareNotify.show(c, 7762, CareText.t(c, "⛽️ كلفة المشوار", "⛽️ Trip cost"),
-            CareText.t(c, "%.1f كم كلفك تقريباً ", "%.1f km cost about ").format(Locale.US, trip.km) + CarCare.money(c, cost(trip.km)), from = id)
+            CareText.t(c, "%.1f كم كلفك تقريباً ", "%.1f km cost about ").format(Locale.US, trip.km) + CarCare.money(c, cost(trip)), from = id)
     }
 
-    fun cost(km: Double) = km / 100 * CarCare.consumption() * CarCare.price
+    fun cost(trip: HistTrip) =
+        (trip.km / 100 * CarCare.consumption() + CarCare.idleLiters(CarCare.idleMillis(trip.start.t, trip.end.t))) * CarCare.price
 }
 
 @Composable fun CarGuardCard(car: String) = CardX(L("حماية ومتابعة", "Watch over the car")) {

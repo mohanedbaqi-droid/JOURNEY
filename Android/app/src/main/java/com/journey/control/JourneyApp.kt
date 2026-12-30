@@ -597,7 +597,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Route,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(fmtTime(tr.start.t),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text("%.1f ".format(java.util.Locale.US,tr.km)+L("كم","km"),color=Cyan,fontWeight=FontWeight.Bold)}
      Row2(L("المدة","Duration"),fmtSpan(tr.end.t-tr.start.t))
      Row2(L("نقاط المسار","Track points"),"${tr.points.size}")
-     Row2(L("الكلفة التقريبية","Estimated cost"),CarCare.money(ctx,CarGuard.cost(tr.km)))
+     Row2(L("الكلفة التقريبية","Estimated cost"),CarCare.money(ctx,CarGuard.cost(tr)))
      OutlinedButton({shownTrip=tr;section=0;follow=false}){Text(L("عرض على الخريطة","Show on map"))}
     }}
    }
@@ -606,6 +606,12 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
     stops.forEach{st->GlassCard{
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.LocalParking,null,tint=Color(0xFFEAB308));Spacer(Modifier.width(8.dp));Text(fmtTime(st.from),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text(fmtSpan(st.to-st.from),color=Cyan,fontWeight=FontWeight.Bold)}
      Row2(L("الموقع","Location"),"%.5f, %.5f".format(java.util.Locale.US,st.at.lat,st.at.lon))
+     val idle=CarCare.idleMillis(st.from,st.to)
+     if(idle>=60_000){
+      Row2(L("المحرك شغال","Engine on"),fmtSpan(idle))
+      val used=CarCare.idleLiters(idle)
+      if(used>0)Row2(L("كلفة الوكفة","Idling cost"),CarCare.money(ctx,used*CarCare.price))
+     }
      OutlinedButton({runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("geo:${st.at.lat},${st.at.lon}?q=${st.at.lat},${st.at.lon}")))}}){Text(L("فتح بالخرائط","Open in Maps"))}
     }}
    }

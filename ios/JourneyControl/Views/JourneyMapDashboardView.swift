@@ -272,7 +272,7 @@ struct JourneyMapDashboardView: View {
                 Text("\(Self.distanceText(trip.distance)) • \(Self.durationText(trip.duration)) • " +
                      JL("أعلى", "max") + " \(Int(trip.maxSpeed.rounded())) " + JL("كم/س", "km/h"))
                     .font(.caption).foregroundStyle(.secondary)
-                Text(JL("الكلفة تقريباً ", "About ") + CarCareFormat.money(trip.distance / 1000 * CarCareStore.shared.consumptionOrDefault(key) / 100 * CarCareStore.shared.estimatePrice))
+                Text(JL("الكلفة تقريباً ", "About ") + CarCareFormat.money(CarCareStore.shared.tripLiters(key, trip) * CarCareStore.shared.estimatePrice))
                     .font(.caption.bold()).foregroundStyle(JourneyTheme.highlight)
             }
             Spacer()
@@ -314,6 +314,9 @@ struct JourneyMapDashboardView: View {
                                     .font(.subheadline.bold().monospacedDigit())
                                 Text(JL("مدة الوقوف ", "Stopped ") + Self.durationText(stop.duration))
                                     .font(.caption).foregroundStyle(.secondary)
+                                if let line = IdleText.line(key, from: stop.start, to: stop.end) {
+                                    Text(line).font(.caption.bold()).foregroundStyle(.orange)
+                                }
                             }
                             Spacer()
                             Button {

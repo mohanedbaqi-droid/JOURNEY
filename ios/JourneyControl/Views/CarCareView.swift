@@ -66,6 +66,7 @@ struct FuelLogView: View {
     @State private var premiumText = ""
     @State private var tankText = ""
     @State private var consumptionText = ""
+    @State private var idleText = ""
     @State private var editing: FuelEntry?
     @State private var addingManual = false
     @State private var deleting: FuelEntry?
@@ -133,6 +134,14 @@ struct FuelLogView: View {
                         .onSubmit { savePrice() }
                     Text(JL("لتر/100كم", "L/100km")).foregroundStyle(.secondary)
                 }
+                HStack {
+                    Text(JL("صرف الوگفة والمحرك شغال", "Idling use"))
+                    Spacer()
+                    TextField("1.2", text: $idleText)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 70)
+                        .onSubmit { savePrice() }
+                    Text(JL("لتر/ساعة", "L/hour")).foregroundStyle(.secondary)
+                }
                 Button(JL("حفظ", "Save")) { savePrice() }
                 }
             } footer: {
@@ -179,6 +188,7 @@ struct FuelLogView: View {
             premiumText = String(Int(CarCareStore.premiumPrice))
             tankText = String(Int(care.tankLiters))
             consumptionText = care.manualConsumption > 0 ? String(format: "%.1f", care.manualConsumption) : ""
+            idleText = String(format: "%.1f", care.idleRate)
         }
         .sheet(item: $editing) { e in
             FuelEditSheet(title: JL("تعديل التعبئة", "Edit refuel"), liters: e.liters, price: e.pricePerLiter) { l, p in
@@ -224,6 +234,8 @@ struct FuelLogView: View {
         if let p = Double(priceText), p > 0 { care.pricePerLiter = p }
         if let t = Double(tankText), t >= 20, t <= 200 { care.tankLiters = t }
         let c = consumptionText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".").trimmingCharacters(in: .whitespaces)
+        let idle = idleText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".")
+        if let v = Double(idle), v >= 0.3, v <= 5 { care.idleRate = v }
         if c.isEmpty { care.manualConsumption = 0 }
         else if let v = Double(c), v >= 3, v <= 40 { care.manualConsumption = v }
         consumptionText = care.manualConsumption > 0 ? String(format: "%.1f", care.manualConsumption) : ""

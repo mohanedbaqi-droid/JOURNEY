@@ -334,6 +334,9 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
             NumField(L("حجم الخزان (لتر)", "Tank (L)"), tank, { tank = it }, Modifier.weight(1f))
         }
         NumField(L("معدل الصرف (لتر/100 كم) — فارغ = تلقائي", "Consumption (L/100 km) — empty = automatic"), manual, { manual = it }, Modifier.fillMaxWidth())
+        var idle by remember { mutableStateOf(f1(CarCare.idleRate)) }
+        NumField(L("صرف الوكفة والمحرك شغال (لتر/ساعة)", "Idling use (L/hour)"), idle,
+            { idle = it; it.toDoubleOrNull()?.takeIf { v -> v in 0.3..5.0 }?.let { v -> CarCare.idleRate = v } }, Modifier.fillMaxWidth())
         val src = when {
             CarCare.manualConsumption > 0 -> L("كتبته انت", "set by you")
             CarCare.consumptionFromRefuels() != null -> L("من التعبئات", "from refuels")

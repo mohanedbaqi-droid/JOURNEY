@@ -400,6 +400,28 @@ final class CarCareStore: ObservableObject {
         return measuredConsumption(id) ?? 11.5
     }
 
+    // MARK: idling
+
+    /// Litres an hour with the car standing and the engine on.
+    var idleRate: Double {
+        get { let v = defaults.double(forKey: CarKey.sel("care.idleRate")); return v > 0 ? v : 1.2 }
+        set { defaults.set(newValue, forKey: CarKey.sel("care.idleRate")); revision &+= 1 }
+    }
+    private func idleRate(_ id: String) -> Double {
+        let v = defaults.double(forKey: CarKey.k("care.idleRate", id)); return v > 0 ? v : 1.2
+    }
+    /// Litres burnt standing. A figure measured from the tank or refuels already
+    /// holds the idling, so it is only added to a typed or typical one.
+    func idleLiters(_ id: String, seconds: TimeInterval) -> Double {
+        let typed = defaults.double(forKey: CarKey.k("care.manualConsumption", id)) > 0
+        if !typed && measuredConsumption(id) != nil { return 0 }
+        return seconds / 3600 * idleRate(id)
+    }
+    func tripLiters(_ id: String, _ trip: Trip) -> Double {
+        let idle = TripStore.shared.idleSeconds(id, from: trip.points.first?.t ?? 0, to: trip.points.last?.t ?? 0)
+        return trip.distance / 1000 * consumptionOrDefault(id) / 100 + idleLiters(id, seconds: idle)
+    }
+
     // MARK: battery
 
     func battery(_ id: String) -> [BatterySample] { _ = revision; return book(id).battery }

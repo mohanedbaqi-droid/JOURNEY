@@ -124,8 +124,7 @@ struct TripsSheet: View {
     }
 
     private func dayFuelCost(_ trips: [Trip]) -> String {
-        let km: Double = trips.reduce(0) { $0 + $1.distance } / 1000
-        let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+        let liters: Double = trips.reduce(0) { $0 + CarCareStore.shared.tripLiters(deviceID, $1) }
         return CarCareFormat.money(liters * CarCareStore.shared.estimatePrice)
     }
 
@@ -133,7 +132,7 @@ struct TripsSheet: View {
         let km: Double = trip.distance / 1000
         let hours: Double = trip.duration / 3600
         let avg: Int = hours > 0 ? Int(km / hours) : 0
-        let liters: Double = km * CarCareStore.shared.consumptionOrDefault(deviceID) / 100
+        let liters: Double = CarCareStore.shared.tripLiters(deviceID, trip)
         let cost: String = CarCareFormat.money(liters * CarCareStore.shared.estimatePrice)
         let speed: String = JL("معدل ", "avg ") + "\(avg) " + JL("كم/س", "km/h")
         return speed + " • ~" + CarCareFormat.liters(liters) + " • " + cost
@@ -146,6 +145,9 @@ struct TripsSheet: View {
                 .frame(width: 34, height: 34)
                 .background(JourneyTheme.icon(.blue), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
+                if let line = IdleText.line(deviceID, from: stop.start, to: stop.end) {
+                    Text(line).font(.caption.bold()).foregroundStyle(.orange)
+                }
                 Text(JL("وقوف", "Stopped") + " \(Self.durationText(stop.duration))")
                     .font(.subheadline.bold())
                 Text("\(timeText(stop.start)) ← \(timeText(stop.end))")
@@ -222,5 +224,18 @@ struct TripStatsBar: View {
             Text(title).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// "Engine on 12 min, about 110 IQD" for a stop where the engine kept running.
+@MainActor
+enum IdleText {
+    static func line(_ id: String, from: Date, to: Date) -> String? {
+        let seconds = TripStore.shared.idleSeconds(id, from: from.timeIntervalSince1970, to: to.timeIntervalSince1970)
+        guard seconds >= 60 else { return nil }
+        let care = CarCareStore.shared
+        let liters = care.idleLiters(id, seconds: seconds)
+        let cost = liters > 0 ? " • ~" + CarCareFormat.money(liters * care.estimatePrice) : ""
+        return JL("المحرك شغال ", "Engine on ") + "\(Int(seconds / 60)) " + JL("دقيقة", "min") + cost
     }
 }

@@ -112,6 +112,31 @@ object CarCare {
         get() = appCtx?.let { prefs(it).getFloat("manual", 0f).toDouble() } ?: 0.0
         set(v) { appCtx?.let { prefs(it).edit().putFloat("manual", v.toFloat()).apply() }; revision++ }
 
+    // ---------- idling ----------
+    /** Litres an hour with the car standing and the engine on. */
+    var idleRate: Double
+        get() = appCtx?.let { prefs(it).getFloat("idleRate", 1.2f).toDouble() } ?: 1.2
+        set(v) { appCtx?.let { prefs(it).edit().putFloat("idleRate", v.toFloat()).apply() }; revision++ }
+
+    private fun idleKey() = "idle.$deviceId"
+    private fun idleSpans(): List<Pair<Long, Long>> =
+        appCtx?.let { prefs(it).getString(idleKey(), "") }.orEmpty().split(';').mapNotNull {
+            val a = it.substringBefore(',').toLongOrNull()
+            val b = it.substringAfter(',', "").toLongOrNull()
+            if (a != null && b != null) a to b else null
+        }
+    private fun noteIdle(from: Long, to: Long) {
+        val c = appCtx ?: return
+        val spans = idleSpans().filter { to - it.second < 8 * DAY_MS }.toMutableList()
+        val last = spans.lastOrNull()
+        if (last != null && from - last.second <= 5_000) spans[spans.lastIndex] = last.first to to else spans.add(from to to)
+        prefs(c).edit().putString(idleKey(), spans.takeLast(600).joinToString(";") { "${it.first},${it.second}" }).apply()
+    }
+    fun idleMillis(from: Long, to: Long): Long = idleSpans().sumOf { maxOf(0L, minOf(it.second, to) - maxOf(it.first, from)) }
+    /** A measured figure already holds the idling, so it is only added otherwise. */
+    fun idleLiters(millis: Long): Double =
+        if (manualConsumption <= 0 && measuredConsumption() != null) 0.0 else millis / 3_600_000.0 * idleRate
+
     // ---------- live input ----------
     // A real refuel happens with the engine off: only a rise seen right after the
     // engine came back from 3+ minutes off (or 3+ minutes of silence), before the
@@ -152,6 +177,7 @@ object CarCare {
         val running = s.rpmValid && s.engineRunning
         val silent = if (lastSeenAt == 0L) 0 else now - lastSeenAt
         lastSeenAt = now
+        if (running && s.speedValid && s.speed < 3 && silent in 1..120_000) noteIdle(now - silent, now)
         if (running) {
             if (engineOffSince != 0L) {
                 if (now - engineOffSince >= 180_000) refuelWindowUntil = now + 900_000
