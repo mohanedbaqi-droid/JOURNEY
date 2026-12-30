@@ -32,7 +32,7 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         case .ocean: return JL("أزرق البحر", "Ocean")
         case .sunset: return JL("غروب", "Sunset")
         case .forest: return JL("أخضر غامق", "Forest")
-        case .cluster: return JL("عدادات الجورني", "Journey instrument cluster")
+        case .cluster: return JL("دوج", "Dodge")
         case .uconnect: return JL("شاشة الجورني", "Journey centre screen")
         case .neon: return JL("نيون", "Neon")
         case .desert: return JL("صحراوي", "Desert")
@@ -519,50 +519,58 @@ struct ThemedHomeView<Car: View>: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: Journey instrument cluster
+    // MARK: Dodge
 
     private var clusterLook: some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    dial(value: state.rpmValid ? Double(state.rpm) / 1000 : 0, top: 8, step: 1,
-                         text: state.rpmValid ? "\(state.rpm)" : "—", unit: "RPM ×1000")
-                    dial(value: state.speedValid ? Double(state.speedKph) : 0, top: 220, step: 20,
-                         text: state.speedValid ? "\(state.speedKph)" : "—", unit: "km/h")
-                }
-                HStack(spacing: 22) {
-                    telltale("engine.combustion.fill", (faults ?? 0) > 0, .orange)
-                    telltale("car.side.front.open.fill", state.doorsValid && state.simulatedDoorsOpen, .red)
-                    telltale(state.canLockValid && !state.canLocked ? "lock.open.fill" : "lock.fill", state.canLockValid, state.canLocked ? .green : .orange)
-                    telltale("headlight.low.beam.fill", state.lightsValid && state.headlightsOn, .green)
-                    telltale("fuelpump.fill", (fuel ?? 100) <= 15, .orange)
-                    telltale("minus.plus.batteryblock.fill", (volts ?? 12.5) < 11.8, .red)
-                }
-                // The little screen between the dials, with the car on it.
-                VStack(spacing: 6) {
-                    Text(summary).font(.caption).foregroundStyle(.white.opacity(0.75))
-                    car.padding(.horizontal, -6)
-                    statRow(.white)
-                }
-                .padding(10)
-                .background(LinearGradient(colors: [Color(red: 0.03, green: 0.09, blue: 0.17), .black], startPoint: .top, endPoint: .bottom),
-                            in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.22)))
+        VStack(spacing: 12) {
+            DodgeClusterView(rpm: state.rpmValid ? state.rpm : nil,
+                             speed: state.speedValid ? state.speedKph : nil,
+                             coolant: state.coolantValid ? state.coolantC : nil,
+                             fuel: fuel,
+                             gear: state.gearSelectorValid ? state.gearSelector : "",
+                             rangeText: rangeKm.map { String(format: JL("يكفي %d كم", "%d km left"), $0) } ?? "")
+            HStack {
+                telltale("engine.combustion.fill", (faults ?? 0) > 0, .orange)
+                Spacer()
+                telltale(state.canLockValid && !state.canLocked ? "lock.open.fill" : "lock.fill", state.canLockValid, state.canLocked ? .green : .orange)
+                Spacer()
+                telltale("car.side.front.open.fill", state.doorsValid && state.simulatedDoorsOpen, .red)
+                Spacer()
+                telltale("headlight.low.beam.fill", state.lightsValid && state.headlightsOn, .green)
+                Spacer()
+                telltale("fuelpump.fill", (fuel ?? 100) <= 15, .orange)
+                Spacer()
+                telltale("minus.plus.batteryblock.fill", (volts ?? 12.5) < 11.8, .red)
+                Text(voltsText).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6))
             }
-            .padding(10)
-            .background(LinearGradient(colors: [Color(white: 0.13), .black], startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 40))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color.white.opacity(0.30), lineWidth: 2))
-            // The buttons, round like the ones on the wheel.
+            .padding(.horizontal, 6)
+            VStack(spacing: 4) {
+                HStack {
+                    Text(summary)
+                    Spacer()
+                    Text(Date(), style: .time).monospacedDigit()
+                }
+                .font(.caption).foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Color.black.opacity(0.6))
+                .overlay(alignment: .bottom) { Color.red.frame(height: 2) }
+                car.padding(.horizontal, -6)
+            }
+            .background(LinearGradient(colors: [Color(red: 0.16, green: 0.04, blue: 0.06), Color(white: 0.03)], startPoint: .top, endPoint: .bottom))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(white: 0.62), lineWidth: 3))
             HStack {
                 ForEach(commands) { c in
+                    let on = actions.isActive(c.key)
                     Button(action: press(c.action)) {
                         VStack(spacing: 4) {
                             Image(systemName: c.icon).font(.title2)
-                                .foregroundStyle(actions.isActive(c.key) ? Color.green : Color.white)
+                                .foregroundStyle(.white)
                                 .frame(width: 66, height: 66)
-                                .background(RadialGradient(colors: [Color(white: 0.24), Color(white: 0.06)], center: .top, startRadius: 2, endRadius: 70), in: Circle())
-                                .overlay(Circle().stroke(actions.isActive(c.key) ? Color.green : Color.white.opacity(0.35), lineWidth: 2))
+                                .background(RadialGradient(colors: on ? [Color(red: 0.9, green: 0.12, blue: 0.17), Color(red: 0.3, green: 0.01, blue: 0.03)]
+                                                                      : [Color(white: 0.24), Color(white: 0.05)],
+                                                           center: .top, startRadius: 2, endRadius: 70), in: Circle())
+                                .overlay(Circle().stroke(LinearGradient(colors: [.white, .gray, .white.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 3))
                             Text(c.title).font(.caption2).foregroundStyle(.white.opacity(0.75))
                         }
                     }
@@ -578,54 +586,6 @@ struct ThemedHomeView<Car: View>: View {
         Image(systemName: icon).font(.system(size: 17))
             .foregroundStyle(lit ? color : Color.white.opacity(0.14))
             .shadow(color: lit ? color : .clear, radius: 6)
-    }
-
-    /// A round dial with numbers and a red needle.
-    private func dial(value: Double, top: Double, step: Double, text: String, unit: String) -> some View {
-        let fraction = min(max(value / top, 0), 1)
-        return GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            let r = side / 2
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Color(white: 0.10), .black], center: .center, startRadius: 4, endRadius: r))
-                Circle().stroke(LinearGradient(colors: [.white.opacity(0.8), .gray.opacity(0.2), .white.opacity(0.5)],
-                                               startPoint: .top, endPoint: .bottom), lineWidth: 3)
-                Canvas { context, size in
-                    let mid = CGPoint(x: size.width / 2, y: size.height / 2)
-                    let count = Int(top / step)
-                    for i in 0...(count * 2) {
-                        let a = (135 + 270 * Double(i) / Double(count * 2)) * .pi / 180
-                        let major = i % 2 == 0
-                        var p = Path()
-                        p.move(to: CGPoint(x: mid.x + cos(a) * (r - 6), y: mid.y + sin(a) * (r - 6)))
-                        p.addLine(to: CGPoint(x: mid.x + cos(a) * (r - (major ? 15 : 11)), y: mid.y + sin(a) * (r - (major ? 15 : 11))))
-                        context.stroke(p, with: .color(.white.opacity(major ? 0.9 : 0.4)), lineWidth: major ? 2 : 1)
-                        // Every other number on the speed dial, or they collide.
-                        if major && (top <= 10 || (i / 2) % 2 == 0) {
-                            let label = Text("\(Int(Double(i / 2) * step))").font(.system(size: 9, weight: .bold)).foregroundColor(.white)
-                            context.draw(label, at: CGPoint(x: mid.x + cos(a) * (r - 25), y: mid.y + sin(a) * (r - 25)))
-                        }
-                    }
-                    let n = (135 + 270 * fraction) * .pi / 180
-                    var needle = Path()
-                    needle.move(to: CGPoint(x: mid.x - cos(n) * 10, y: mid.y - sin(n) * 10))
-                    needle.addLine(to: CGPoint(x: mid.x + cos(n) * (r - 14), y: mid.y + sin(n) * (r - 14)))
-                    context.stroke(needle, with: .color(.red), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    context.fill(Path(ellipseIn: CGRect(x: mid.x - 7, y: mid.y - 7, width: 14, height: 14)), with: .color(Color(white: 0.35)))
-                }
-                VStack(spacing: 0) {
-                    Spacer()
-                    Text(text).font(.system(size: 18, weight: .bold).monospacedDigit()).foregroundStyle(.white)
-                    Text(unit).font(.system(size: 8)).foregroundStyle(.white.opacity(0.6))
-                }
-                .padding(.bottom, side * 0.13)
-            }
-            .frame(width: side, height: side)
-            .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        // A dial reads the same way in both languages.
-        .environment(\.layoutDirection, .leftToRight)
     }
 
     // MARK: Journey centre screen

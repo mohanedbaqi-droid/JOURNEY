@@ -45,7 +45,8 @@ struct CarCareView: View {
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
             case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
-            case 5: List { Group { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }
+            case 5: List { Group { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID)
+                CarGuardSection(deviceID: deviceID).id(deviceID) }
 .listRowBackground(JourneyRowBackground())
 }.journeyThemedList()
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
@@ -415,6 +416,8 @@ struct MaintenanceView: View {
                 Text(JL("اكتب العداد مرة وحدة، وبعدها التطبيق يزيد عليه الكيلومترات اللي تمشيها من الـ GPS.",
                         "Enter the odometer once; the app then adds the kilometres you drive from GPS."))
             }
+            CarPapersSection(deviceID: deviceID)
+            Section { WorkshopReportButton(deviceID: deviceID) }
             Section(JL("المواعيد", "Schedule")) {
                 ForEach(care.maintenance(deviceID)) { item in
                     let u = care.usage(deviceID, item)

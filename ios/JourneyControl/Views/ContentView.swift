@@ -2088,6 +2088,7 @@ private struct OBDStatusView: View {
                     ForEach(codes, id: \.self) { codeCard($0) }
                     clearCard
                     readingsCard
+                    if let deviceID { WorkshopReportButton(deviceID: deviceID) }
                     foldedCard
                     if !statusMessage.isEmpty {
                         Text(JLStored(statusMessage)).font(.caption).foregroundStyle(JourneyTheme.accent)

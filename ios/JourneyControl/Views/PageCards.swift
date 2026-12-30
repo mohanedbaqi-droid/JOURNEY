@@ -16,6 +16,10 @@ struct FuelGaugeCard: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            if HomeTheme.current == .cluster {
+                DodgeFuelDial(percent: percent)
+                if let liters { Text(CarCareFormat.liters(liters)).font(.caption).foregroundStyle(.secondary) }
+            } else {
             ZStack {
                 Circle().trim(from: 0, to: 0.75)
                     .stroke(JourneyTheme.ink.opacity(0.10), style: StrokeStyle(lineWidth: 14, lineCap: .round))
@@ -29,6 +33,7 @@ struct FuelGaugeCard: View {
                 }
             }
             .frame(width: 170, height: 170)
+            }
             if let rangeKm {
                 Text(String(format: JL("يكفي %.0f كم", "About %.0f km left"), rangeKm)).font(.title2.bold())
             } else {

@@ -368,6 +368,7 @@ final class CarAlerts {
         zone(id: id, s)
         cabin(id: id, s, now: now)
         schedule(id: id, s, now: now)
+        CarGuard.shared.check(id: id, state: s, now: now)
     }
 
     /// Scheduled start, run by the app (settings saved in the My car page).
