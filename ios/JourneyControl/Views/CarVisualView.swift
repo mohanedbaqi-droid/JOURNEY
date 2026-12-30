@@ -68,7 +68,6 @@ struct CarVisualView: View {
                 if let t = LastTemps.cabin(state) {
                     tempBadge(Optional(t).map { "\(Int($0.rounded()))°" }, icon: "car.fill", color: .orange)
                         .position(x: carWidth * 0.5, y: carHeight * 0.31)
-                        .offset(y: -31) // about 5 mm higher
                 }
             }
             .frame(width: carWidth, height: carHeight)
