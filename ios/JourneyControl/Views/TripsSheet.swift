@@ -106,7 +106,7 @@ struct TripsSheet: View {
             Image(systemName: "car.fill")
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
-                .background(Color.purple, in: Circle())
+                .background(JourneyTheme.icon(.purple), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(timeText(trip.start)) ← \(timeText(trip.end))")
                     .font(.subheadline.bold().monospacedDigit())
@@ -144,7 +144,7 @@ struct TripsSheet: View {
             Image(systemName: "parkingsign")
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
-                .background(Color.blue, in: Circle())
+                .background(JourneyTheme.icon(.blue), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(JL("وقوف", "Stopped") + " \(Self.durationText(stop.duration))")
                     .font(.subheadline.bold())

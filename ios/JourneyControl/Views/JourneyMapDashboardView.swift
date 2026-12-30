@@ -174,7 +174,7 @@ struct JourneyMapDashboardView: View {
                 Annotation(selectedStop == stop ? Self.durationText(stop.duration) : "", coordinate: stop.coordinate, anchor: .bottom) {
                     Image(systemName: "parkingsign.circle.fill")
                         .font(selectedStop == stop ? .title : .title3)
-                        .foregroundStyle(.white, .blue)
+                        .foregroundStyle(.white, JourneyTheme.icon(.blue))
                 }
             }
             if vehicle.gpsValid {
@@ -308,7 +308,7 @@ struct JourneyMapDashboardView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "parkingsign.circle.fill")
-                                .font(.title2).foregroundStyle(.white, .blue).frame(width: 34)
+                                .font(.title2).foregroundStyle(.white, JourneyTheme.icon(.blue)).frame(width: 34)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("\(Self.timeText(stop.start)) ← \(Self.timeText(stop.end))")
                                     .font(.subheadline.bold().monospacedDigit())

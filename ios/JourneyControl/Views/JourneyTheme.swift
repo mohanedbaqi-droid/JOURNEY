@@ -8,6 +8,8 @@ enum JourneyTheme {
     static var accent: Color { HomeTheme.current.accentColor ?? classicAccent }
     /// Where the app used plain cyan.
     static var highlight: Color { HomeTheme.current.accentColor ?? .cyan }
+    /// An icon's own colour in the classic look, the theme's colour in the others.
+    static func icon(_ own: Color) -> Color { HomeTheme.current.accentColor ?? own }
     static var card: Color { HomeTheme.current.cardColor ?? ink.opacity(0.06) }
 
     private static let classicAccent = Color(uiColor: UIColor { traits in

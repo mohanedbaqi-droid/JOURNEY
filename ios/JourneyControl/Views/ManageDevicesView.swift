@@ -32,7 +32,7 @@ struct ManageDevicesView: View {
                                         .buttonStyle(.borderless)
                                 }
                                 if device.id == devices.selectedID {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(JourneyTheme.icon(.blue))
                                 }
                                 Button { editing = device } label: { Image(systemName: "pencil.circle") }
                                     .buttonStyle(.borderless)

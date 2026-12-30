@@ -1006,9 +1006,9 @@ struct ContentView: View {
     private func mainControls(_ device: DeviceProfile, state: VehicleState) -> some View {
         VStack(spacing: 12) {
             LazyVGrid(columns: columns, spacing: 12) {
-                largeControl(JL("قفل", "Lock"), subtitle: "Lock", icon: "lock.fill", tint: .blue, statusActive: mqtt.isButtonActive("lock", for: device.deviceID), feedbackKey: "lock") { mqtt.send(.lock, to: device.deviceID) }
-                largeControl(JL("فتح", "Unlock"), subtitle: "Unlock", icon: "lock.open.fill", tint: .green, statusActive: mqtt.isButtonActive("unlock", for: device.deviceID), feedbackKey: "unlock") { mqtt.send(.unlock, to: device.deviceID) }
-                largeControl(JL("تشغيل", "Start"), subtitle: "Remote start", icon: "power", tint: .orange, statusActive: mqtt.isButtonActive("start", for: device.deviceID), feedbackKey: "start") { confirmStart = true }
+                largeControl(JL("قفل", "Lock"), subtitle: "Lock", icon: "lock.fill", tint: JourneyTheme.icon(.blue), statusActive: mqtt.isButtonActive("lock", for: device.deviceID), feedbackKey: "lock") { mqtt.send(.lock, to: device.deviceID) }
+                largeControl(JL("فتح", "Unlock"), subtitle: "Unlock", icon: "lock.open.fill", tint: JourneyTheme.icon(.green), statusActive: mqtt.isButtonActive("unlock", for: device.deviceID), feedbackKey: "unlock") { mqtt.send(.unlock, to: device.deviceID) }
+                largeControl(JL("تشغيل", "Start"), subtitle: "Remote start", icon: "power", tint: JourneyTheme.icon(.orange), statusActive: mqtt.isButtonActive("start", for: device.deviceID), feedbackKey: "start") { confirmStart = true }
                 largeControl(JL("إنذار", "Alarm"), subtitle: "Alarm", icon: "bell.and.waves.left.and.right.fill", tint: .red, statusActive: mqtt.isButtonActive("alarm", for: device.deviceID), feedbackKey: "alarm") { mqtt.send(.horn, to: device.deviceID) }
             }
             // زر الطاقة تحت الأزرار وبعرض صف كامل، مثل حجم زرين متجاورين.
@@ -2479,8 +2479,8 @@ struct VehicleMapView: View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    mapCommandButton(JL("فتح", "Unlock"), icon: "lock.open.fill", tint: .green) { send(.unlock) }
-                    mapCommandButton(JL("قفل", "Lock"), icon: "lock.fill", tint: .blue) { send(.lock) }
+                    mapCommandButton(JL("فتح", "Unlock"), icon: "lock.open.fill", tint: JourneyTheme.icon(.green)) { send(.unlock) }
+                    mapCommandButton(JL("قفل", "Lock"), icon: "lock.fill", tint: JourneyTheme.icon(.blue)) { send(.lock) }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -2661,7 +2661,7 @@ struct VehicleMapView: View {
                 Annotation(stopLabel(stop), coordinate: stop.coordinate, anchor: .bottom) {
                     Image(systemName: "parkingsign.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.white, .blue)
+                        .foregroundStyle(.white, JourneyTheme.icon(.blue))
                 }
             }
             if let route {
@@ -2965,8 +2965,8 @@ private struct KeylessEntrySettingsView: View {
                 }
 
                 Section(JL("مسافات تقريبية", "Approximate distances")) {
-                    settingSlider(title: JL("مسافة الفتح", "Unlock distance"), value: $unlockDistance, range: 0.5...3.0, step: 0.5, tint: .green)
-                    settingSlider(title: JL("مسافة القفل", "Lock distance"), value: $lockDistance, range: 2.0...8.0, step: 0.5, tint: .orange)
+                    settingSlider(title: JL("مسافة الفتح", "Unlock distance"), value: $unlockDistance, range: 0.5...3.0, step: 0.5, tint: JourneyTheme.icon(.green))
+                    settingSlider(title: JL("مسافة القفل", "Lock distance"), value: $lockDistance, range: 2.0...8.0, step: 0.5, tint: JourneyTheme.icon(.orange))
                     Text(JL("القفل مضبوط على \(String(format: "%.1f", effectiveLockDistance)) م أو أكثر حتى لا يفتح ويقفل بسرعة.", "Lock distance is set to \(String(format: "%.1f", effectiveLockDistance)) m or more to prevent rapid locking and unlocking."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -2976,7 +2976,7 @@ private struct KeylessEntrySettingsView: View {
 
                 Section(JL("ثبات الإشارة", "Signal stability")) {
                     settingSlider(title: JL("تثبيت القرب قبل الفتح", "Confirm proximity before unlock"), value: $unlockHold, range: 2.0...8.0, step: 1.0, suffix: JL(" ث", " s"), tint: JourneyTheme.highlight)
-                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 0.0...30.0, step: 1.0, suffix: JL(" ث", " s"), tint: .orange)
+                    settingSlider(title: JL("تأخير القفل بعد الابتعاد", "Lock delay after departure"), value: $lockDelay, range: 0.0...30.0, step: 1.0, suffix: JL(" ث", " s"), tint: JourneyTheme.icon(.orange))
                 }
 
                 Section(JL("ريموت السيارة الاحتياطي", "Spare vehicle remote")) {
@@ -3025,8 +3025,8 @@ private struct KeylessEntrySettingsView: View {
                     .font(.subheadline.bold().monospacedDigit())
                     .foregroundStyle(liveEspRssi == nil ? .secondary : JourneyTheme.accent)
             }
-            calibrationRow(title: JL("مسافة الفتح", "Unlock point"), value: calNearRssi, target: .unlock, tint: .green)
-            calibrationRow(title: JL("مسافة القفل", "Lock point"), value: calFarRssi, target: .lock, tint: .orange)
+            calibrationRow(title: JL("مسافة الفتح", "Unlock point"), value: calNearRssi, target: .unlock, tint: JourneyTheme.icon(.green))
+            calibrationRow(title: JL("مسافة القفل", "Lock point"), value: calFarRssi, target: .lock, tint: JourneyTheme.icon(.orange))
             if !calibrationNote.isEmpty {
                 Text(calibrationNote).font(.footnote).foregroundStyle(.orange)
             }
@@ -3274,8 +3274,12 @@ private struct MQTTSettingsView: View {
                 }
                 if group == .look {
                 Section {
-                    Picker(JL("ثيم التطبيق", "App theme"), selection: $homeThemeName) {
-                        ForEach(HomeTheme.allCases) { Text($0.title).tag($0.rawValue) }
+                    NavigationLink { ThemePickerView() } label: {
+                        HStack {
+                            Text(JL("ثيم التطبيق", "App theme"))
+                            Spacer()
+                            Text((HomeTheme(rawValue: homeThemeName) ?? .classic).title).foregroundStyle(JourneyTheme.accent).lineLimit(1)
+                        }
                     }
                     if (HomeTheme(rawValue: homeThemeName) ?? .classic) == .classic {
                         Picker(JL("المظهر", "Appearance"), selection: $appearance) {
