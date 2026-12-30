@@ -106,7 +106,8 @@ struct ContentView: View {
                                     .ignoresSafeArea(edges: .top)
                             }
                             .overlay(alignment: .bottom) {
-                                Rectangle().fill(JourneyTheme.ink.opacity(0.08)).frame(height: 0.5)
+                                Rectangle().fill(homeTheme == .classic ? JourneyTheme.ink.opacity(0.08) : (homeTheme.accentColor ?? .cyan).opacity(0.6))
+                                    .frame(height: homeTheme == .classic ? 0.5 : 1.5)
                             }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -115,6 +116,7 @@ struct ContentView: View {
                         liquidTabBar
                     }
                     .tint(JourneyTheme.accent)
+                    .fontDesign(homeTheme == .classic ? nil : homeTheme.fontDesign)
                     .onAppear { if !device.deviceID.isEmpty { mqtt.prepareBluetooth(for: device.deviceID) } }
                 }
             }
@@ -417,6 +419,16 @@ struct ContentView: View {
                     .fill(Color.clear)
                     .frame(width: geo.size.width, height: barHeight)
                     .journeyTabBarGlass()
+                    .overlay {
+                        if homeTheme != .classic {
+                            RoundedRectangle(cornerRadius: min(homeTheme.cornerRadius, barHeight / 2))
+                                .fill((homeTheme.accentColor ?? .cyan).opacity(0.08))
+                                .overlay(RoundedRectangle(cornerRadius: min(homeTheme.cornerRadius, barHeight / 2))
+                                    .stroke(homeTheme.edge, lineWidth: homeTheme.edgeWidth))
+                                .frame(height: barHeight)
+                                .allowsHitTesting(false)
+                        }
+                    }
 
                 // The droplet: a glass lens under the selected tab. It slides
                 // with a springy (slightly overshooting) motion and stretches
@@ -1544,23 +1556,18 @@ private struct HUDControlView: View {
 
 private extension View {
     func glassCard(padding: CGFloat = 0) -> some View {
-        self
+        let theme = HomeTheme.current
+        let shape = RoundedRectangle(cornerRadius: theme.cornerRadius)
+        return self
             .padding(padding)
-            .background(HomeTheme.current.cardColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.ultraThinMaterial),
-                        in: RoundedRectangle(cornerRadius: 24))
+            .background(theme.cardColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.ultraThinMaterial), in: shape)
+            .shadow(color: theme.glow, radius: 8)
             .overlay(
-                RoundedRectangle(cornerRadius: 24)
-                    .stroke(
-                        LinearGradient(
-                            colors: [JourneyTheme.ink.opacity(0.42), JourneyTheme.highlight.opacity(0.12), JourneyTheme.ink.opacity(0.05)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
+                shape.stroke(theme.edge, lineWidth: theme.edgeWidth
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 24)
+                shape
                     .fill(LinearGradient(colors: [JourneyTheme.ink.opacity(0.08), .clear], startPoint: .top, endPoint: .center))
                     .allowsHitTesting(false)
             )
@@ -1597,7 +1604,7 @@ private struct ESPStatusView: View {
 
     var body: some View {
         let fresh = deviceID.flatMap { mqtt.freshStatuses[$0] }
-        List {
+        List { Group {
             Section {
                 boardHero
                 BigStats(items: [
@@ -1816,6 +1823,8 @@ private struct ESPStatusView: View {
                     .foregroundStyle(.secondary)
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
         .fileImporter(isPresented: $showingFirmwareImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             switch result {
@@ -2943,7 +2952,7 @@ private struct KeylessEntrySettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section {
                     Toggle(JL("تفعيل الدخول الذكي", "Enable smart entry"), isOn: $enabled)
                         .tint(JourneyTheme.accent)
@@ -2986,6 +2995,8 @@ private struct KeylessEntrySettingsView: View {
                         .foregroundStyle(.orange)
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("الدخول الذكي", "Smart entry"))
             .navigationBarTitleDisplayMode(.inline)
@@ -3252,7 +3263,7 @@ private struct MQTTSettingsView: View {
     }
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 if group == nil {
                     groupRows
                 } else {
@@ -3542,6 +3553,8 @@ private struct MQTTSettingsView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .id(language)
             .navigationTitle(JL("الإعدادات", "Settings"))
@@ -3719,7 +3732,7 @@ struct JourneyVersionRows: View {
 private struct SettingsAboutView: View {
     let vehicle: VehicleState
     var body: some View {
-        List {
+        List { Group {
             Section("Sayarti IQ") {
                 JourneyVersionRows(vehicle: vehicle, mainOverride: nil)
             }
@@ -3728,6 +3741,8 @@ private struct SettingsAboutView: View {
                 Label(JL("إعدادات الواجهة تُحفظ محلياً وتبقى بعد إعادة تشغيل التطبيق.", "Interface settings are saved locally and remain after restarting the app."), systemImage: "internaldrive.fill")
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
         .navigationTitle(JL("النظام والتحديث", "System and updates"))
     }

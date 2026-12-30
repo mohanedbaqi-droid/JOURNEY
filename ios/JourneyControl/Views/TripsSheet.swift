@@ -12,7 +12,7 @@ struct TripsSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            List { Group {
                 Section {
                     Picker(JL("اليوم", "Day"), selection: $day) {
                         ForEach(days, id: \.self) { d in Text(dayText(d)).tag(d) }
@@ -56,6 +56,8 @@ struct TripsSheet: View {
                     }
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("الرحلات والوقفات", "Trips & stops"))
             .navigationBarTitleDisplayMode(.inline)

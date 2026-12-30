@@ -45,7 +45,9 @@ struct CarCareView: View {
             case 2: MaintenanceView(deviceID: deviceID)
             case 3: BatteryHistoryView(deviceID: deviceID, vehicle: vehicle)
             case 4: SmartAssistantView(deviceID: deviceID, vehicle: vehicle)
-            case 5: List { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }.journeyThemedList()
+            case 5: List { Group { CarAlertsSection(deviceID: deviceID, vehicle: vehicle).id(deviceID) }
+.listRowBackground(JourneyRowBackground())
+}.journeyThemedList()
             default: FuelLogView(deviceID: deviceID, vehicle: vehicle)
             }
         }
@@ -70,7 +72,7 @@ struct FuelLogView: View {
     var body: some View {
         let entries = care.fuel(deviceID)
         let consumption = care.consumption(deviceID)
-        List {
+        List { Group {
             Section {
                 let shown = care.fuelShown(vehicle)
                 let liters: Double? = shown.map { Double($0.percent) / 100 * care.tankLiters }
@@ -168,6 +170,8 @@ struct FuelLogView: View {
                 Button(JL("إضافة تعبئة يدوياً", "Add a refuel manually"), systemImage: "plus.circle.fill") { addingManual = true }
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
         .onAppear {
             priceText = String(Int(care.pricePerLiter))
@@ -243,7 +247,7 @@ struct FuelEditSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 HStack {
                     Text(JL("اللترات", "Liters"))
                     Spacer()
@@ -268,6 +272,8 @@ struct FuelEditSheet: View {
                     Text(CarCareFormat.money(liters * price)).foregroundStyle(.secondary)
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -300,7 +306,7 @@ struct DrivingStatsView: View {
         let range = periodRange
         let s = stats(from: range.0, to: range.1)
         let liters = s.km * care.consumptionOrDefault(deviceID) / 100
-        List {
+        List { Group {
             Section {
                 Picker("", selection: $period) {
                     Text(JL("اليوم", "Today")).tag(0)
@@ -328,6 +334,8 @@ struct DrivingStatsView: View {
             }
             monthlySection(MonthlyReport.build(deviceID, month: MonthlyReport.monthStart(Date(), offset: -1)))
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
     }
 
@@ -389,7 +397,7 @@ struct MaintenanceView: View {
     @State private var editingItem: MaintenanceItem?
 
     var body: some View {
-        List {
+        List { Group {
             Section {
                 VStack(spacing: 2) {
                     Text(JL("العداد", "Odometer")).font(.caption).foregroundStyle(.secondary)
@@ -436,6 +444,8 @@ struct MaintenanceView: View {
                 }
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
         .sheet(item: $editingItem) { item in
             MaintenanceIntervalSheet(item: item) { km, months, lastKm, lastDate in
@@ -478,7 +488,7 @@ struct MaintenanceIntervalSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 HStack {
                     Text(JL("كل (كم)", "Every (km)"))
                     Spacer()
@@ -500,6 +510,8 @@ struct MaintenanceIntervalSheet: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(CarCareStore.maintenanceTitle(item.id))
             .navigationBarTitleDisplayMode(.inline)
@@ -525,7 +537,7 @@ struct BatteryHistoryView: View {
         let cutoff = Date().timeIntervalSince1970 - Double(days) * 86400
         let samples = care.battery(deviceID).filter { $0.t >= cutoff }
         let resting = samples.filter { !$0.running }
-        List {
+        List { Group {
             Section {
                 if vehicle.batteryVoltage > 0 {
                     HStack {
@@ -595,6 +607,8 @@ struct BatteryHistoryView: View {
                 Text(JL("قبل التشغيل ← أوطى نقطة وقت التشغيل. البطارية الزينة ما تنزل تحت 10 فولت تقريباً. إذا نزلت تحت 9.6 يوصلك تنبيه.", "Before start → lowest while cranking. A healthy battery stays above about 10 V. Below 9.6 V you get an alert."))
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
     }
 
@@ -630,7 +644,7 @@ struct SmartAssistantView: View {
 
     var body: some View {
         let report = AIAnalysisService.report(vehicle, deviceID: deviceID)
-        List {
+        List { Group {
             Section {
                 HStack(spacing: 16) {
                     ZStack {
@@ -689,6 +703,8 @@ struct SmartAssistantView: View {
                         "The assistant only analyses readings and history stored on the phone and never sends commands to the car. Not a final diagnosis."))
             }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .journeyThemedList()
     }
 

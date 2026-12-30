@@ -226,7 +226,7 @@ struct HomeLayoutView: View {
     @AppStorage(HomeSection.hiddenKey) private var hidden = ""
 
     var body: some View {
-        List {
+        List { Group {
             Section {
                 ForEach(HomeSection.ordered(order)) { section in
                     Toggle(section.title, isOn: Binding(
@@ -248,6 +248,8 @@ struct HomeLayoutView: View {
             }
             Button(JL("رجّع الترتيب الأصلي", "Restore the original order")) { order = ""; hidden = "" }
         }
+.listRowBackground(JourneyRowBackground())
+}
         .environment(\.editMode, .constant(.active))
         .journeyThemedList()
         .navigationTitle(JL("ترتيب الرئيسية", "Arrange home"))

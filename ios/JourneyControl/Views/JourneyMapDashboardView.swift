@@ -100,7 +100,7 @@ struct JourneyMapDashboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color.black)
+        .background { if HomeTheme.current == .classic { Color.black } else { ThemedHomeBackground(theme: HomeTheme.current) } }
         .onAppear { if let first = days.first, !days.contains(day) { day = first }; mqtt.refreshTrack(key) }
         .onChange(of: day) { _ in selectedTrip = nil; selectedStop = nil; tripCamera = .automatic }
     }
@@ -234,7 +234,7 @@ struct JourneyMapDashboardView: View {
                     summary(JL("وقت القيادة", "Driving"), Self.durationText(a.trips.reduce(0) { $0 + $1.duration }))
                 }
                 .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: HomeTheme.current.cornerRadius * 0.6).fill(JourneyTheme.card))
                 .padding(.horizontal, 12)
 
                 if !a.trips.isEmpty {
@@ -277,7 +277,7 @@ struct JourneyMapDashboardView: View {
             if selectedTrip == trip { Image(systemName: "checkmark.circle.fill").foregroundStyle(.orange) }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(selectedTrip == trip ? 0.12 : 0.06)))
+        .background(RoundedRectangle(cornerRadius: HomeTheme.current.cornerRadius * 0.6).fill(selectedTrip == trip ? JourneyTheme.highlight.opacity(0.22) : JourneyTheme.card))
         .padding(.horizontal, 12)
     }
 
@@ -321,7 +321,7 @@ struct JourneyMapDashboardView: View {
                             } label: { Image(systemName: "map").foregroundStyle(JourneyTheme.highlight) }
                         }
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(selectedStop == stop ? 0.12 : 0.06)))
+                        .background(RoundedRectangle(cornerRadius: HomeTheme.current.cornerRadius * 0.6).fill(selectedStop == stop ? JourneyTheme.highlight.opacity(0.22) : JourneyTheme.card))
                         .padding(.horizontal, 12)
                     }
                     .buttonStyle(.plain)
@@ -385,7 +385,7 @@ struct JourneyMapDashboardView: View {
                     }
                 }
                 .padding(14)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: HomeTheme.current.cornerRadius * 0.6).fill(JourneyTheme.card))
                 .padding(.horizontal, 12)
 
                 HStack {
@@ -411,7 +411,7 @@ struct JourneyMapDashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: HomeTheme.current.cornerRadius * 0.6).fill(JourneyTheme.card))
     }
 
     private func summary(_ title: String, _ value: String) -> some View {

@@ -10,12 +10,14 @@ struct NFCAccessView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 iphoneSection
                 credentialsSection
                 safetySection
                 recentEventsSection
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .scrollContentBackground(.hidden)
             .background { JourneyWallpaperView() }
@@ -241,7 +243,7 @@ private struct AddNFCCredentialView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section(JL("المفتاح", "Key")) {
                     TextField(JL("مثال: بطاقة أبو سيف", "Example: Abu Saif's card"), text: $name)
                     Picker(JL("النوع", "Type"), selection: $kind) {
@@ -264,6 +266,8 @@ private struct AddNFCCredentialView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("إضافة مفتاح NFC", "Add NFC key"))
             .navigationBarTitleDisplayMode(.inline)
@@ -296,7 +300,7 @@ private struct EditNFCCredentialView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section(JL("معلومات المفتاح", "Key details")) {
                     TextField(JL("الاسم", "Name"), text: $draft.name)
                     LabeledContent(JL("النوع", "Type"), value: draft.kind.title)
@@ -314,6 +318,8 @@ private struct EditNFCCredentialView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("تعديل المفتاح", "Edit key"))
             .navigationBarTitleDisplayMode(.inline)

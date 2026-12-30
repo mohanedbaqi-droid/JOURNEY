@@ -11,7 +11,7 @@ struct ManageDevicesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            List { Group {
                 Section {
                     ForEach(devices.devices) { device in
                         Button {
@@ -47,6 +47,8 @@ struct ManageDevicesView: View {
                             "Add the car first, then link its device."))
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("السيارات", "Cars"))
             .toolbar {
@@ -98,7 +100,7 @@ private struct AddCarView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section(JL("السيارة", "Car")) {
                     Picker(JL("الماركة", "Brand"), selection: $brand) {
                         Text(JL("اختار", "Choose")).tag("")
@@ -132,6 +134,8 @@ private struct AddCarView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("إضافة سيارة", "Add a car"))
             .onChange(of: brand) { _, _ in modelKey = ""; year = 0 }
@@ -171,7 +175,7 @@ struct LinkDeviceView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            List { Group {
                 Section {
                     if proximity.discoveredDevices.isEmpty {
                         HStack {
@@ -213,6 +217,8 @@ struct LinkDeviceView: View {
                     Section { Text(JLStored(errorText)).foregroundStyle(.red) }
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(JL("ربط الجهاز", "Link the device"))
             .toolbar {
@@ -240,7 +246,7 @@ private struct EditCarView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section(JL("السيارة", "Car")) {
                     TextField(JL("الاسم", "Name"), text: $car.name)
                     TextField(JL("الشركة", "Make"), text: $car.make).autocorrectionDisabled()
@@ -283,6 +289,8 @@ private struct EditCarView: View {
                             "Without a photo, a Dodge Journey shows its own picture and other cars the drawn car in your colour."))
                 }
             }
+.listRowBackground(JourneyRowBackground())
+}
             .journeyThemedList()
             .navigationTitle(car.name)
             .navigationBarTitleDisplayMode(.inline)
