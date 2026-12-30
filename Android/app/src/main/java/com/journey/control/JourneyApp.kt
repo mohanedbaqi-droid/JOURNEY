@@ -662,6 +662,19 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  "OFF_OR_SLEEP"->L("طافي / CAN نايم","Off / CAN asleep")
  else->L("غير معروف","Unknown")
 }
+/** One code that went away: "end|code|since|c or s". */
+@Composable private fun FaultRow(entry:String){
+ val p=entry.split("|");if(p.size<4)return
+ val ink=MaterialTheme.colorScheme.onSurface
+ fun date(v:String)=v.toLongOrNull()?.takeIf{it>0}?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(java.util.Date(it*1000))}
+ val e=TroubleCodes.describe(English.current,p[1])
+ Column(Modifier.padding(bottom=8.dp)){
+  Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp)
+  date(p[2])?.let{Text(L("ظهر","First seen")+" $it",fontSize=12.sp,color=ink.copy(alpha=.7f))}
+  Text((if(p[3]=="c")L("انمسح","Cleared")else L("راح وحده","Went by itself"))+" "+date(p[0]).orEmpty(),fontSize=12.sp,color=if(p[3]=="c")ink.copy(alpha=.7f)else Color(0xFF22C55E))
+ }
+}
+
 /** The date a code was first seen, from "P0365=epoch,…". */
 private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNull{it.substringBefore("=")==code}
  ?.substringAfter("=")?.toLongOrNull()?.takeIf{it>0}
@@ -706,7 +719,9 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
   Row2(L("قطعة OBD","OBD adapter"),if(on&&s.obdConnected)L("متصلة","Connected")else L("بانتظار الاتصال","Waiting"))
  }
  GlassCard{
-  Folded(L("المسح السابق","Earlier clears")){
+  Folded(L("سجل الأخطاء","Fault history")){
+   if(s.dtcHist.isNotBlank())s.dtcHist.split(";").forEach{FaultRow(it)}
+   else{
    if(s.dtcLog.isBlank())Text(L("ماكو سجل","Nothing yet"),fontSize=12.sp,color=ink.copy(alpha=.6f))
   // 2.4.244: what was cleared, newest first ("epoch|stored|pending;...").
   s.dtcLog.split(";").forEach{entry->val p=entry.split("|");if(p.size>=3){
@@ -715,6 +730,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
    (p[1].codes()+p[2].codes()).distinct().forEach{c->val e=TroubleCodes.describe(English.current,c);Text("${e.code} • ${e.title}",fontSize=12.sp,color=ink.copy(alpha=.8f))
     p.getOrNull(3)?.let{codeSeen(it,c)}?.let{Text(L("ظهر","First seen")+" $it",fontSize=11.sp,color=ink.copy(alpha=.55f))}}
   }}
+   }
   }
  }
  GlassCard{

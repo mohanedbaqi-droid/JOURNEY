@@ -2278,17 +2278,23 @@ private struct OBDStatusView: View {
         VStack(alignment: .leading, spacing: 12) {
             DisclosureGroup(isExpanded: $showPast) {
                 VStack(alignment: .leading, spacing: 10) {
-                    if pastClears.isEmpty {
-                        Text(JL("ماكو سجل", "Nothing yet")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    ForEach(pastClears, id: \.self) { entry in
-                        pastClear(entry)
+                    if !vehicle.dtcHist.isEmpty {
+                        ForEach(Array(vehicle.dtcHist.split(separator: ";").map(String.init).enumerated()), id: \.offset) { item in
+                            pastCode(item.element)
+                        }
+                    } else {
+                        if pastClears.isEmpty {
+                            Text(JL("ماكو سجل", "Nothing yet")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(pastClears, id: \.self) { entry in
+                            pastClear(entry)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
             } label: {
-                Label(JL("المسح السابق", "Earlier clears"), systemImage: "clock.arrow.circlepath")
+                Label(JL("سجل الأخطاء", "Fault history"), systemImage: "clock.arrow.circlepath")
             }
             Divider()
             DisclosureGroup(isExpanded: $showDetails) {
@@ -2300,6 +2306,22 @@ private struct OBDStatusView: View {
         .font(.subheadline)
         .padding(14)
         .background(JourneyTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// One code that went away: "end|code|since|c or s".
+    @ViewBuilder private func pastCode(_ entry: String) -> some View {
+        let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        if parts.count >= 4 {
+            let e = TroubleCodeDictionary.describe(parts[1])
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(e.code) — \(e.title)").font(.subheadline.bold())
+                if !clearedTime(parts[2]).isEmpty {
+                    Text(JL("ظهر ", "First seen ") + clearedTime(parts[2])).font(.caption).foregroundStyle(.secondary)
+                }
+                Text((parts[3] == "c" ? JL("انمسح ", "Cleared ") : JL("راح وحده ", "Went by itself ")) + clearedTime(parts[0]))
+                    .font(.caption).foregroundStyle(parts[3] == "c" ? Color.secondary : Color.green)
+            }
+        }
     }
 
     @ViewBuilder private func pastClear(_ entry: String) -> some View {

@@ -30,7 +30,7 @@ data class VehicleState(
     val fuelRaw:Int?=null, val obdClearing:Boolean=false,
     // 2.4.137 parity: fault codes by type, vehicle events, tyres, outside temperature, cluster range
     val pendingCodes:String="", val permanentCodes:String="", val dtcBusy:Boolean=false, val dtcResult:String="",
-    val dtcLog:String="", val dtcSince:String="", val dtcAuto:Boolean?=null,
+    val dtcLog:String="", val dtcSince:String="", val dtcHist:String="", val dtcAuto:Boolean?=null,
     val eventId:String="", val eventType:String="", val eventText:String="",
     val tirePsi:List<Double> = emptyList(), val outsideTemp:Int?=null, val cabinTemp:Double?=null, val rangeKm:Int?=null
 ) {
@@ -116,7 +116,7 @@ object JourneyStateDecoder {
             obdClearing=b("obdClearInProgress",fallback=old.obdClearing),
             pendingCodes=t("obdPendingDiagnosticCodes",fallback=old.pendingCodes),permanentCodes=t("obdPermanentDiagnosticCodes",fallback=old.permanentCodes),
             dtcBusy=b("obdDtcBusy",fallback=old.dtcBusy),dtcResult=t("obdDtcResult",fallback=old.dtcResult),
-            dtcLog=t("dtcLog",fallback=old.dtcLog),dtcSince=t("dtcSince",fallback=old.dtcSince),dtcAuto=if(j.has("dtcAuto"))j.optBoolean("dtcAuto") else old.dtcAuto,
+            dtcLog=t("dtcLog",fallback=old.dtcLog),dtcSince=t("dtcSince",fallback=old.dtcSince),dtcHist=t("dtcHist",fallback=old.dtcHist),dtcAuto=if(j.has("dtcAuto"))j.optBoolean("dtcAuto") else old.dtcAuto,
             eventId=t("vehicleEventId"),eventType=t("vehicleEventType"),eventText=t("vehicleEventText"),
             tirePsi=if(obd)(j.optJSONArray("tp")?.let{a->(0 until a.length()).map{a.optDouble(it)}.takeIf{it.size==4}}?:old.tirePsi.takeIf{!j.has("ot")}.orEmpty()) else old.tirePsi,
             outsideTemp=if(obd)(if(j.has("oat"))j.optInt("oat") else old.outsideTemp.takeIf{!j.has("ot")}) else old.outsideTemp,

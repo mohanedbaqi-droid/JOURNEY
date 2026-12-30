@@ -166,6 +166,8 @@ struct VehicleState: Codable {
     var dtcLog = ""
     /// "P0365=epoch,…": when each current code was first seen (firmware 13.75).
     var dtcSince = ""
+    /// "end|code|since|c or s;…", newest first (firmware 13.76).
+    var dtcHist = ""
     var dtcAuto: Bool? = nil
     var pendingCodes: [String] { obdPendingDiagnosticCodes.split(separator: ",").map { String($0) }.filter { !$0.isEmpty } }
     var permanentCodes: [String] { obdPermanentDiagnosticCodes.split(separator: ",").map { String($0) }.filter { !$0.isEmpty } }
@@ -249,7 +251,7 @@ struct VehicleState: Codable {
         case gpsValid, latitude, longitude, gpsSpeed, gpsCourse, gpsTime, roadLimit, obdConnected, obdStatus, obdResponseRate, obdTotalResponses, obdScanProgress, obdScannedPids, obdSupportedPids, obdStandardScanComplete, obdCurrentPid, obdLastReply, obdAdapterName, obdDiscoveredAdapters, obdDiscoveredWifiNetworks, obdDiscoveryKind, obdDiscoveryReset, obdDiscoveryDone, obdClearInProgress
         case rpm, speedKph, coolantC, intakeAirC, engineLoadPercent, throttlePercent, fuelLevelPercent, fuelLevelValid, engineRuntimeSeconds, controlVoltage
         case batteryVoltage, canAwake, ignitionState, diagnosticCodes
-        case obdPendingDiagnosticCodes, obdPermanentDiagnosticCodes, obdDtcBusy, obdDtcResult, obdDtcAgeSec, dtcLog, dtcSince, dtcAuto
+        case obdPendingDiagnosticCodes, obdPermanentDiagnosticCodes, obdDtcBusy, obdDtcResult, obdDtcAgeSec, dtcLog, dtcSince, dtcHist, dtcAuto
         case lastEvent, uptimeSeconds, remotePulseMs, remoteWakeDelayMs, remotePowerOffDelayMs, hudBrightness, otaAddress, wifiEnabled, wifiConnected, wifiSSID, wifiRSSI, wifiIP, wifiStatus, cloudConnected, wifiDiscoveredNetworks, wifiDiscoveryReset, wifiDiscoveryDone, maintenanceMode, powerSaveMode, powerSaveIdleMinutes, powerSaveActive
     }
 
@@ -407,6 +409,7 @@ struct VehicleState: Codable {
         obdDtcAgeSec = try box.decodeIfPresent(Int.self, forKey: .obdDtcAgeSec) ?? -1
         dtcLog = try box.decodeIfPresent(String.self, forKey: .dtcLog) ?? ""
         dtcSince = try box.decodeIfPresent(String.self, forKey: .dtcSince) ?? ""
+        dtcHist = try box.decodeIfPresent(String.self, forKey: .dtcHist) ?? ""
         dtcAuto = try box.decodeIfPresent(Bool.self, forKey: .dtcAuto)
         tirePsi = (try? compact.decodeIfPresent([Double].self, forKey: .tirePsi)) ?? []
         outsideTempC = try? compact.decodeIfPresent(Int.self, forKey: .outsideTemp)
