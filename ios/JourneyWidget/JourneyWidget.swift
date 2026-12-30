@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -398,5 +399,29 @@ struct JourneyHomeWidget: Widget {
     var body: some Widget {
         JourneyHomeWidget()
         JourneyVehicleLiveActivity()
+        JourneyLockControl()
+        JourneyUnlockControl()
+    }
+}
+
+struct JourneyLockControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "JourneyLockControl") {
+            ControlWidgetButton(action: JourneyControlLockIntent()) {
+                Label("قفل السيارة", systemImage: "lock.fill")
+            }
+        }
+        .displayName("قفل السيارة")
+    }
+}
+
+struct JourneyUnlockControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "JourneyUnlockControl") {
+            ControlWidgetButton(action: JourneyControlUnlockIntent()) {
+                Label("فتح السيارة", systemImage: "lock.open.fill")
+            }
+        }
+        .displayName("فتح السيارة")
     }
 }

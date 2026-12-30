@@ -50,7 +50,7 @@ struct JourneyWallpaperView: View {
     @AppStorage(HomeTheme.key) private var themeName = HomeTheme.classic.rawValue
 
     var body: some View {
-        if let theme = HomeTheme(rawValue: themeName), theme != .classic {
+        if let theme = HomeTheme(rawValue: themeName)?.resolved, theme != .classic {
             ThemedHomeBackground(theme: theme).allowsHitTesting(false).accessibilityHidden(true)
         } else {
             classic

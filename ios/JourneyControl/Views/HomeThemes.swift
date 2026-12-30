@@ -6,10 +6,17 @@ import MapKit
 /// as it was; the others only change how the car, its readings and the
 /// commands are drawn — the commands themselves are the same.
 enum HomeTheme: String, CaseIterable, Identifiable {
-    case classic, calm, light, sport, gold, carbon, glass, map, silver, ocean, sunset, forest
+    case classic, calm, light, sport, gold, carbon, glass, map, silver, ocean, sunset, forest, auto
 
     static let key = "journey.settings.homeTheme"
     var id: String { rawValue }
+
+    /// What is really drawn: "auto" is light from 6 to 18 and calm otherwise.
+    var resolved: HomeTheme {
+        guard self == .auto else { return self }
+        let hour = Calendar.current.component(.hour, from: Date())
+        return (6..<18).contains(hour) ? .light : .calm
+    }
 
     var title: String {
         switch self {
@@ -25,13 +32,14 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         case .ocean: return JL("أزرق البحر", "Ocean")
         case .sunset: return JL("غروب", "Sunset")
         case .forest: return JL("أخضر غامق", "Forest")
+        case .auto: return JL("تلقائي (فاتح نهاراً وغامق ليلاً)", "Automatic (light by day)")
         }
     }
 
     /// A themed look fixes light or dark; classic follows the appearance setting.
     var scheme: ColorScheme? {
         switch self {
-        case .classic: return nil
+        case .classic, .auto: return nil
         case .light: return .light
         case .calm, .sport, .gold, .carbon, .glass, .map, .silver, .ocean, .sunset, .forest: return .dark
         }
@@ -39,13 +47,13 @@ enum HomeTheme: String, CaseIterable, Identifiable {
 }
 
 extension HomeTheme {
-    static var current: HomeTheme { HomeTheme(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .classic }
+    static var current: HomeTheme { (HomeTheme(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .classic).resolved }
 
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
 
     var accentColor: Color? {
         switch self {
-        case .classic: return nil
+        case .classic, .auto: return nil
         case .calm: return Self.rgb(0.55, 0.72, 0.95)
         case .light: return Self.rgb(0.15, 0.39, 0.92)
         case .sport, .map: return Self.rgb(0.13, 0.80, 0.93)
@@ -62,7 +70,7 @@ extension HomeTheme {
     /// The bar at the top of every page.
     var surfaceColor: Color? {
         switch self {
-        case .classic: return nil
+        case .classic, .auto: return nil
         case .calm: return .black
         case .light: return Self.rgb(0.93, 0.95, 0.97)
         case .sport: return Self.rgb(0.04, 0.08, 0.15)
@@ -79,7 +87,7 @@ extension HomeTheme {
 
     var cardColor: Color? {
         switch self {
-        case .classic: return nil
+        case .classic, .auto: return nil
         case .light: return .white
         case .gold: return Self.rgb(0.91, 0.78, 0.47).opacity(0.09)
         case .glass, .ocean, .sunset, .forest: return .white.opacity(0.12)
@@ -93,7 +101,7 @@ private struct JourneyThemedList: ViewModifier {
     @AppStorage(HomeTheme.key) private var name = HomeTheme.classic.rawValue
 
     func body(content: Content) -> some View {
-        let theme = HomeTheme(rawValue: name) ?? .classic
+        let theme = (HomeTheme(rawValue: name) ?? .classic).resolved
         content
             .scrollContentBackground(theme == .classic ? .automatic : .hidden)
             .background { if theme != .classic { ThemedHomeBackground(theme: theme) } }

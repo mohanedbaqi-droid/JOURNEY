@@ -113,6 +113,36 @@ struct JourneyActivityUnlockIntent: LiveActivityIntent {
     }
 }
 
+// Control Centre and the Action button. LiveActivityIntent makes iOS run these
+// in the app's process, which holds the enrolled connection to the car.
+struct JourneyControlLockIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "قفل السيارة (مركز التحكم)"
+    static var openAppWhenRun = false
+    static var isDiscoverable = false
+
+    @MainActor func perform() async throws -> some IntentResult {
+        #if JOURNEY_APP
+        if let id = JourneyWidgetStore.read()?.deviceID { await JourneyWidgetActions.run("lock", deviceID: id) }
+        #endif
+        return .result()
+    }
+}
+
+struct JourneyControlUnlockIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "فتح السيارة (مركز التحكم)"
+    static var openAppWhenRun = false
+    static var isDiscoverable = false
+    // Opening the car asks for the phone to be unlocked first.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @MainActor func perform() async throws -> some IntentResult {
+        #if JOURNEY_APP
+        if let id = JourneyWidgetStore.read()?.deviceID { await JourneyWidgetActions.run("unlock", deviceID: id) }
+        #endif
+        return .result()
+    }
+}
+
 #if JOURNEY_APP
 // App-process execution reuses the enrolled phone identity and its existing BLE connection.
 extension JourneyLockIntent: ForegroundContinuableIntent {}

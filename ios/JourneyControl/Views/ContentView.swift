@@ -39,7 +39,9 @@ struct ContentView: View {
     @AppStorage("journey.demo.engine") private var demoEngine = false
     @AppStorage("journey.settings.appearance") private var appAppearance = "dark"
     @AppStorage(HomeTheme.key) private var homeThemeName = HomeTheme.classic.rawValue
-    private var homeTheme: HomeTheme { HomeTheme(rawValue: homeThemeName) ?? .classic }
+    private var homeTheme: HomeTheme { (HomeTheme(rawValue: homeThemeName) ?? .classic).resolved }
+    @AppStorage(HomeSection.orderKey) private var homeOrder = ""
+    @AppStorage(HomeSection.hiddenKey) private var homeHidden = ""
     @AppStorage("journey.settings.textSize") private var appTextSize = "normal"
     @AppStorage("journey.settings.language") private var appLanguage = "ar"
     @AppStorage("journey.settings.speedUnit") private var appSpeedUnit = "kmh"
@@ -94,7 +96,7 @@ struct ContentView: View {
                             overviewPage(device: device, vehicle: vehicle)
                         }
                     }
-                    .id(homeThemeName)
+                    .id("\(homeThemeName)-\(homeTheme.rawValue)")
                     .safeAreaInset(edge: .top, spacing: 0) {
                         deviceHeader(device, vehicle: vehicle)
                             .padding(.horizontal)
@@ -293,35 +295,15 @@ struct ContentView: View {
 
     // الصفحة الأولى تبقى واجهة JOURNEY الأساسية: السيارة وحالتها المختصرة.
     private func overviewPage(device: DeviceProfile, vehicle: VehicleState) -> some View {
-        ScrollView {
+        let hidden = HomeSection.hidden(homeHidden)
+        return ScrollView {
             VStack(spacing: 18) {
-                AnyView(quickNavigation)
-                if homeTheme == .classic {
-                    AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
-                    AnyView(statusStrip(vehicle))
+                if !device.deviceID.isEmpty && !demoEnabled {
+                    CommandStatusBanner(deviceID: device.deviceID)
+                    StaleDataBanner(deviceID: device.deviceID, online: vehicle.online)
                 }
-                if device.deviceID.isEmpty {
-                    if let car = devices.selectedDevice {
-                        AnyView(linkDeviceButton(car))
-                    } else {
-                        AnyView(addCarButton)
-                    }
-                    if homeTheme == .classic {
-                        AnyView(mainControls(device, state: vehicle).disabled(true).opacity(0.45))
-                        AnyView(sampleTelemetryCard)
-                    } else {
-                        AnyView(themedHome(device, state: vehicle).disabled(true).opacity(0.6))
-                    }
-                } else {
-                    if homeTheme == .classic {
-                        AnyView(mainControls(device, state: vehicle))
-                        AnyView(telemetryCard(vehicle))
-                    } else {
-                        AnyView(themedHome(device, state: vehicle))
-                    }
-                    AnyView(keylessEntryCard)
-                    AnyView(systemHealthCard(device: device, state: vehicle))
-                    AnyView(ownerManagementCard(device: device, state: vehicle))
+                ForEach(HomeSection.ordered(homeOrder).filter { !hidden.contains($0) }) { section in
+                    AnyView(homeSection(section, device: device, vehicle: vehicle))
                 }
                 if let error = mqtt.lastError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -341,6 +323,46 @@ struct ContentView: View {
             .padding(.top, 12)
         }
         .background { if homeTheme != .classic { ThemedHomeBackground(theme: homeTheme) } }
+    }
+
+    @ViewBuilder
+    private func homeSection(_ section: HomeSection, device: DeviceProfile, vehicle: VehicleState) -> some View {
+        let linked = !device.deviceID.isEmpty
+        switch section {
+        case .shortcuts:
+            quickNavigation
+        case .main:
+            VStack(spacing: 18) {
+                if homeTheme == .classic {
+                    AnyView(JourneySelectedCarView(state: vehicle).padding(.horizontal, -14))
+                    AnyView(statusStrip(vehicle))
+                }
+                if !linked {
+                    if let car = devices.selectedDevice {
+                        AnyView(linkDeviceButton(car))
+                    } else {
+                        AnyView(addCarButton)
+                    }
+                }
+                if homeTheme == .classic {
+                    AnyView(mainControls(device, state: vehicle).disabled(!linked).opacity(linked ? 1 : 0.45))
+                } else {
+                    AnyView(themedHome(device, state: vehicle).disabled(!linked).opacity(linked ? 1 : 0.6))
+                }
+            }
+        case .findCar:
+            if linked { FindCarCard(deviceID: device.deviceID, state: vehicle).id(device.deviceID) }
+        case .readings:
+            if homeTheme == .classic {
+                if linked { telemetryCard(vehicle) } else { sampleTelemetryCard }
+            }
+        case .keyless:
+            if linked { keylessEntryCard }
+        case .health:
+            if linked { systemHealthCard(device: device, state: vehicle) }
+        case .owners:
+            if linked { ownerManagementCard(device: device, state: vehicle) }
+        }
     }
 
     /// The same commands as mainControls, drawn by the chosen theme.
@@ -3155,6 +3177,14 @@ private struct MQTTSettingsView: View {
                     }
                 } header: {
                     Label(JL("المظهر واللغة", "Appearance and language"), systemImage: "paintbrush.pointed.fill")
+                }
+
+                Section {
+                    NavigationLink {
+                        HomeLayoutView()
+                    } label: {
+                        Label(JL("ترتيب الرئيسية", "Arrange home"), systemImage: "arrow.up.arrow.down")
+                    }
                 }
 
                 JourneyWallpaperSettingsSection()
