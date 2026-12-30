@@ -19,10 +19,41 @@ enum TroubleCodeDictionary {
         }
         if code.hasPrefix("P030") {
             return Entry(code: code, title: JL("تقطيع (Misfire) بسلندر \(code.suffix(1))", "Misfire in cylinder \(code.suffix(1))"),
-                         advice: JL("افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", "Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes."),
+                         advice: JL("افحص البلكة والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", "Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes."),
                          severity: .urgent)
         }
+        // 2.4.245: the full list (DTC/dtc.json). P1 codes are the maker's own,
+        // so the Dodge list is used only for a Dodge, Chrysler or Jeep.
+        let english = list.g[code] ?? (chryslerCar() ? list.dodge[code] : nil)
+        if let english {
+            let own = list.ar[code]
+            let title = JL(own?.first ?? "\(systemTitle(code)) — \(english)", english)
+            let advice = own.flatMap { $0.count > 1 && !$0[1].isEmpty ? $0[1] : nil }
+            return Entry(code: code, title: title,
+                         advice: JL(advice ?? "اعرضه على الفحص حتى يحدد السبب بالضبط.", "Have it checked to find the exact cause."),
+                         severity: .check)
+        }
         return Entry(code: code, title: systemTitle(code), advice: JL("كود عام. اعرضه على الفحص حتى يحدد السبب بالضبط.", "General code. Have it checked to find the exact cause."), severity: .check)
+    }
+
+    private struct List: Decodable {
+        var g: [String: String] = [:]
+        var dodge: [String: String] = [:]
+        var ar: [String: [String]] = [:]
+    }
+
+    private static let list: List = {
+        guard let url = Bundle.main.url(forResource: "dtc", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let list = try? JSONDecoder().decode(List.self, from: data) else { return List() }
+        return list
+    }()
+
+    private static func chryslerCar() -> Bool {
+        let selected = UserDefaults.standard.string(forKey: "journey.selected-device.v1")
+        let cars = CarProfiles.all
+        let make = (cars.first { $0.id.uuidString == selected } ?? cars.first)?.make.lowercased() ?? ""
+        return ["dodge", "chrysler", "jeep"].contains { make.contains($0) }
     }
 
     private static func systemTitle(_ code: String) -> String {
@@ -40,7 +71,7 @@ enum TroubleCodeDictionary {
         switch chars[2] {
         case "0", "1": system = JL("قياس الهواء والوقود", "Fuel and air metering")
         case "2": system = JL("دائرة البخاخات والوقود", "Fuel injector circuit")
-        case "3": system = JL("الاحتراق والبواجي (Misfire)", "Ignition / misfire")
+        case "3": system = JL("الإشعال أو التوقيت", "Ignition or timing")
         case "4": system = JL("نظام العوادم والانبعاثات", "Emission controls")
         case "5": system = JL("السرعة والسلانسي (Idle)", "Speed and idle control")
         case "6": system = JL("كمبيوتر المحرك ودوائره", "Engine computer and circuits")
@@ -71,7 +102,7 @@ enum TroubleCodeDictionary {
         "P0171": ("الخلطة فقيرة (هواء زايد)", "System too lean (bank 1)", "افحص تهريب الفاكيوم، فلتر البانزين، والبخاخات.", "Check for vacuum leaks, the fuel filter and injectors.", .check),
         "P0172": ("الخلطة غنية (بانزين زايد)", "System too rich (bank 1)", "افحص البخاخات وحساس الهواء وضغط البانزين.", "Check injectors, the air sensor and fuel pressure.", .check),
         "P0174": ("الخلطة فقيرة (الجهة الثانية)", "System too lean (bank 2)", "افحص تهريب الفاكيوم وضغط البانزين.", "Check for vacuum leaks and fuel pressure.", .check),
-        "P0300": ("تقطيع عشوائي بأكثر من سلندر", "Random/multiple cylinder misfire", "افحص البواجي والكويلات والبانزين. لا تضغط على المحرك.", "Check plugs, coils and fuel. Go easy on the engine.", .urgent),
+        "P0300": ("تقطيع عشوائي بأكثر من سلندر", "Random/multiple cylinder misfire", "افحص البلكات والكويلات والبانزين. لا تضغط على المحرك.", "Check plugs, coils and fuel. Go easy on the engine.", .urgent),
         "P0325": ("حساس الطرق (Knock) عاطل", "Knock sensor circuit", "افحص حساس الطرق وأسلاكه.", "Check the knock sensor and wiring.", .check),
         "P0335": ("حساس الكرنك عاطل", "Crankshaft position sensor circuit", "بدّله قريباً، ممكن السيارة تطفي أو ما تشتغل.", "Replace soon: the engine may stall or not start.", .urgent),
         "P0340": ("حساس الكام عاطل", "Camshaft position sensor circuit", "بدّله قريباً، ممكن السيارة ما تشتغل.", "Replace soon: the engine may not start.", .urgent),

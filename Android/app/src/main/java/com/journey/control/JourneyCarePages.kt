@@ -89,7 +89,7 @@ object CarAnalysis {
             out += Insight(t("البانزين قليل", "Fuel is low"), "${s.fuel}% • " + t("يكفي تقريباً ${f0(km)} كم", "about ${f0(km)} km left"), t("تعبئة كاملة تكلف تقريباً ", "A full tank costs about ") + CarCare.money(c, fill), 1)
         }
         CarCare.measuredConsumption()?.let { m ->
-            if (m > 15.5) out += Insight(t("صرف البانزين عالي", "High fuel consumption"), f1(m) + t(" لتر/100 كم", " L/100 km"), t("افحص هوا التايرات وفلتر الهواء والبواجي، وخفف الدعس.", "Check tyre pressure, air filter and plugs; drive gentler."), 1)
+            if (m > 15.5) out += Insight(t("صرف البانزين عالي", "High fuel consumption"), f1(m) + t(" لتر/100 كم", " L/100 km"), t("افحص هوا التايرات وفلتر الهواء والبلكات، وخفف الدعس.", "Check tyre pressure, air filter and plugs; drive gentler."), 1)
             else out += Insight(t("معدل الصرف", "Fuel consumption"), f1(m) + t(" لتر/100 كم", " L/100 km") + " • " + CarCare.money(c, m / 100 * CarCare.price) + t(" للكيلومتر", " per km"), t("محسوب من التعبئات أو نزول الخزان.", "Measured from refuels or the tank going down."), 0)
         }
         val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }

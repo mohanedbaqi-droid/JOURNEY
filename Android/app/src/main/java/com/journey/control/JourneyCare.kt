@@ -290,7 +290,7 @@ object CarCare {
         "oil_filter" -> if (en) JourneyI18n.t("Oil filter") else "فلتر الدهن"
         "air_filter" -> if (en) JourneyI18n.t("Air filter") else "فلتر الهواء"
         "ac_filter" -> if (en) JourneyI18n.t("Cabin (A/C) filter") else "فلتر المبردة"
-        "spark_plugs" -> if (en) JourneyI18n.t("Spark plugs") else "البواجي"
+        "spark_plugs" -> if (en) JourneyI18n.t("Spark plugs") else "البلكات"
         "brakes" -> if (en) JourneyI18n.t("Brakes and pads") else "فحص الفرامل والصفايح"
         "transmission" -> if (en) JourneyI18n.t("Transmission fluid") else "زيت الگير"
         "coolant" -> if (en) JourneyI18n.t("Coolant") else "ماي الراديتر (كولنت)"
@@ -814,8 +814,32 @@ object TroubleCodes {
         known[code]?.let { return Entry(code, if (en) JourneyI18n.t(it.en) else it.ar, if (en) JourneyI18n.t(it.aEn) else it.aAr, it.sev) }
         if (code.startsWith("P030")) return Entry(code,
             if (en) JourneyI18n.t("Misfire in cylinder ${code.last()}") else "تقطيع (Misfire) بسلندر ${code.last()}",
-            if (en) JourneyI18n.t("Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes.") else "افحص البلك والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)
+            if (en) JourneyI18n.t("Check the plug and coil of that cylinder. Avoid long drives if the lamp flashes.") else "افحص البلكة والكويل لهذا السلندر. لا تسوق مسافات طويلة إذا اللمبة تفلش.", 2)
+        // 2.4.245: the full list (assets/dtc.json, shared with the iPhone). P1
+        // codes are the maker's own, so the Dodge list is only for Dodge, Chrysler or Jeep.
+        val english = list?.optJSONObject("g")?.optString(code).orEmpty()
+            .ifEmpty { if (chryslerCar()) list?.optJSONObject("dodge")?.optString(code).orEmpty() else "" }
+        if (english.isNotEmpty()) {
+            val own = list?.optJSONObject("ar")?.optJSONArray(code)
+            val title = if (en) english else own?.optString(0) ?: "${system(false, code)} — $english"
+            val advice = if (en) JourneyI18n.t("Have it checked to find the exact cause.")
+                else own?.optString(1).orEmpty().ifEmpty { "اعرضه على الفحص حتى يحدد السبب بالضبط." }
+            return Entry(code, title, advice, 1)
+        }
         return Entry(code, system(en, code), if (en) JourneyI18n.t("General code. Have it checked to find the exact cause.") else "كود عام. اعرضه على الفحص حتى يحدد السبب بالضبط.", 1)
+    }
+    /** Set by the view model: the assets and the selected car. */
+    var app: android.content.Context? = null
+    var device: () -> String = { "" }
+    private val list: org.json.JSONObject? by lazy {
+        app?.let { c -> runCatching { org.json.JSONObject(c.assets.open("dtc.json").bufferedReader().use { it.readText() }) }.getOrNull() }
+    }
+    private fun chryslerCar(): Boolean {
+        val c = app ?: return false
+        val id = device()
+        if (CarList.hasJourneyPhoto(id)) return true
+        val make = CarList.load(c).firstOrNull { it.device == id }?.make?.lowercase().orEmpty()
+        return listOf("dodge", "chrysler", "jeep").any { it in make }
     }
     private fun system(en: Boolean, code: String): String {
         if (code.length != 5) return if (en) JourneyI18n.t("Unknown code") else "كود غير معروف"
@@ -829,7 +853,7 @@ object TroubleCodes {
         val sys = when (code[2]) {
             '0', '1' -> if (en) JourneyI18n.t("Fuel and air metering") else "قياس الهواء والوقود"
             '2' -> if (en) JourneyI18n.t("Fuel injector circuit") else "دائرة البخاخات والوقود"
-            '3' -> if (en) JourneyI18n.t("Ignition / misfire") else "الاحتراق والبواجي (Misfire)"
+            '3' -> if (en) JourneyI18n.t("Ignition or timing") else "الإشعال أو التوقيت"
             '4' -> if (en) JourneyI18n.t("Emission controls") else "نظام العوادم والانبعاثات"
             '5' -> if (en) JourneyI18n.t("Speed and idle control") else "السرعة والسلانسي (Idle)"
             '6' -> if (en) JourneyI18n.t("Engine computer and circuits") else "كمبيوتر المحرك ودوائره"
@@ -857,7 +881,7 @@ object TroubleCodes {
         "P0171" to K("الخلطة فقيرة (هواء زايد)", "System too lean (bank 1)", "افحص تهريب الفاكيوم، فلتر البانزين، والبخاخات.", "Check for vacuum leaks, the fuel filter and injectors.", 1),
         "P0172" to K("الخلطة غنية (بانزين زايد)", "System too rich (bank 1)", "افحص البخاخات وحساس الهواء وضغط البانزين.", "Check injectors, the air sensor and fuel pressure.", 1),
         "P0174" to K("الخلطة فقيرة (الجهة الثانية)", "System too lean (bank 2)", "افحص تهريب الفاكيوم وضغط البانزين.", "Check for vacuum leaks and fuel pressure.", 1),
-        "P0300" to K("تقطيع عشوائي بأكثر من سلندر", "Random/multiple cylinder misfire", "افحص البواجي والكويلات والبانزين. لا تضغط على المحرك.", "Check plugs, coils and fuel. Go easy on the engine.", 2),
+        "P0300" to K("تقطيع عشوائي بأكثر من سلندر", "Random/multiple cylinder misfire", "افحص البلكات والكويلات والبانزين. لا تضغط على المحرك.", "Check plugs, coils and fuel. Go easy on the engine.", 2),
         "P0325" to K("حساس الطرق (Knock) عاطل", "Knock sensor circuit", "افحص حساس الطرق وأسلاكه.", "Check the knock sensor and wiring.", 1),
         "P0335" to K("حساس الكرنك عاطل", "Crankshaft position sensor circuit", "بدّله قريباً، ممكن السيارة تطفي أو ما تشتغل.", "Replace soon: the engine may stall or not start.", 2),
         "P0340" to K("حساس الكام عاطل", "Camshaft position sensor circuit", "بدّله قريباً، ممكن السيارة ما تشتغل.", "Replace soon: the engine may not start.", 2),

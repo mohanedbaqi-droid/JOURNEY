@@ -194,7 +194,7 @@ enum AIAnalysisService {
                     id: "fuel-high-use", severity: .attention,
                     title: JL("صرف البانزين عالي", "High fuel use"),
                     explanation: String(format: JL("الصرف %.1f لتر لكل 100 كم. الطبيعي لجورني بالمدينة 11–14.", "Using %.1f L/100 km. A Journey in town is usually 11–14."), c),
-                    nextStep: JL("افحص هوا التايرات وفلتر الهوا والبواجي، وقلل التسلنسر الطويل.", "Check tyre pressure, air filter and plugs, and cut long idling.")
+                    nextStep: JL("افحص هوا التايرات وفلتر الهوا والبلكات، وقلل التسلنسر الطويل.", "Check tyre pressure, air filter and plugs, and cut long idling.")
                 ))
             } else {
                 out.append(.init(

@@ -10,8 +10,8 @@ android {
         applicationId = "com.journey.control"
         minSdk = 24
         targetSdk = 35
-        versionCode = 196
-        versionName = "2.4.244"
+        versionCode = 197
+        versionName = "2.4.245"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -30,6 +30,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     // 2.4.240: the car drawings are shared with the iPhone app, not copied.
     sourceSets.getByName("main").assets.srcDir("../../ios/JourneyControl/CarFigures")
+    sourceSets.getByName("main").assets.srcDir("../../ios/JourneyControl/DTC")
     testOptions { unitTests { isIncludeAndroidResources = true } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

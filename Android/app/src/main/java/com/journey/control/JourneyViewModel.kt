@@ -74,6 +74,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
  })
  private fun sendCare(packet:String):Boolean=mqtt.publish(selectedDeviceID.value,packet)
  // 2.4.241: an edit reaches the other phone within seconds, also while the car sends nothing.
+ init{TroubleCodes.app=getApplication();TroubleCodes.device={selectedDeviceID.value}}
  init{viewModelScope.launch{while(true){delay(3000);if(!demoEnabled.value&&mqtt.isConnected())runCatching{CareSync.tick(getApplication(),selectedDeviceID.value,::sendCare)}}}}
  val ble:JourneyBleManager=JourneyBleManager(app,{json->mergeState(json)},{connected,message->
   if(!demoEnabled.value){

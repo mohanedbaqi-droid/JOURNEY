@@ -447,7 +447,7 @@ final class CarCareStore: ObservableObject {
         case "oil_filter": return JL("فلتر الدهن", "Oil filter")
         case "air_filter": return JL("فلتر الهواء", "Air filter")
         case "ac_filter": return JL("فلتر المبردة", "Cabin (A/C) filter")
-        case "spark_plugs": return JL("البواجي", "Spark plugs")
+        case "spark_plugs": return JL("البلكات", "Spark plugs")
         case "brakes": return JL("فحص الفرامل والصفايح", "Brakes and pads")
         case "transmission": return JL("زيت الگير", "Transmission fluid")
         case "coolant": return JL("ماي الراديتر (كولنت)", "Coolant")
