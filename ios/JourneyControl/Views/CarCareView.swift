@@ -614,7 +614,7 @@ struct SmartAssistantView: View {
     let vehicle: VehicleState
     @State private var expanded: Set<String> = []
 
-    /// 2.4.149: worked out from the last fuel reading, with the 5 L reserve.
+    /// 2.4.149: worked out from the last fuel reading, with the reserve.
     private var rangeText: String {
         guard let f = care.fuelShown(vehicle) else { return "—" }
         let km = care.rangeKm(deviceID, liters: Double(f.percent) / 100 * care.tankLiters)

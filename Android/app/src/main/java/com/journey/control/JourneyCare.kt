@@ -262,8 +262,8 @@ object CarCare {
     }
     fun measuredConsumption() = consumptionFromRefuels() ?: consumptionFromTank()
     fun consumption(): Double = manualConsumption.takeIf { it > 0 } ?: measuredConsumption() ?: 11.5
-    /** The cluster keeps about 5 L in reserve that its range does not count. */
-    fun rangeKm(liters: Double): Double = maxOf(liters - 5.0, 0.0) / maxOf(consumption(), 1.0) * 100
+    /** The cluster keeps about 3.5 L in reserve that its range does not count. */
+    fun rangeKm(liters: Double): Double = maxOf(liters - 3.5, 0.0) / maxOf(consumption(), 1.0) * 100
 
     // ---------- battery ----------
     fun batteryLog(): List<BatterySample> = battery.toList()
