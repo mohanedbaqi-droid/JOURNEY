@@ -30,7 +30,8 @@ import androidx.compose.ui.unit.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal val Cyan=Color(0xFF35D9FF)
+// Follows the theme; classic is the cyan it always was.
+internal val Cyan:Color get()=ThemeState.current.accent
 internal val English=staticCompositionLocalOf{false}
 internal val Language=staticCompositionLocalOf{"ar"}
 @Composable internal fun L(ar:String,en:String):String{val code=Language.current;return if(code=="ar")ar else JourneyI18n.tr(code,en)}
@@ -39,16 +40,30 @@ internal val Language=staticCompositionLocalOf{"ar"}
  // 2.4.114: Back returns to the home page instead of closing the app.
  androidx.activity.compose.BackHandler(enabled=tab!=2){tab=2}
  val appCtx=LocalContext.current
+ remember{ThemeState.load(appCtx);true}
+ val theme=ThemeState.current
+ val themed=theme!=HomeTheme.CLASSIC
  LaunchedEffect(s.online,s.gpsValid,s.latitude,s.longitude){if(s.online&&s.gpsValid)JourneyHistory.record(appCtx,s.latitude,s.longitude)}
  CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr){
-  MaterialTheme(colorScheme=if(dark)darkColorScheme(
+  MaterialTheme(colorScheme=if(themed)themeColors(theme) else if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
-   Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   Box(Modifier.fillMaxSize().background(if(themed)theme.brush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background))){
+   Scaffold(containerColor=Color.Transparent,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   }
   }
  }
+}
+private fun themeColors(t:HomeTheme):ColorScheme{
+ val ink=if(t.dark)Color(0xFFF2F6FA) else Color(0xFF12232D)
+ val muted=if(t.dark)Color(0xFFB4C2CE) else Color(0xFF536876)
+ val base=if(t.dark)darkColorScheme() else lightColorScheme()
+ return base.copy(primary=t.accent,onPrimary=if(t.dark)Color.Black else Color.White,primaryContainer=t.card,onPrimaryContainer=ink,
+  background=t.bottom,onBackground=ink,surface=t.top,onSurface=ink,surfaceVariant=t.card,onSurfaceVariant=muted,outline=muted.copy(alpha=.4f),
+  secondary=t.accent,tertiary=t.accent,secondaryContainer=t.card,onSecondaryContainer=ink,surfaceTint=Color.Transparent,
+  surfaceContainer=t.card,surfaceContainerLow=t.card,surfaceContainerHigh=t.card,surfaceContainerHighest=t.card)
 }
 @Composable private fun Header(vm:JourneyViewModel,s:VehicleState,settings:()->Unit,esp:()->Unit){
  val status by vm.status.collectAsState()
@@ -157,7 +172,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
 }
 @Composable internal fun Page(content:@Composable ColumnScope.()->Unit)=Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
 @Composable internal fun CardX(title:String,content:@Composable ColumnScope.()->Unit)=GlassCard{Text(title,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium);content()}
-@Composable private fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
+@Composable internal fun VehicleHero(vm:JourneyViewModel,s:VehicleState){
  val angled by vm.angled.collectAsState()
  val device by vm.selectedDeviceID.collectAsState()
  val ctx=LocalContext.current
@@ -216,10 +231,12 @@ internal val Language=staticCompositionLocalOf{"ar"}
  val demo by vm.demoEnabled.collectAsState()
  Page{
   QuickNav(go)
-  VehicleHero(vm,s)
-  StatusStrip(s)
-  if(demo)DemoControls(vm) else Controls(vm,s)
-  Telemetry(s)
+  if(demo||ThemeState.current==HomeTheme.CLASSIC){
+   VehicleHero(vm,s)
+   StatusStrip(s)
+   if(demo)DemoControls(vm) else Controls(vm,s)
+   Telemetry(s)
+  }else ThemedHome(vm,s,go)
   KeylessCard(s)
   HealthCard(s)
   OwnerCard(vm,s)
@@ -620,11 +637,46 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  var confirmClear by remember{mutableStateOf(false)}
  var msg by remember{mutableStateOf("")}
  val on=s.online
- Row(verticalAlignment=Alignment.CenterVertically){
-  Icon(if(on&&s.obdConnected)Icons.Default.VerifiedUser else Icons.Default.Warning,null,tint=if(on&&s.obdConnected)Color(0xFF22C55E)else Color(0xFFF97316))
-  Spacer(Modifier.width(8.dp))
-  Text(if(on&&s.obdConnected)L("OBD متصل","OBD connected")else L("بانتظار قطعة OBD","Waiting for OBD adapter"),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,color=if(on&&s.obdConnected)Color(0xFF22C55E)else Color(0xFFF97316))
+ HealthHero(s){msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"}
+ CodeCards(s)
+ GlassCard{
+  s.dtcAuto?.let{auto->
+   Row(verticalAlignment=Alignment.CenterVertically){Switch(auto,{msg=if(vm.send("obd_dtc_auto",JSONObject().put("dtcAutoClear",it)))"" else "fail"});Spacer(Modifier.width(8.dp));Text(L("امسح الأخطاء وحدها من تنطفي السيارة","Clear codes by themselves when the engine stops"),fontSize=12.sp)}
+   Text(L("قبل المسح تنحفظ الأكواد هنا ويوصلك إشعار.","The codes are recorded here first and you get a notification."),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  }
+  Folded(L("المسح اليدوي","Clear by hand")){
+  Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
+  Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){
+   Text(if(s.obdClearing)L("جاري مسح الأخطاء…","Clearing trouble codes…")else L("مسح أخطاء السيارة","Clear vehicle trouble codes"))
+  }
+  if(s.engineRunning)Text(L("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.","Stop the engine first. Clearing is blocked while running."),fontSize=12.sp,color=Color(0xFFF97316))
+  }
+  if(msg.isNotEmpty())Text(when(msg){
+   "ok_fuel"->L("انحفظت نقطة البانزين.","Fuel point saved.")
+   "ok_sweep"->L("بدأ البحث (40 ثانية). بعدها اسحب التشخيص.","Sweep started (40 s). Then pull diagnostics.")
+   "ok_scan"->L("بدأ فحص أخطاء OBD.","OBD trouble code scan started.")
+   "ok_clear"->L("أُرسل طلب المسح؛ سيتم فحص الأكواد من جديد.","Clear request sent. Codes will be scanned again.")
+   else->L("تعذر الإرسال؛ تأكد من الاتصال.","Could not send; check the connection.")
+  },fontSize=12.sp,color=Cyan)
  }
+ GlassCard{
+  Row2(L("البانزين","Fuel"),if(s.fuelValid)"${s.fuel}% · ${(s.fuel/100.0*CarCare.tankLiters).toInt()} L" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
+  Row2(L("البطارية","Battery"),if(s.battery>0)"%.1f V".format(java.util.Locale.US,s.battery)else "—")
+  Row2(L("قطعة OBD","OBD adapter"),if(on&&s.obdConnected)L("متصلة","Connected")else L("بانتظار الاتصال","Waiting"))
+ }
+ GlassCard{
+  Folded(L("المسح السابق","Earlier clears")){
+   if(s.dtcLog.isBlank())Text(L("ماكو سجل","Nothing yet"),fontSize=12.sp,color=ink.copy(alpha=.6f))
+  // 2.4.244: what was cleared, newest first ("epoch|stored|pending;...").
+  s.dtcLog.split(";").forEach{entry->val p=entry.split("|");if(p.size==3){
+   val at=p[0].toLongOrNull()?.takeIf{it>0}?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(java.util.Date(it*1000))}.orEmpty()
+   Text(L("انمسحت","Cleared")+" $at",fontWeight=FontWeight.Bold,fontSize=13.sp)
+   (p[1].codes()+p[2].codes()).distinct().forEach{c->val e=TroubleCodes.describe(English.current,c);Text("${e.code} • ${e.title}",fontSize=12.sp,color=ink.copy(alpha=.8f))}
+  }}
+  }
+ }
+ GlassCard{
+  Folded(L("تفاصيل فنية","Technical details")){
  Text(L("البورد يرسل طلبات OBD القياسية للقراءة فقط عبر BLE؛ أوامر التحكم غير مستخدمة، ومسح الأخطاء لا يتم إلا بتأكيدك.","The board sends standard read-only OBD requests over BLE. Control commands are not used. Clearing codes requires your confirmation."),fontSize=12.sp,color=ink.copy(alpha=.6f))
  GlassCard{
   Row2(L("الحالة","Status"),if(on)obdStatusText(s.obdStatus)else "—")
@@ -667,37 +719,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
   Text(L("البحث بكل رسائل CAN ياخذ حوالي 7 دقايق.","The full CAN sweep takes about 7 minutes."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   OutlinedButton({msg=if(vm.send("can_sniff"))"ok_sweep" else "fail"},enabled=on&&s.obdConnected){Icon(Icons.Default.Search,null);Spacer(Modifier.width(6.dp));Text(L("بحث بكل رسائل CAN","Sweep all CAN messages"))}
  }
- GlassCard{
-  SectionTitle(L("الأخطاء والتحليل","Faults and analysis"),Icons.Default.MedicalServices)
-  val codes=runCatching{val a=JSONArray(s.dtc);(0 until a.length()).map{a.getString(it)}}.getOrElse{if(s.dtc.isBlank())emptyList() else listOf(s.dtc)}
-  val allCodes=(codes+s.pendingCodes.codes()+s.permanentCodes.codes()).distinct()
-  Row2(L("البانزين","Fuel"),if(s.fuelValid)"${s.fuel}% (~${(s.fuel/100.0*CarCare.tankLiters).toInt()} L)" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
-  if(allCodes.isEmpty())Row2(L("الأكواد","Codes"),L("لا توجد أكواد","No codes"))
-  allCodes.forEach{c->val e=TroubleCodes.describe(English.current,c);Column{Text("${e.code} • ${e.title}",fontWeight=FontWeight.Bold,fontSize=13.sp,color=when(e.severity){2->Color(0xFFEF4444);1->Color(0xFFF97316);else->Cyan});Text(e.advice,fontSize=12.sp,color=ink.copy(alpha=.65f))}}
-  Text(L("البانزين والأخطاء ينقرن وحدهن كل 15 دقيقة والمحرك شغال، وتكدر تفحص يدوياً هم.","Fuel and fault codes are read automatically every 15 minutes while the engine runs. You can also scan manually."),fontSize=12.sp,color=ink.copy(alpha=.6f))
-  // 2.4.244: what was cleared, newest first ("epoch|stored|pending;...").
-  s.dtcLog.split(";").forEach{entry->val p=entry.split("|");if(p.size==3){
-   val at=p[0].toLongOrNull()?.takeIf{it>0}?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(java.util.Date(it*1000))}.orEmpty()
-   Text(L("انمسحت","Cleared")+" $at",fontWeight=FontWeight.Bold,fontSize=13.sp)
-   (p[1].codes()+p[2].codes()).distinct().forEach{c->val e=TroubleCodes.describe(English.current,c);Text("${e.code} • ${e.title}",fontSize=12.sp,color=ink.copy(alpha=.8f))}
-  }}
-  OutlinedButton({msg=if(vm.send("obd_scan_dtc"))"ok_scan" else "fail"},enabled=on){Text(L("فحص الأخطاء الآن","Scan trouble codes now"))}
-  Row(verticalAlignment=Alignment.CenterVertically){Checkbox(clearOk,{clearOk=it});Text(L("أفهم أن المسح قد يطفي اللمبة مؤقتاً","I understand clearing may temporarily turn off the warning lamp"),fontSize=12.sp)}
-  Button({confirmClear=true},enabled=on&&s.rpmValid&&!s.engineRunning&&clearOk&&!s.obdClearing,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFEF4444))){
-   Text(if(s.obdClearing)L("جاري مسح الأخطاء…","Clearing trouble codes…")else L("مسح أخطاء السيارة","Clear vehicle trouble codes"))
   }
-  s.dtcAuto?.let{auto->
-   Row(verticalAlignment=Alignment.CenterVertically){Switch(auto,{msg=if(vm.send("obd_dtc_auto",JSONObject().put("dtcAutoClear",it)))"" else "fail"});Spacer(Modifier.width(8.dp));Text(L("امسح الأخطاء وحدها من تنطفي السيارة","Clear codes by themselves when the engine stops"),fontSize=12.sp)}
-   Text(L("قبل المسح تنحفظ الأكواد هنا ويوصلك إشعار.","The codes are recorded here first and you get a notification."),fontSize=12.sp,color=ink.copy(alpha=.6f))
-  }
-  if(s.engineRunning)Text(L("أطفئ المحرك أولاً؛ المسح مقفول أثناء التشغيل.","Stop the engine first. Clearing is blocked while running."),fontSize=12.sp,color=Color(0xFFF97316))
-  if(msg.isNotEmpty())Text(when(msg){
-   "ok_fuel"->L("انحفظت نقطة البانزين.","Fuel point saved.")
-   "ok_sweep"->L("بدأ البحث (40 ثانية). بعدها اسحب التشخيص.","Sweep started (40 s). Then pull diagnostics.")
-   "ok_scan"->L("بدأ فحص أخطاء OBD.","OBD trouble code scan started.")
-   "ok_clear"->L("أُرسل طلب المسح؛ سيتم فحص الأكواد من جديد.","Clear request sent. Codes will be scanned again.")
-   else->L("تعذر الإرسال؛ تأكد من الاتصال.","Could not send; check the connection.")
-  },fontSize=12.sp,color=Cyan)
  }
  Spacer(Modifier.height(90.dp))
  if(confirmClear)AlertDialog({confirmClear=false},title={Text(L("تأكيد مسح الأعطال","Confirm clearing codes"))},text={Text(L("يمسح رموز الأعطال وقد يصفر جاهزية فحص الانبعاثات.","Clears trouble codes and may reset emissions readiness."))},
@@ -787,6 +809,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
 @Composable private fun SecretField(label:String,value:String,on:(String)->Unit)=OutlinedTextField(value,on,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=PasswordVisualTransformation())
 @Composable private fun Settings(vm:JourneyViewModel,s:VehicleState)=Page{
  CarsCard(vm)
+ ThemeCard()
  AlertsCard(vm,s)
  val language by vm.language.collectAsState();val dark by vm.dark.collectAsState()
  val demo by vm.demoEnabled.collectAsState()
