@@ -127,7 +127,7 @@ object CarCare {
         }
     private fun noteIdle(from: Long, to: Long) {
         val c = appCtx ?: return
-        val spans = idleSpans().filter { to - it.second < 8 * DAY_MS }.toMutableList()
+        val spans = idleSpans().filter { to - it.second < 8 * 86_400_000L }.toMutableList()
         val last = spans.lastOrNull()
         if (last != null && from - last.second <= 5_000) spans[spans.lastIndex] = last.first to to else spans.add(from to to)
         prefs(c).edit().putString(idleKey(), spans.takeLast(600).joinToString(";") { "${it.first},${it.second}" }).apply()
