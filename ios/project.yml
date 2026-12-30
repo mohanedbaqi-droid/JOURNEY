@@ -21,6 +21,7 @@ targets:
       - WatchShared
     settings:
       base:
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.sayarti.iq
         CODE_SIGN_ENTITLEMENTS: JourneyControl/JourneyControl.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) JOURNEY_APP"
@@ -31,8 +32,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.255
-        CURRENT_PROJECT_VERSION: 284
+        MARKETING_VERSION: 2.4.256
+        CURRENT_PROJECT_VERSION: 285
     dependencies:
       - package: CocoaMQTT
       - package: GoogleMaps
@@ -61,8 +62,8 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: 2.4.255
-        CURRENT_PROJECT_VERSION: 284
+        MARKETING_VERSION: 2.4.256
+        CURRENT_PROJECT_VERSION: 285
 
   JourneyWatchApp:
     type: application
@@ -85,5 +86,5 @@ targets:
         DEVELOPMENT_TEAM: 6778LWD4ZB
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 2.4.255
-        CURRENT_PROJECT_VERSION: 284
+        MARKETING_VERSION: 2.4.256
+        CURRENT_PROJECT_VERSION: 285

@@ -5,10 +5,13 @@ import SwiftUI
 
 struct ThemePickerView: View {
     @AppStorage(HomeTheme.key) private var name = HomeTheme.classic.rawValue
+    @AppStorage(ThemeAppIcon.settingKey) private var iconFollows = true
 
     var body: some View {
         let theme = (HomeTheme(rawValue: name) ?? .classic).resolved
         ScrollView {
+            Toggle(JL("أيقونة التطبيق بلون الثيم", "App icon in the theme's colour"), isOn: $iconFollows)
+                .padding(.horizontal, 18).padding(.top, 10)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                 ForEach(HomeTheme.allCases) { item in
                     Button { name = item.rawValue } label: {
@@ -20,6 +23,10 @@ struct ThemePickerView: View {
             .padding(14)
         }
         .background { ThemedHomeBackground(theme: theme) }
+        // Changed once on the way out, because iOS announces every change.
+        .onDisappear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { ThemeAppIcon.apply() }
+        }
         .navigationTitle(JL("ثيم التطبيق", "App theme"))
         .navigationBarTitleDisplayMode(.inline)
     }
