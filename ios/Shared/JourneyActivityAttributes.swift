@@ -22,6 +22,7 @@ struct JourneyActivityAttributes: ActivityAttributes {
         /// Optional so activities created by older builds decode safely.
         var layoutStyle: String? = nil
         var language: String? = nil
+        var theme: String? = nil
 
         func door(_ bit: Int) -> Bool? {
             (doorKnownMask & bit) == 0 ? nil : (doorOpenMask & bit) != 0

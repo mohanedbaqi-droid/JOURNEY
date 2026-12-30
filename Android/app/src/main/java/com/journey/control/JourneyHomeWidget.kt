@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
 import org.json.JSONObject
 
 /** Plain Android RemoteViews: no Apple-style App Group, no Keychain and no
@@ -119,6 +120,21 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             }
             val remote=RemoteViews(ctx.packageName,
                 if(large)R.layout.journey_widget_large else R.layout.journey_widget_small)
+            // The widget takes the theme's colours; the classic look keeps its own.
+            ThemeState.load(ctx)
+            val theme=ThemeState.current
+            val art=art(theme)
+            val ink=if(art==null)0xFFD8EDF4.toInt() else if(theme.dark)0xFFF2F6FA.toInt() else 0xFF12232D.toInt()
+            val accent=if(art==null)0xFF35D9FF.toInt() else theme.accent.toArgb()
+            remote.setInt(R.id.widget_root,"setBackgroundResource",art?.first?:R.drawable.widget_panel)
+            listOf(R.id.widget_title,R.id.widget_reading,R.id.widget_details,R.id.w_engine_t,R.id.w_doors_t,R.id.w_trunk_t,R.id.w_hood_t,
+                R.id.w_low_t,R.id.w_park_t,R.id.w_left_t,R.id.w_right_t).forEach{remote.setTextColor(it,ink)}
+            remote.setTextColor(R.id.widget_status,if(art==null||theme.dark)0xFFFFB15D.toInt() else 0xFF9A4D00.toInt())
+            listOf(R.id.widget_lock,R.id.widget_unlock).forEach{
+                remote.setInt(it,"setBackgroundResource",art?.second?:R.drawable.widget_btn)
+                remote.setTextColor(it,if(art!=null&&!theme.dark)ink else accent)
+            }
+            remote.setTextColor(R.id.widget_start,if(art==null||theme.dark)0xFFFFC07A.toInt() else 0xFF8A4300.toInt())
             remote.setTextViewText(R.id.widget_title,"Sayarti IQ")
             remote.setImageViewBitmap(R.id.widget_car,JourneyCarBitmap.render(ctx,status,if(large)480 else 360))
             remote.setTextViewText(R.id.widget_status,if(demo)"DEMO" else if(status.online)"● LIVE" else "OFFLINE")
@@ -127,7 +143,7 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             remote.setTextViewText(R.id.widget_reading,
                 "RPM $rpm   •   "+JourneyI18n.pick(ctx,"حرارة","Temp")+" $coolant")
             if(large) {
-                val on=0xFF40D89C.toInt(); val warn=0xFFFFA53D.toInt(); val off=0xFF8A99A3.toInt(); val unknown=0xFF4C5A64.toInt(); val closed=0xFF35D9FF.toInt()
+                val on=0xFF40D89C.toInt(); val warn=0xFFFFA53D.toInt(); val off=0xFF8A99A3.toInt(); val unknown=0xFF4C5A64.toInt(); val closed=accent
                 fun cell(icon:Int,label:Int,drawable:Int,color:Int,text:String){
                     remote.setImageViewResource(icon,drawable); remote.setInt(icon,"setColorFilter",color); remote.setTextViewText(label,text)
                 }
@@ -165,6 +181,25 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             }
             manager.updateAppWidget(id,remote)
         }
+
+        private fun art(t:HomeTheme):Pair<Int,Int>? = mapOf(
+        HomeTheme.CALM to (R.drawable.widget_panel_calm to R.drawable.widget_btn_calm),
+        HomeTheme.LIGHT to (R.drawable.widget_panel_light to R.drawable.widget_btn_light),
+        HomeTheme.SPORT to (R.drawable.widget_panel_sport to R.drawable.widget_btn_sport),
+        HomeTheme.GOLD to (R.drawable.widget_panel_gold to R.drawable.widget_btn_gold),
+        HomeTheme.CARBON to (R.drawable.widget_panel_carbon to R.drawable.widget_btn_carbon),
+        HomeTheme.GLASS to (R.drawable.widget_panel_glass to R.drawable.widget_btn_glass),
+        HomeTheme.MAP to (R.drawable.widget_panel_map to R.drawable.widget_btn_map),
+        HomeTheme.SILVER to (R.drawable.widget_panel_silver to R.drawable.widget_btn_silver),
+        HomeTheme.OCEAN to (R.drawable.widget_panel_ocean to R.drawable.widget_btn_ocean),
+        HomeTheme.SUNSET to (R.drawable.widget_panel_sunset to R.drawable.widget_btn_sunset),
+        HomeTheme.FOREST to (R.drawable.widget_panel_forest to R.drawable.widget_btn_forest),
+        HomeTheme.CLUSTER to (R.drawable.widget_panel_cluster to R.drawable.widget_btn_cluster),
+        HomeTheme.UCONNECT to (R.drawable.widget_panel_uconnect to R.drawable.widget_btn_uconnect),
+        HomeTheme.NEON to (R.drawable.widget_panel_neon to R.drawable.widget_btn_neon),
+        HomeTheme.DESERT to (R.drawable.widget_panel_desert to R.drawable.widget_btn_desert),
+        HomeTheme.VIOLET to (R.drawable.widget_panel_violet to R.drawable.widget_btn_violet)
+        )[t]
 
         private fun open(ctx:Context,id:Int,action:String):PendingIntent {
             val intent=Intent(ctx,MainActivity::class.java)

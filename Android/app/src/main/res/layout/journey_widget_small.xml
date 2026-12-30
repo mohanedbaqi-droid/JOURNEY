@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/widget_root"
  android:layout_width="match_parent" android:layout_height="match_parent"
  android:orientation="vertical" android:padding="12dp"
  android:background="@drawable/widget_panel">
@@ -26,14 +27,14 @@
   <Button android:id="@+id/widget_unlock" android:layout_width="0dp"
    android:layout_weight="1" android:layout_height="match_parent"
    android:text="فتح" android:textSize="12sp" android:textColor="#35D9FF"
-   android:backgroundTint="#124251"/>
+   android:background="@drawable/widget_btn"/>
   <Button android:id="@+id/widget_lock" android:layout_width="0dp"
    android:layout_weight="1" android:layout_height="match_parent"
    android:text="قفل" android:textSize="12sp" android:textColor="#35D9FF"
-   android:backgroundTint="#124251"/>
+   android:background="@drawable/widget_btn"/>
   <Button android:id="@+id/widget_start" android:layout_width="0dp"
    android:layout_weight="1" android:layout_height="match_parent"
    android:text="تشغيل" android:textSize="12sp" android:textColor="#FFC07A"
-   android:backgroundTint="#49301E"/>
+   android:background="@drawable/widget_btn_start"/>
  </LinearLayout>
 </LinearLayout>

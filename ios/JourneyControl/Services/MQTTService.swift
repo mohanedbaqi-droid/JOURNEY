@@ -642,6 +642,7 @@ final class MQTTService: ObservableObject {
             snapshot.leftTurn = d.bool(forKey: "journey.demo.leftTurn")
             snapshot.rightTurn = d.bool(forKey: "journey.demo.rightTurn")
             snapshot.remotePowered = true
+            snapshot.theme = HomeTheme.current.rawValue
             snapshot.firmware = "DEMO"
             // Demo data must never expire as if it were live vehicle telemetry.
             // Update the timestamp only when the simulated values change.
@@ -678,6 +679,7 @@ final class MQTTService: ObservableObject {
         let state = state(for: device.deviceID)
         var snapshot = JourneyWidgetSnapshot()
         snapshot.deviceID = device.deviceID; snapshot.name = device.name
+        snapshot.theme = HomeTheme.current.rawValue
         snapshot.english = JourneyI18n.code != "ar"
         snapshot.language = JourneyI18n.code
         snapshot.speedUnit = defaults.string(forKey: "journey.settings.speedUnit") ?? "kmh"

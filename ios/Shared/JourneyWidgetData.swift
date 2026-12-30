@@ -38,6 +38,7 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     var longitude: Double? = nil
     var speedUnit = "kmh"
     var temperatureUnit = "c"
+    var theme: String? = nil
     var languageCode: String { language ?? (english ? "en" : "ar") }
     func text(_ ar: String, _ en: String) -> String { JourneyI18n.pick(ar, en, code: languageCode) }
     func door(_ bit: Int) -> Bool? { doorKnownMask & bit == 0 ? nil : doorOpenMask & bit != 0 }
@@ -81,7 +82,7 @@ struct JourneyWidgetSnapshot: Codable, Equatable {
     }
     private func key(_ value: Bool?) -> String { value.map { $0 ? "1" : "0" } ?? "?" }
     var importantKey: String {
-        "\(demoMode)|\(deviceID)|\(online)|\(key(locked))|\(doorKnownMask)|\(doorOpenMask)|\(key(lowBeam))|\(key(parking))|\(key(leftTurn))|\(key(rightTurn))|\((rpm ?? -1) > 0)"
+        "\(demoMode)|\(deviceID)|\(online)|\(key(locked))|\(doorKnownMask)|\(doorOpenMask)|\(key(lowBeam))|\(key(parking))|\(key(leftTurn))|\(key(rightTurn))|\((rpm ?? -1) > 0)|\(theme ?? "")"
     }
     // Telemetry changes should request a timeline refresh too; importantKey only
     // covers body and connection events. WidgetKit still controls display timing.

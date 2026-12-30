@@ -249,6 +249,8 @@ struct ContentView: View {
                 mqtt.refreshVehicleSubscription()
                 mqtt.syncSelectedWidget(force: true)
             }
+            // The widget and the Live Activity take the new colours at once.
+            .onChange(of: homeThemeName) { _, _ in mqtt.syncSelectedWidget(force: true) }
             .onChange(of: demoEnabled) { _, active in
                 mqtt.setDemoMode(active)
                 if !active {

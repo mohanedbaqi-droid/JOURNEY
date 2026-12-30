@@ -11,11 +11,13 @@ struct JourneyVehicleLiveActivity: Widget {
             // resizable widgets. Let the owner choose which content density the
             // app sends to the extension through the ActivityKit state.
             let compact = context.state.layoutStyle == "compact"
+            let look = JourneyThemeLook.named(context.state.theme)
+            let accent = look?.accent ?? .cyan
             VStack(alignment: .leading, spacing: compact ? 5 : 6) {
                 HStack(spacing: 7) {
                     Image(systemName: "car.side.fill")
                         .font(.system(size: compact ? 14 : 16, weight: .bold))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(accent)
                     Text("SAYARTI IQ")
                         .font(.system(size: compact ? 16 : 18, weight: .heavy, design: .rounded))
                     if context.state.demoMode {
@@ -27,7 +29,7 @@ struct JourneyVehicleLiveActivity: Widget {
                     Label(context.state.online ? "ONLINE" : "OFFLINE",
                           systemImage: context.state.online ? "checkmark.circle.fill" : "antenna.radiowaves.left.and.right.slash")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(context.state.online ? .cyan : .orange)
+                        .foregroundStyle(context.state.online ? accent : .orange)
                 }
 
                 if compact {
@@ -40,7 +42,7 @@ struct JourneyVehicleLiveActivity: Widget {
                               systemImage: "engine.combustion.fill")
                         Spacer(minLength: 0)
                         Label("\(context.state.openDoorCount)", systemImage: "door.left.hand.open")
-                            .foregroundStyle(context.state.openDoorCount > 0 ? .orange : .cyan)
+                            .foregroundStyle(context.state.openDoorCount > 0 ? .orange : accent)
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
@@ -52,18 +54,18 @@ struct JourneyVehicleLiveActivity: Widget {
                     HStack(spacing: 7) {
                         metric(context.state.locked.map { $0 ? lt(context.state, "مقفلة", "Locked") : lt(context.state, "مفتوحة", "Unlocked") } ?? "—",
                                caption: lt(context.state, "القفل", "Lock"),
-                               icon: context.state.locked == true ? "lock.fill" : "lock.open.fill")
+                               icon: context.state.locked == true ? "lock.fill" : "lock.open.fill", tint: accent)
                         metric(context.state.engineRunning.map { $0 ? lt(context.state, "شغال", "Running") : lt(context.state, "مطفأ", "Off") } ?? "—",
-                               caption: lt(context.state, "المحرك", "Engine"), icon: "engine.combustion.fill")
+                               caption: lt(context.state, "المحرك", "Engine"), icon: "engine.combustion.fill", tint: accent)
                         metric("\(context.state.openDoorCount)",
-                               caption: lt(context.state, "أبواب مفتوحة", "Open doors"), icon: "door.left.hand.open")
+                               caption: lt(context.state, "أبواب مفتوحة", "Open doors"), icon: "door.left.hand.open", tint: accent)
                         metric(context.state.rpm.map(String.init) ?? "—",
-                               caption: "RPM", icon: "gauge.with.dots.needle.67percent")
+                               caption: "RPM", icon: "gauge.with.dots.needle.67percent", tint: accent)
                     }
 
                     HStack(spacing: 8) {
                         Image(systemName: "lightbulb.fill")
-                            .foregroundStyle(context.state.lowBeam == true ? .cyan : .gray)
+                            .foregroundStyle(context.state.lowBeam == true ? accent : .gray)
                         Text(context.state.lowBeam.map { $0 ? lt(context.state, "أيت شغال", "Headlights on") : lt(context.state, "أيت مطفأ", "Headlights off") } ?? "—")
                         Image(systemName: "arrow.turn.up.left")
                             .foregroundStyle(context.state.leftTurn == true ? .orange : .gray)
@@ -82,7 +84,7 @@ struct JourneyVehicleLiveActivity: Widget {
                 // iOS may require device unlock before a real control runs.
                 HStack(spacing: 9) {
                     Button(intent: JourneyActivityUnlockIntent(deviceID: context.attributes.vehicleID)) {
-                        controlLabel(lt(context.state, "فتح", "Unlock"), systemName: "lock.open.fill", tint: .cyan)
+                        controlLabel(lt(context.state, "فتح", "Unlock"), systemName: "lock.open.fill", tint: accent)
                     }
                     .buttonStyle(.plain)
                     .disabled(!context.state.online && !context.state.demoMode)
@@ -97,18 +99,18 @@ struct JourneyVehicleLiveActivity: Widget {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, compact ? 8 : 9)
-            .foregroundStyle(.white)
-            .activityBackgroundTint(Color(red: 0.035, green: 0.09, blue: 0.13))
-            .activitySystemActionForegroundColor(.cyan)
+            .foregroundStyle(look?.ink ?? .white)
+            .activityBackgroundTint(look?.top ?? Color(red: 0.035, green: 0.09, blue: 0.13))
+            .activitySystemActionForegroundColor(accent)
             .widgetURL(URL(string: "journeycontrol://widget/open"))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("SAYARTI IQ", systemImage: "car.fill").foregroundStyle(.cyan)
+                    Label("SAYARTI IQ", systemImage: "car.fill").foregroundStyle(JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(context.state.demoMode ? "DEMO" : (context.state.online ? "LIVE" : "OFFLINE"))
-                        .foregroundStyle(context.state.demoMode ? .orange : .cyan)
+                        .foregroundStyle(context.state.demoMode ? .orange : (JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
@@ -121,7 +123,7 @@ struct JourneyVehicleLiveActivity: Widget {
                     .font(.caption)
                 }
             } compactLeading: {
-                Image(systemName: "car.fill").foregroundStyle(.cyan)
+                Image(systemName: "car.fill").foregroundStyle(JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan)
             } compactTrailing: {
                 Image(systemName: context.state.locked == nil ? "questionmark.circle" : (context.state.locked == true ? "lock.fill" : "lock.open.fill"))
             } minimal: {
@@ -145,10 +147,10 @@ struct JourneyVehicleLiveActivity: Widget {
         }
     }
 
-    private func metric(_ value: String, caption: String, icon: String) -> some View {
+    private func metric(_ value: String, caption: String, icon: String, tint: Color) -> some View {
         VStack(spacing: 3) {
             Image(systemName: icon).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.cyan)
+                .foregroundStyle(tint)
             Text(value).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 .minimumScaleFactor(0.75)
             Text(caption).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)

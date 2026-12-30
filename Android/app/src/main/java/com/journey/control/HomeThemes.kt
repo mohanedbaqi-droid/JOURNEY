@@ -73,6 +73,7 @@ internal object ThemeState {
     fun set(c: Context, theme: HomeTheme) {
         picked = theme
         prefs(c).edit().putString("theme", theme.name).apply()
+        JourneyHomeWidget.refreshAll(c.applicationContext)
     }
 }
 

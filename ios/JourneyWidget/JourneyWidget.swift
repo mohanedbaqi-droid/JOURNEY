@@ -69,6 +69,9 @@ private struct JourneyWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: JourneyWidgetEntry
     private var s: JourneyWidgetSnapshot { entry.vehicle }
+    private var look: JourneyThemeLook? { JourneyThemeLook.named(s.theme) }
+    private var accent: Color { look?.accent ?? .cyan }
+    private var ink: Color { look?.ink ?? .white }
     private var sharingAvailable: Bool { entry.sharingAvailable }
     private func t(_ ar: String, _ en: String) -> String { s.text(ar, en) }
     private func flag(_ value: Bool?, _ yes: String, _ no: String) -> String { value.map { $0 ? yes : no } ?? "—" }
@@ -92,9 +95,9 @@ private struct JourneyWidgetView: View {
             }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(ink)
         .environment(\.layoutDirection, JourneyI18n.isRTL(s.languageCode) ? .rightToLeft : .leftToRight)
-        .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.02, green: 0.07, blue: 0.11), Color(red: 0.03, green: 0.17, blue: 0.21), .black], startPoint: .topLeading, endPoint: .bottomTrailing) }
+        .containerBackground(for: .widget) { LinearGradient(colors: look.map { [$0.top, $0.bottom] } ?? [Color(red: 0.02, green: 0.07, blue: 0.11), Color(red: 0.03, green: 0.17, blue: 0.21), .black], startPoint: .topLeading, endPoint: .bottomTrailing) }
         .widgetURL(URL(string: "journeycontrol://widget/open"))
     }
     // A real, readable offline view independent of App Group data or BLE.
@@ -103,14 +106,14 @@ private struct JourneyWidgetView: View {
         VStack(spacing: 7) {
             Image(systemName: "car.side.fill")
                 .font(.system(size: family == .systemSmall ? 20 : 27))
-                .foregroundStyle(.cyan)
+                .foregroundStyle(accent)
             Text("SAYARTI IQ").font(.system(size: 15, weight: .bold))
             Text(t("بانتظار تحديث بيانات السيارة", "Waiting for widget data")).font(.system(size: 11, weight: .semibold))
             if family != .systemSmall {
                 Text(t("افتح Sayarti IQ وحدّث الويدجت. إذا ظهرت علامة مشاركة Keychain الخضراء بالتطبيق وبقي هذا العرض، احذف الويدجت من الشاشة وأضفه من جديد.", "Refresh from Sayarti IQ. If the Keychain sharing check is green but this view stays, remove and re-add the widget from your Home Screen."))
                     .font(.system(size: 10))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(ink.opacity(0.75))
             }
             HStack(spacing: 5) {
                 fallbackLink("lock", icon: "lock.fill", label: t("قفل", "Lock"))
@@ -121,7 +124,7 @@ private struct JourneyWidgetView: View {
                 Text(t("الأزرار تفتح التطبيق للتأكيد؛ التشغيل يحتاج Face ID.", "Buttons open the app; engine start requires Face ID."))
                     .font(.system(size: 9))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(ink.opacity(0.65))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -134,33 +137,33 @@ private struct JourneyWidgetView: View {
                 Text(label).lineLimit(1).minimumScaleFactor(0.7)
             }
             .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(.cyan)
+            .foregroundStyle(accent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-            .background(.cyan.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
+            .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
         }
     }
     private var header: some View {
         HStack(spacing: 5) {
             VStack(alignment: .leading, spacing: 1) { Text("SAYARTI IQ").font(.system(size: 14, weight: .bold)); Text(s.name).font(.system(size: 10)).lineLimit(1) }
             Spacer(minLength: 2)
-            Text(s.demoMode ? "DEMO" : (s.online ? t("متصل", "Live") : t("غير متصل", "Offline"))).font(.system(size: 9, weight: .bold)).foregroundStyle(s.demoMode ? .orange : (s.online ? .cyan : .gray))
+            Text(s.demoMode ? "DEMO" : (s.online ? t("متصل", "Live") : t("غير متصل", "Offline"))).font(.system(size: 9, weight: .bold)).foregroundStyle(s.demoMode ? .orange : (s.online ? accent : .gray))
             Link(destination: URL(string: "journeycontrol://widget/open")!) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 13))
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(accent)
             }
         }
     }
     private var footer: some View {
         VStack(spacing: 2) {
-            if let message = entry.message { Text(message).font(.system(size: 9)).foregroundStyle(.cyan).lineLimit(2) }
+            if let message = entry.message { Text(message).font(.system(size: 9)).foregroundStyle(accent).lineLimit(2) }
             HStack(spacing: 3) {
                 Text(t("آخر قراءة", "Last reading"))
                 if let date = s.stateAt { Text(date, style: .time) } else { Text("—") }
                 Spacer(minLength: 0)
                 if !sharingAvailable { Text(t("المشاركة غير متاحة", "Sharing unavailable")) }
-            }.font(.system(size: 8)).foregroundStyle(.white.opacity(0.55))
+            }.font(.system(size: 8)).foregroundStyle(ink.opacity(0.55))
         }
     }
     private var actions: some View {
@@ -169,20 +172,20 @@ private struct JourneyWidgetView: View {
                 // AppIntents execute the simulated command inside the
                 // extension, without opening the containing app.
                 Button(intent: JourneyLockIntent(deviceID: s.deviceID)) {
-                    action("lock.fill", t("قفل", "Lock"), .cyan)
+                    action("lock.fill", t("قفل", "Lock"), accent)
                 }
                 Button(intent: JourneyUnlockIntent(deviceID: s.deviceID)) {
-                    action("lock.open.fill", t("فتح", "Unlock"), .cyan)
+                    action("lock.open.fill", t("فتح", "Unlock"), accent)
                 }
             } else {
                 // LiveActivityIntent is implemented by the enrolled app process,
                 // reusing its authenticated BLE/MQTT transport without a deep link.
                 // If iOS cannot launch the app intent, no command is issued.
                 Button(intent: JourneyActivityLockIntent(deviceID: s.deviceID)) {
-                    action("lock.fill", t("قفل", "Lock"), .cyan)
+                    action("lock.fill", t("قفل", "Lock"), accent)
                 }
                 Button(intent: JourneyActivityUnlockIntent(deviceID: s.deviceID)) {
-                    action("lock.open.fill", t("فتح", "Unlock"), .cyan)
+                    action("lock.open.fill", t("فتح", "Unlock"), accent)
                 }
             }
             Link(destination: URL(string: "journeycontrol://widget/start")!) {
@@ -197,7 +200,7 @@ private struct JourneyWidgetView: View {
             .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
     }
     private func metric(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(value).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(title).font(.system(size: 9)).foregroundStyle(.white.opacity(0.55)) }.frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 2) { Text(value).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(title).font(.system(size: 9)).foregroundStyle(ink.opacity(0.55)) }.frame(maxWidth: .infinity, alignment: .leading)
     }
     // 2.4.130: lock state, fuel and car battery first; RPM only while running.
     private var lockIcon: String { s.locked == true ? "lock.fill" : (s.locked == false ? "lock.open.fill" : "car.fill") }
@@ -237,7 +240,7 @@ private struct JourneyWidgetView: View {
             Text(lockText).lineLimit(1).minimumScaleFactor(0.7)
         }
         .font(.system(size: 12, weight: .bold))
-        .foregroundStyle(s.locked == false ? Color.orange : Color.cyan)
+        .foregroundStyle(s.locked == false ? Color.orange : accent)
     }
     private var small: some View {
         VStack(spacing: 4) {
@@ -292,23 +295,23 @@ private struct JourneyWidgetView: View {
                 lightRow(t("إشارة يسار", "Left signal"), s.leftTurn, "arrow.left.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
                 lightRow(t("إشارة يمين", "Right signal"), s.rightTurn, "arrow.right.circle.fill", on: t("شغالة", "On"), off: t("طافية", "Off"), color: .yellow)
             }
-            HStack { Text(s.latitude.flatMap { lat in s.longitude.map { String(format: "GPS %.4f, %.4f", lat, $0) } } ?? t("GPS غير متاح", "GPS unavailable")); Spacer(); Text(s.firmware.isEmpty ? "Board —" : "Board " + s.firmware) }.font(.system(size: 8)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            HStack { Text(s.latitude.flatMap { lat in s.longitude.map { String(format: "GPS %.4f, %.4f", lat, $0) } } ?? t("GPS غير متاح", "GPS unavailable")); Spacer(); Text(s.firmware.isEmpty ? "Board —" : "Board " + s.firmware) }.font(.system(size: 8)).foregroundStyle(ink.opacity(0.6)).lineLimit(1)
             actions; footer
         }
     }
     private func row(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 3) { Text(label).foregroundStyle(.white.opacity(0.65)); Spacer(minLength: 1); Text(value).foregroundStyle(.cyan) }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
+        HStack(spacing: 3) { Text(label).foregroundStyle(ink.opacity(0.65)); Spacer(minLength: 1); Text(value).foregroundStyle(accent) }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
     /// 2.4.159: symbol + word for lights and turn signals; unknown stays "—".
     private func lightRow(_ label: String, _ value: Bool?, _ symbol: String, on: String, off: String, color: Color) -> some View {
         HStack(spacing: 3) {
-            Text(label).foregroundStyle(.white.opacity(0.65))
+            Text(label).foregroundStyle(ink.opacity(0.65))
             Spacer(minLength: 1)
             if let v = value {
                 Image(systemName: symbol).foregroundStyle(v ? color : Color.gray)
                 Text(v ? on : off).foregroundStyle(v ? color : Color.gray)
             } else {
-                Text("—").foregroundStyle(.cyan)
+                Text("—").foregroundStyle(accent)
             }
         }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
@@ -316,7 +319,7 @@ private struct JourneyWidgetView: View {
     private var engineRow: some View {
         let running = (s.rpm ?? 0) > 0
         return HStack(spacing: 3) {
-            Text(t("المحرك", "Engine")).foregroundStyle(.white.opacity(0.65))
+            Text(t("المحرك", "Engine")).foregroundStyle(ink.opacity(0.65))
             Spacer(minLength: 1)
             Image(systemName: running ? "engine.combustion.fill" : "engine.combustion").foregroundStyle(running ? Color.green : Color.gray)
             Text(running ? t("شغال", "Running") : t("طافي", "Off")).foregroundStyle(running ? Color.green : Color.gray)
@@ -329,13 +332,13 @@ private struct JourneyWidgetView: View {
         let state = s.door(bit)
         let base = bit == 64 ? "door.garage" : (bit == 32 ? "door.french" : "door.left.hand")
         return HStack(spacing: 3) {
-            Text(label).foregroundStyle(.white.opacity(0.65))
+            Text(label).foregroundStyle(ink.opacity(0.65))
             Spacer(minLength: 1)
             if let open = state {
-                Image(systemName: base + (open ? ".open" : ".closed")).foregroundStyle(open ? Color.orange : Color.cyan)
-                Text(open ? t("مفتوح", "Open") : t("مغلق", "Closed")).foregroundStyle(open ? Color.orange : Color.cyan)
+                Image(systemName: base + (open ? ".open" : ".closed")).foregroundStyle(open ? Color.orange : accent)
+                Text(open ? t("مفتوح", "Open") : t("مغلق", "Closed")).foregroundStyle(open ? Color.orange : accent)
             } else {
-                Text("—").foregroundStyle(.cyan)
+                Text("—").foregroundStyle(accent)
             }
         }.font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
     }
@@ -368,7 +371,7 @@ private struct JourneyWidgetCar: View {
                 HStack(spacing: 4) {
                     if s.lowBeam == true {
                         Image(systemName: "light.beacon.max.fill")
-                            .foregroundStyle(.cyan)
+                            .foregroundStyle(JourneyThemeLook.named(s.theme)?.accent ?? .cyan)
                     }
                     if s.leftTurn == true {
                         Image(systemName: "arrow.turn.up.left")

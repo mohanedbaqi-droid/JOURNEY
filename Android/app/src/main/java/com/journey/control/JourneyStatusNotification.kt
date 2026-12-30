@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import androidx.compose.ui.graphics.toArgb
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -53,6 +54,7 @@ object JourneyStatusNotification {
   val builder=if(Build.VERSION.SDK_INT>=26)Notification.Builder(context,CHANNEL)else Notification.Builder(context)
   manager.notify(ID,builder
    .setSmallIcon(android.R.drawable.ic_lock_lock)
+   .setColor(ThemeState.run{load(context);current}.accent.toArgb())
    .setContentTitle(title)
    .setContentText(summary)
    .setStyle(Notification.BigTextStyle().bigText(summary+
