@@ -2249,7 +2249,7 @@ private struct OBDStatusView: View {
     private var readingsCard: some View {
         VStack(spacing: 12) {
             if let f = care.fuelShown(vehicle) {
-                let liters = Int((Double(f.percent) / 100 * care.tankLiters).rounded())
+                let liters = Int((Double(f.raw) / 100 * care.tankLiters).rounded())
                 reading("fuelpump.fill", JL("البانزين", "Fuel"),
                         "\(f.percent)% · " + JL("حوالي \(liters) لتر", "about \(liters) L"))
             } else {

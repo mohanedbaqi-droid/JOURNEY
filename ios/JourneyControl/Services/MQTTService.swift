@@ -695,7 +695,7 @@ final class MQTTService: ObservableObject {
         // instead of a blank coolant value: live weather first, last car-sensor reading second.
         if defaults.object(forKey: "weather.temp") != nil { snapshot.outsideTemp = Int(defaults.double(forKey: "weather.temp").rounded()) }
         else { snapshot.outsideTemp = state.outsideTempC }
-        snapshot.fuel = state.fuelLevelValid ? state.fuelLevelPercent : nil
+        snapshot.fuel = state.fuelLevelValid ? CarCareStore.shownPercent(state.fuelLevelPercent) : nil
         snapshot.battery = state.obdConnected && state.batteryVoltage > 0 ? state.batteryVoltage : nil
         // 2.4.96: the lock icon (widget, Live Activity, Dynamic Island) keeps the
         // last lock state the car reported, also after the ESP link drops or the

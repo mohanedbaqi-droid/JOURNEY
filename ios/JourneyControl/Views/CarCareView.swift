@@ -77,7 +77,7 @@ struct FuelLogView: View {
         List { Group {
             Section {
                 let shown = care.fuelShown(vehicle)
-                let liters: Double? = shown.map { Double($0.percent) / 100 * care.tankLiters }
+                let liters: Double? = shown.map { Double($0.raw) / 100 * care.tankLiters }
                 FuelGaugeCard(percent: shown?.percent, liters: liters,
                               rangeKm: liters.map { care.rangeKm(deviceID, liters: $0) })
                 if let text = care.fuelText(vehicle) { row(JL("بالخزان هسه", "In the tank now"), text) }
@@ -653,7 +653,7 @@ struct SmartAssistantView: View {
     /// 2.4.149: worked out from the last fuel reading, with the reserve.
     private var rangeText: String {
         guard let f = care.fuelShown(vehicle) else { return "—" }
-        let km = care.rangeKm(deviceID, liters: Double(f.percent) / 100 * care.tankLiters)
+        let km = care.rangeKm(deviceID, liters: Double(f.raw) / 100 * care.tankLiters)
         return String(format: JL("%.0f كم", "%.0f km"), km)
     }
 

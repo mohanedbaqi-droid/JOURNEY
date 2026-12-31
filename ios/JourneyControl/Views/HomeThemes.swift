@@ -163,7 +163,8 @@ struct ThemedHomeView<Car: View>: View {
     private var fuel: Int? { care.fuelShown(state)?.percent }
     private var rangeKm: Int? {
         guard let fuel, !deviceID.isEmpty else { return nil }
-        return Int(care.rangeKm(deviceID, liters: Double(fuel) / 100 * care.tankLiters).rounded())
+        let raw = care.fuelShown(state)?.raw ?? fuel
+        return Int(care.rangeKm(deviceID, liters: Double(raw) / 100 * care.tankLiters).rounded())
     }
     private var fuelText: String { fuel.map { "\($0)%" } ?? "—" }
     private var rangeText: String { rangeKm.map { String(format: JL("%d كم", "%d km"), $0) } ?? "—" }
