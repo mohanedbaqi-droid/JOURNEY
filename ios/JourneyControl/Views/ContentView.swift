@@ -2633,6 +2633,15 @@ struct VehicleMapView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
                     }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if selectedTrip == nil {
+                            Button { follow.toggle(); followCar() } label: {
+                                Label(follow ? JL("يتبع السيارة", "Following") : JL("تتبع السيارة", "Follow car"),
+                                      systemImage: follow ? "location.fill" : "location")
+                                    .labelStyle(.titleAndIcon)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -2797,6 +2806,13 @@ struct VehicleMapView: View {
             MapUserLocationButton()
             MapCompass()
         }
+        // 2.4.269: a finger on the map stops the following, so the next position
+        // from the car no longer undoes the driver's zoom or pan.
+        .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in if follow { follow = false } })
+        .simultaneousGesture(MagnifyGesture().onChanged { _ in if follow { follow = false } })
+        .onMapCameraChange(frequency: .continuous) { _ in
+            if follow && position.positionedByUser { follow = false }
+        }
         .onMapCameraChange(frequency: .onEnd) { context in
             mapHeading = context.camera.heading
             // Only a pinch by the user changes the zoom that following keeps.
@@ -2838,6 +2854,8 @@ struct VehicleMapView: View {
     @MainActor
     private func followCar() {
         guard follow, selectedTrip == nil, let car = carCoordinate else { return }
+        // Following always starts close to the car, even after looking from far away.
+        zoomDistance = min(max(zoomDistance, 300), 5000)
         // Parked GPS has no real course, so the last driving direction stays.
         if vehicle.gpsSpeed >= 5 { travelHeading = vehicle.gpsCourse }
         withAnimation(.easeInOut(duration: 0.9)) {

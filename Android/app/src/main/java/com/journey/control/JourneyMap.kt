@@ -3,6 +3,8 @@ package com.journey.control
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +32,7 @@ fun JourneyOsmMap(
     title: String,
     modifier: Modifier = Modifier,
     others: List<Triple<String, Double, Double>> = emptyList(),
+    onUserMove: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val map = remember {
@@ -55,6 +58,23 @@ fun JourneyOsmMap(
     }
     val otherMarkers = remember { mutableListOf<Marker>() }
     val fitted = remember { booleanArrayOf(false) }
+    // 2.4.269: a finger moving on the map stops the following.
+    val moved by rememberUpdatedState(onUserMove)
+    DisposableEffect(map) {
+        val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
+        var x = 0f
+        var y = 0f
+        map.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { x = e.x; y = e.y }
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> { fitted[0] = true; moved() }
+                android.view.MotionEvent.ACTION_MOVE ->
+                    if (kotlin.math.abs(e.x - x) > slop || kotlin.math.abs(e.y - y) > slop) { fitted[0] = true; moved() }
+            }
+            false
+        }
+        onDispose { map.setOnTouchListener(null) }
+    }
     LaunchedEffect(others, valid, follow) {
         map.overlays.removeAll(otherMarkers)
         otherMarkers.clear()
