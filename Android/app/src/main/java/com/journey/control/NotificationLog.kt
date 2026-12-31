@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -90,18 +92,53 @@ object NotificationLog {
         confirmButton = { TextButton({ RefuelPrompt.request.value = null }) { Text(L("إلغاء", "Cancel")) } })
 }
 
+/** 2.4.268: the sections of the list. A line is sorted by its words, so older ones are sorted too. */
+enum class NoteSection(val ar: String, val en: String) {
+    ALL("الكل", "All"), SECURITY("الأمان", "Security"), FUEL("البانزين", "Fuel"), CARE("الصيانة", "Service"), CAR("السيارة", "Car");
+    companion object {
+        private val careWords = listOf("صيانة", "📄", "تقرير شهر", "بطارية", "البطارية", "خطأ", "أعطال", "maintenance", "service", "monthly report", "battery", "check engine", "fault", "weak engine start")
+        fun of(item: NotificationLog.Item): NoteSection {
+            val title = item.title.lowercase()
+            val text = title + " " + item.body.lowercase()
+            fun has(s: String, words: List<String>) = words.any { s.contains(it) }
+            if (title.contains("🚨") || title.contains("🅿️")) return SECURITY
+            if (has(title, listOf("⛽", "بانزين", "تعبئة", "fuel", "refuel", "trip cost", "كلفة المشوار"))) return FUEL
+            if (has(title, careWords)) return CARE
+            if (has(text, listOf("سرقة", "تحركت", "الباب", "بيبان", "الصندوق", "مقفول", "قفل", "انفتح", "مفتاح", "theft", "door", "trunk", "lock", "moved", "key"))) return SECURITY
+            if (has(text, listOf("بانزين", "fuel"))) return FUEL
+            if (has(text, careWords)) return CARE
+            return CAR
+        }
+    }
+}
+
 @Composable fun NotificationCenterDialog(onClose: () -> Unit) {
     val c = LocalContext.current
     val rev = NotificationLog.revision.value
     val list = remember(rev) { NotificationLog.items(c) }
     LaunchedEffect(Unit) { NotificationLog.markSeen(c) }
     val time = remember { SimpleDateFormat("yyyy-MM-dd  h:mm a", Locale.getDefault()) }
+    var section by remember { mutableStateOf(NoteSection.ALL) }
+    val shown = if (section == NoteSection.ALL) list else list.filter { NoteSection.of(it) == section }
     AlertDialog(onDismissRequest = onClose,
         title = { Text(L("مركز الإشعارات", "Notifications")) },
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (list.isEmpty()) Text(L("ما اجت أي إشعارات بعد.", "No notifications yet."))
-                list.forEach { item ->
+                else {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NoteSection.values().forEach { s ->
+                            val count = if (s == NoteSection.ALL) list.size else list.count { NoteSection.of(it) == s }
+                            Surface(shape = RoundedCornerShape(50), color = if (s == section) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.clickable { section = s }) {
+                                Text("${L(s.ar, s.en)} $count", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    color = if (s == section) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    if (shown.isEmpty()) Text(L("ماكو إشعارات بهذا القسم.", "Nothing in this section."))
+                }
+                shown.forEach { item ->
                     Column(Modifier.fillMaxWidth().clickable { if (item.ts != 0L) RefuelPrompt.request.value = RefuelRequest(item.car, item.ts) }) {
                         Text(item.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(item.body, fontSize = 13.sp)
@@ -115,5 +152,7 @@ object NotificationLog {
             }
         },
         confirmButton = { TextButton(onClose) { Text(L("إغلاق", "Close")) } },
-        dismissButton = { if (list.isNotEmpty()) TextButton({ NotificationLog.clear(c) }) { Text(L("مسح الكل", "Clear all")) } })
+        dismissButton = { if (shown.isNotEmpty()) TextButton({
+            if (section == NoteSection.ALL) NotificationLog.clear(c) else shown.forEach { NotificationLog.remove(c, it) }
+        }) { Text(if (section == NoteSection.ALL) L("مسح الكل", "Clear all") else L("مسح القسم", "Clear section")) } })
 }

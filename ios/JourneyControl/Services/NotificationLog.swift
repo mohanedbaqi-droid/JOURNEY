@@ -117,11 +117,66 @@ extension UNUserNotificationCenter {
     }
 }
 
+/// 2.4.268: the sections of the notification list. A line is sorted by its
+/// words, so the ones saved before this version are sorted too.
+enum NotificationSection: String, CaseIterable, Identifiable {
+    case all, security, fuel, care, car
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .all: return JL("الكل", "All")
+        case .security: return JL("الأمان", "Security")
+        case .fuel: return JL("البانزين", "Fuel")
+        case .care: return JL("الصيانة", "Service")
+        case .car: return JL("السيارة", "Car")
+        }
+    }
+
+    static func of(_ item: LoggedNotification) -> NotificationSection {
+        let title = item.title.lowercased()
+        let text = title + " " + item.body.lowercased()
+        func has(_ s: String, _ words: [String]) -> Bool { words.contains { s.contains($0) } }
+        if title.contains("🚨") || title.contains("🅿️") { return .security }
+        if has(title, ["⛽", "بانزين", "تعبئة", "fuel", "refuel", "trip cost", "كلفة المشوار"]) { return .fuel }
+        let care = ["صيانة", "📄", "تقرير شهر", "بطارية", "البطارية", "خطأ", "أعطال", "maintenance", "service", "monthly report", "battery", "check engine", "fault", "weak engine start"]
+        if has(title, care) { return .care }
+        if has(text, ["سرقة", "تحركت", "الباب", "بيبان", "الصندوق", "مقفول", "قفل", "انفتح", "مفتاح", "theft", "door", "trunk", "lock", "moved", "key"]) { return .security }
+        if has(text, ["بانزين", "fuel"]) { return .fuel }
+        if has(text, care) { return .care }
+        return .car
+    }
+}
+
 struct NotificationCenterView: View {
     @ObservedObject private var log = NotificationLog.shared
     @Environment(\.dismiss) private var dismiss
     @State private var confirmClear = false
     @State private var refuel: RefuelRequest?
+    @State private var section: NotificationSection = .all
+
+    private var shown: [LoggedNotification] {
+        section == .all ? log.items : log.items.filter { NotificationSection.of($0) == section }
+    }
+
+    private var sectionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(NotificationSection.allCases) { s in
+                    let count = s == .all ? log.items.count : log.items.filter { NotificationSection.of($0) == s }.count
+                    Button { section = s } label: {
+                        Text("\(s.name) \(count)")
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(section == s ? Color.accentColor : Color.secondary.opacity(0.18), in: Capsule())
+                            .foregroundStyle(section == s ? Color.white : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal).padding(.vertical, 8)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -133,8 +188,15 @@ struct NotificationCenterView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
+                    VStack(spacing: 0) {
+                    sectionBar
+                    if shown.isEmpty {
+                        Text(JL("ماكو إشعارات بهذا القسم.", "Nothing in this section."))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
                     List {
-                        ForEach(log.items) { item in
+                        ForEach(shown) { item in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(alignment: .firstTextBaseline) {
                                     Image(systemName: icon(item.thread)).foregroundStyle(tint(item.thread))
@@ -156,20 +218,24 @@ struct NotificationCenterView: View {
                             }
                         }
                     }
+                    }
+                    }
                 }
             }
             .navigationTitle(JL("مركز الإشعارات", "Notifications"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(JL("إغلاق", "Close")) { dismiss() } }
-                if !log.items.isEmpty {
+                if !shown.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
-                        Button(JL("مسح الكل", "Clear all"), role: .destructive) { confirmClear = true }
+                        Button(section == .all ? JL("مسح الكل", "Clear all") : JL("مسح القسم", "Clear section"), role: .destructive) { confirmClear = true }
                     }
                 }
             }
-            .confirmationDialog(JL("مسح كل الإشعارات؟", "Clear all notifications?"), isPresented: $confirmClear, titleVisibility: .visible) {
-                Button(JL("مسح الكل", "Clear all"), role: .destructive) { log.clear() }
+            .confirmationDialog(section == .all ? JL("مسح كل الإشعارات؟", "Clear all notifications?") : JL("مسح إشعارات هذا القسم؟", "Clear this section?"), isPresented: $confirmClear, titleVisibility: .visible) {
+                Button(JL("مسح", "Clear"), role: .destructive) {
+                    if section == .all { log.clear() } else { shown.forEach { log.remove($0) } }
+                }
             }
         }
         .onAppear { log.markSeen() }
