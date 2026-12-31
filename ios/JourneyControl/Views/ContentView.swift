@@ -2513,6 +2513,7 @@ struct VehicleMapView: View {
     @State private var zoomDistance: Double = 900
     @State private var travelHeading: Double = 0
     @State private var mapHeading: Double = 0
+    @Namespace private var mapScope
     @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
@@ -2582,7 +2583,16 @@ struct VehicleMapView: View {
                 }
                 .frame(height: max(geometry.size.height - 76, 250))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(alignment: .topTrailing) { carButton.padding(.trailing, 80).padding(.top, 24) }
+                .overlay(alignment: .topTrailing) {
+                    // One row, so both buttons share size, height and look.
+                    HStack(spacing: 12) {
+                        roundButton(follow ? "car.fill" : "car", follow ? .green : .white,
+                                    JL("موقع السيارة", "Car location"), showCar)
+                        roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
+                    }
+                    .padding(.trailing, 12)
+                    .padding(.top, 14)
+                }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 .overlay(alignment: .bottomLeading) {
@@ -2631,6 +2641,10 @@ struct VehicleMapView: View {
                                 .foregroundStyle(follow ? Color.green : Color.white)
                         }
                         .accessibilityLabel(JL("موقع السيارة", "Car location"))
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showPhone() } label: { Image(systemName: "location.fill") }
+                            .accessibilityLabel(JL("موقعي", "My location"))
                     }
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
@@ -2704,15 +2718,27 @@ struct VehicleMapView: View {
         followCar()
     }
 
-    private var carButton: some View {
-        Button { showCar() } label: {
-            Image(systemName: follow ? "car.fill" : "car")
+    private func roundButton(_ icon: String, _ tint: Color, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(follow ? Color.green : Color.white)
+                .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
         }
-        .accessibilityLabel(JL("موقع السيارة", "Car location"))
+        .accessibilityLabel(label)
+    }
+
+    /// Looks at the phone, and leaves it there until the car button is pressed.
+    private func showPhone() {
+        follow = false
+        withAnimation {
+            if let me = phone.location {
+                position = .camera(MapCamera(centerCoordinate: me.coordinate, distance: min(max(zoomDistance, 300), 5000)))
+            } else {
+                position = .userLocation(fallback: .automatic)
+            }
+        }
     }
 
     private var carCoordinate: CLLocationCoordinate2D? {
@@ -2761,7 +2787,7 @@ struct VehicleMapView: View {
 
     @ViewBuilder
     private func appleMap(showName: Bool) -> some View {
-        Map(position: $position) {
+        Map(position: $position, scope: mapScope) {
             UserAnnotation()
             // 2.4.126: draw only real trips, not the GPS wandering while parked.
             ForEach(shownTrips) { trip in
@@ -2813,10 +2839,13 @@ struct VehicleMapView: View {
             }
         }
         .mapStyle(.standard(showsTraffic: true))
-        .mapControls {
-            MapUserLocationButton()
-            MapCompass()
+        .mapControls { }
+        .overlay(alignment: .topTrailing) {
+            MapCompass(scope: mapScope)
+                .padding(.trailing, 14)
+                .padding(.top, 126)
         }
+        .mapScope(mapScope)
         // 2.4.269: a finger on the map stops the following, so the next position
         // from the car no longer undoes the driver's zoom or pan.
         .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in if follow { follow = false } })
