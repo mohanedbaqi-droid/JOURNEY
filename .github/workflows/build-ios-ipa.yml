@@ -153,9 +153,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$RUNNER_TEMP/Widget-Info.plist" | grep "^com.apple.widgetkit-extension$"
           /usr/bin/unzip -l "$GITHUB_WORKSPACE/$IPA_FILENAME" | grep "Payload/JourneyControl.app/JourneyControl"
 
-      - uses: actions/upload-artifact@v4
+      # Not zipped: the download is the .ipa itself (the artifact takes its name).
+      - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.IPA_ARTIFACT }}
+          archive: false
           path: ${{ env.IPA_FILENAME }}
           if-no-files-found: error
 
@@ -281,9 +282,9 @@ jobs:
         if: always() && env.HAS_SIGNING == 'true'
         run: security delete-keychain "$RUNNER_TEMP/journey-signing.keychain-db" || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: env.SIGNED_IPA != ''
         with:
-          name: ${{ env.SIGNED_ARTIFACT }}
+          archive: false
           path: ${{ env.SIGNED_IPA }}
           if-no-files-found: error

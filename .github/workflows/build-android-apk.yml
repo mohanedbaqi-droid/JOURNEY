@@ -49,12 +49,16 @@ jobs:
           test -n "$VERSION" && test -n "$CODE"
           echo "name=Sayarti-IQ-Android-$VERSION-$CODE" >> "$GITHUB_OUTPUT"
           cp "$APK" "Sayarti-IQ-Android-$VERSION-$CODE.apk"
+      # Not zipped: the download is the .apk itself (the artifact takes its name).
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.package.outputs.name }}.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.package.outputs.name }}-APK
-          path: |
-            ${{ steps.package.outputs.name }}.apk
-            Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          name: Android-test-package
+          path: Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -67,9 +71,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.name }}.apk
+          path: packages
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.build.outputs.name }}-APK
+          name: Android-test-package
           path: packages
       - name: Enable KVM
         run: |
