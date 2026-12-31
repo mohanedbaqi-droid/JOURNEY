@@ -109,7 +109,6 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
     if (s.online && s.canLockValid) parts.add(if (s.canLocked) L("مقفلة", "Locked") else L("مفتوحة", "Unlocked"))
     if (s.online && s.rpmValid) parts.add(if (s.engineRunning) L("المحرك شغال", "Engine running") else L("المحرك طافي", "Engine off"))
     val summary = parts.joinToString(" · ")
-    val powerText = if (!s.online) L("غير متاح", "Unavailable") else if (s.remotePowered) L("مشتغلة", "On") else L("طافية", "Off")
     val gpsText = if (s.online && s.gpsValid) L("على الخريطة", "On the map") else L("ماكو GPS", "No GPS")
 
     val lock = Command(Icons.Default.Lock, L("قفل", "Lock"), Color(0xFF3B82F6), s.feedbackLock) { vm.send("lock") }
@@ -120,7 +119,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
         vm.send(if (s.remotePowered) "remote_power_off" else "remote_power_on")
     }
     val place = Command(Icons.Default.NearMe, L("الموقع", "Location"), Color(0xFF22D3EE), false) { go(4) }
-    val main = listOf(lock, unlock, start, alarm)
+    val main = listOf(lock, unlock, start, alarm, remote)
 
     @Composable fun panel(content: @Composable ColumnScope.() -> Unit) = Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(theme.corner)).background(theme.card.copy(alpha = if (theme.dark) .55f else 1f))
@@ -134,8 +133,6 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
     }
 
     @Composable fun extraRows() {
-        row(remote, L("طاقة الريموت", "Remote power"), powerText)
-        HorizontalDivider(color = ink.copy(alpha = .1f))
         row(place, L("موقع السيارة", "Car location"), gpsText)
     }
 
@@ -213,7 +210,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                     .background(Brush.horizontalGradient(listOf(Color.Transparent, theme.accent, Color.Transparent))))
                 VehicleHero(vm, s)
                 stats(theme.accent)
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) { main.forEach { round(it, 70, theme.accent, theme.accent) } }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) { main.forEach { round(it, 62, theme.accent, theme.accent) } }
                 extraRows()
             }
             HomeTheme.CARBON -> {
@@ -229,7 +226,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                         Text(start.title, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
-                tiles(listOf(lock, unlock, alarm), ink, theme.card, Color.White, false)
+                tiles(listOf(lock, unlock, alarm, remote), ink, theme.card, Color.White, false)
                 extraRows()
             }
             HomeTheme.GLASS, HomeTheme.OCEAN, HomeTheme.SUNSET, HomeTheme.FOREST, HomeTheme.VIOLET -> {
@@ -268,7 +265,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
                     main.forEach { c ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(66.dp).clip(CircleShape)
+                            Box(Modifier.size(58.dp).clip(CircleShape)
                                 .background(Brush.radialGradient(if (c.on) listOf(Color(0xFFE61F2B), Color(0xFF4D0308)) else listOf(Color(0xFF3D3D3D), Color(0xFF0D0D0D))))
                                 .border(3.dp, Brush.linearGradient(listOf(Color.White, Color.Gray, Color.White.copy(alpha = .7f))), CircleShape)
                                 .clickable { c.run() }, contentAlignment = Alignment.Center) { Icon(c.icon, c.title, tint = Color.White) }
@@ -291,7 +288,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                         Text(summary, Modifier.fillMaxWidth(), fontSize = 12.sp, color = Color.White.copy(alpha = .7f), textAlign = TextAlign.Center)
                         VehicleHero(vm, s)
                         val map = Command(Icons.Default.Map, L("الخريطة", "Map"), Color(0xFF22D3EE), false) { go(4) }
-                        for (line in (main + listOf(remote, map)).chunked(3)) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp)) {
+                        for (line in (main + map).chunked(3)) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp)) {
                             line.forEach { c ->
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                                     .background(Brush.verticalGradient(if (c.on) listOf(Color(0xFFE5202A), Color(0xFF73080F)) else listOf(Color(0xFF3D3D3D), Color(0xFF171717))))
@@ -318,7 +315,6 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
                     VehicleHero(vm, s)
                     stats(ink)
                     tiles(main, ink, Color.White.copy(alpha = .06f), Color.Black, false)
-                    row(remote, L("طاقة الريموت", "Remote power"), powerText)
                 }
             }
             else -> {

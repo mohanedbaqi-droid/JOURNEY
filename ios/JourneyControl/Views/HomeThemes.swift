@@ -184,9 +184,6 @@ struct ThemedHomeView<Car: View>: View {
         parts.append(state.engineStateText)
         return parts.joined(separator: " · ")
     }
-    private var powerText: String {
-        !state.online ? JL("غير متاح", "Unavailable") : (state.remotePowered ? JL("مشتغلة", "On") : JL("طافية", "Off"))
-    }
     private var gpsText: String { state.gpsValid ? JL("على الخريطة", "On the map") : JL("ماكو GPS", "No GPS") }
 
     var body: some View {
@@ -242,13 +239,18 @@ struct ThemedHomeView<Car: View>: View {
         [HomeCommand(key: "lock", icon: "lock.fill", title: JL("قفل", "Lock"), action: actions.lock),
          HomeCommand(key: "unlock", icon: "lock.open.fill", title: JL("فتح", "Unlock"), action: actions.unlock),
          HomeCommand(key: "start", icon: "power", title: JL("تشغيل", "Start"), action: actions.start),
-         HomeCommand(key: "alarm", icon: "bell.fill", title: JL("إنذار", "Alarm"), action: actions.alarm)]
+         HomeCommand(key: "alarm", icon: "bell.fill", title: JL("إنذار", "Alarm"), action: actions.alarm),
+         HomeCommand(key: "remote", icon: "key.fill", title: JL("الريموت", "Remote"), action: actions.remotePower)]
+    }
+
+    /// The remote stays lit for as long as it is powered; the others only
+    /// while the board confirms the press.
+    private func lit(_ key: String) -> Bool {
+        key == "remote" ? state.online && state.remotePowered : actions.isActive(key)
     }
 
     private var extraRows: some View {
         VStack(spacing: 0) {
-            calmRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
-            Divider()
             calmRow("mappin.and.ellipse", JL("موقع السيارة", "Car location"), gpsText, actions.map)
         }
     }
@@ -269,9 +271,9 @@ struct ThemedHomeView<Car: View>: View {
                             Image(systemName: c.icon).font(.title3)
                             Text(c.title).font(.caption2)
                         }
-                        .foregroundStyle(actions.isActive(c.key) ? Color.black : goldColor)
-                        .frame(width: 70, height: 70)
-                        .background(actions.isActive(c.key) ? goldColor : Color.clear, in: Circle())
+                        .foregroundStyle(lit(c.key) ? Color.black : goldColor)
+                        .frame(width: 62, height: 62)
+                        .background(lit(c.key) ? goldColor : Color.clear, in: Circle())
                         .overlay(Circle().stroke(goldColor, lineWidth: 1.5))
                         .contentShape(Circle())
                     }
@@ -310,7 +312,7 @@ struct ThemedHomeView<Car: View>: View {
                             Image(systemName: c.icon).font(.title3)
                             Text(c.title).font(.caption.bold())
                         }
-                        .foregroundStyle(actions.isActive(c.key) ? Color.green : Color.white)
+                        .foregroundStyle(lit(c.key) ? Color.green : Color.white)
                         .frame(maxWidth: .infinity, minHeight: 68)
                         .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                         .overlay(alignment: .bottom) { Color.red.frame(height: 3).padding(.horizontal, 8) }
@@ -340,7 +342,7 @@ struct ThemedHomeView<Car: View>: View {
                         Image(systemName: c.icon).font(.title2)
                         Text(c.title).font(.caption)
                     }
-                    .foregroundStyle(actions.isActive(c.key) ? Color.green : Color.white)
+                    .foregroundStyle(lit(c.key) ? Color.green : Color.white)
                     .frame(maxWidth: .infinity, minHeight: 62)
                     .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
                 }
@@ -390,7 +392,6 @@ struct ThemedHomeView<Car: View>: View {
                 car
                 statRow(.white)
                 commandTiles
-                calmRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
             }
             .padding(14)
             .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 28))
@@ -414,12 +415,11 @@ struct ThemedHomeView<Car: View>: View {
                 calmButton("lock.open.fill", JL("فتح", "Unlock"), key: "unlock", actions.unlock)
                 calmButton("power", JL("تشغيل", "Start"), key: "start", actions.start)
                 calmButton("bell.fill", JL("إنذار", "Alarm"), key: "alarm", actions.alarm)
+                calmButton("key.fill", JL("الريموت", "Remote"), key: "remote", actions.remotePower)
             }
             .padding(.vertical, 16)
             .background(Color.white.opacity(0.10), in: Capsule())
             VStack(spacing: 0) {
-                calmRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
-                Divider()
                 calmRow("mappin.and.ellipse", JL("موقع السيارة", "Car location"), gpsText, actions.map)
                 Divider()
                 calmRow("stethoscope", JL("الأعطال", "Faults"), faultsText, actions.faults)
@@ -431,7 +431,7 @@ struct ThemedHomeView<Car: View>: View {
         Button(action: press(action)) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundStyle(actions.isActive(key) ? Color.green : Color.white)
+                .foregroundStyle(lit(key) ? Color.green : Color.white)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .contentShape(Rectangle())
         }
@@ -475,8 +475,8 @@ struct ThemedHomeView<Car: View>: View {
                 lightButton("lock.open.fill", JL("فتح", "Unlock"), key: "unlock", actions.unlock)
                 lightButton("power", JL("تشغيل", "Start"), key: "start", actions.start)
                 lightButton("bell.fill", JL("إنذار", "Alarm"), key: "alarm", actions.alarm)
+                lightButton("key.fill", JL("الريموت", "Remote"), key: "remote", actions.remotePower)
             }
-            lightRow("key.fill", JL("طاقة الريموت", "Remote power"), powerText, actions.remotePower)
             lightRow("mappin.and.ellipse", JL("موقع السيارة", "Car location"), gpsText, actions.map)
         }
     }
@@ -492,7 +492,7 @@ struct ThemedHomeView<Car: View>: View {
     }
 
     private func lightButton(_ icon: String, _ title: String, key: String, _ action: @escaping () -> Void) -> some View {
-        let on = actions.isActive(key)
+        let on = lit(key)
         return Button(action: press(action)) {
             VStack(spacing: 6) {
                 Image(systemName: icon).font(.title3)
@@ -561,12 +561,12 @@ struct ThemedHomeView<Car: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(white: 0.62), lineWidth: 3))
             HStack {
                 ForEach(commands) { c in
-                    let on = actions.isActive(c.key)
+                    let on = lit(c.key)
                     Button(action: press(c.action)) {
                         VStack(spacing: 4) {
                             Image(systemName: c.icon).font(.title2)
                                 .foregroundStyle(.white)
-                                .frame(width: 66, height: 66)
+                                .frame(width: 58, height: 58)
                                 .background(RadialGradient(colors: on ? [Color(red: 0.9, green: 0.12, blue: 0.17), Color(red: 0.3, green: 0.01, blue: 0.03)]
                                                                       : [Color(white: 0.24), Color(white: 0.05)],
                                                            center: .top, startRadius: 2, endRadius: 70), in: Circle())
@@ -606,9 +606,8 @@ struct ThemedHomeView<Car: View>: View {
                 car.padding(.horizontal, -4)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(commands) { c in
-                        screenTile(c.icon, c.title, on: actions.isActive(c.key), c.action)
+                        screenTile(c.icon, c.title, on: lit(c.key), c.action)
                     }
-                    screenTile("key.fill", JL("الريموت", "Remote"), on: state.online && state.remotePowered, actions.remotePower)
                     screenTile("location.north.fill", JL("الخريطة", "Map"), on: false, actions.map)
                 }
                 .padding(.horizontal, 8)
