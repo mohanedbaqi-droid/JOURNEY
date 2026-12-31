@@ -53,7 +53,7 @@ object CarPapers {
         book(c, car, kind, at)
     }
 
-    /** Alarms are lost when the phone restarts, so every launch books them again. */
+    /** Alarms are lost when the phone restarts, so a restart, an update and every launch book them again. */
     fun arm(c: Context) {
         for ((key, value) in p(c).all) {
             val parts = key.split("|")
@@ -76,6 +76,13 @@ object CarPapers {
             }.timeInMillis
             if (day > System.currentTimeMillis()) alarms.set(AlarmManager.RTC_WAKEUP, day, pending)
         }
+    }
+}
+
+class PaperBootReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_MY_PACKAGE_REPLACED)
+            runCatching { CarPapers.arm(c) }
     }
 }
 
