@@ -125,20 +125,25 @@ final class TripStore: ObservableObject {
 
     /// Live position from the ESP (about once a second). Thinned like the
     /// firmware does: every 3 s / 20 m while moving, once a minute standing.
-    func ingestLive(deviceID: String, state: VehicleState) {
-        guard state.gpsValid, abs(state.latitude) > 0.0001 || abs(state.longitude) > 0.0001 else { return }
+    /// 2.4.270: returns the time of the last point before a hole (positions
+    /// missed on the way), so the board can be asked for them at once.
+    @discardableResult
+    func ingestLive(deviceID: String, state: VehicleState) -> TimeInterval? {
+        guard state.gpsValid, abs(state.latitude) > 0.0001 || abs(state.longitude) > 0.0001 else { return nil }
         let t = state.gpsTime > 1_700_000_000 ? TimeInterval(state.gpsTime) : Date().timeIntervalSince1970
         let p = TrackPoint(t: t, lat: state.latitude, lon: state.longitude, kph: state.gpsSpeed, course: state.gpsCourse,
                            temp: state.coolantValid && state.coolantC > 0 ? state.coolantC : nil)
         if state.rpmValid && state.rpm > 0 { rpmPeak[deviceID] = max(rpmPeak[deviceID] ?? 0, state.rpm) }
         var list = allPoints(deviceID)
+        var holeFrom: TimeInterval? = nil
         if let last = list.last {
-            if p.t <= last.t { return }
+            if p.t <= last.t { return nil }
             let moving = p.kph >= 5
             let wasMoving = last.kph >= 5
             let dt = p.t - last.t
             let far = p.location.distance(from: last.location) >= 20
-            guard moving != wasMoving || (moving && (dt >= 3 || far)) || (!moving && dt >= 60) else { return }
+            guard moving != wasMoving || (moving && (dt >= 3 || far)) || (!moving && dt >= 60) else { return nil }
+            if dt > 10 && p.location.distance(from: last.location) > 80 { holeFrom = last.t }
         }
         var stored = p
         stored.rpm = rpmPeak.removeValue(forKey: deviceID)
@@ -147,6 +152,7 @@ final class TripStore: ObservableObject {
         dirty.insert(deviceID)
         revision &+= 1
         scheduleSave()
+        return holeFrom
     }
 
     /// Points recorded by the ESP while the app was not listening.

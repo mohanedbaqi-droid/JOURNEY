@@ -2582,6 +2582,7 @@ struct VehicleMapView: View {
                 }
                 .frame(height: max(geometry.size.height - 76, 250))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
+                .overlay(alignment: .topTrailing) { carButton }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 .overlay(alignment: .bottomLeading) {
@@ -2598,13 +2599,6 @@ struct VehicleMapView: View {
                                     .font(.caption.bold())
                                     .padding(11)
                                     .background(.green.opacity(0.85), in: Capsule())
-                            }
-                        } else {
-                            Button { follow.toggle(); followCar() } label: {
-                                Image(systemName: follow ? "location.fill" : "location")
-                                    .font(.caption.bold())
-                                    .padding(11)
-                                    .background(.black.opacity(0.78), in: Circle())
                             }
                         }
                     }
@@ -2629,18 +2623,10 @@ struct VehicleMapView: View {
             NavigationStack {
                 liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .topTrailing) { carButton }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if selectedTrip == nil {
-                            Button { follow.toggle(); followCar() } label: {
-                                Label(follow ? JL("يتبع السيارة", "Following") : JL("تتبع السيارة", "Follow car"),
-                                      systemImage: follow ? "location.fill" : "location")
-                                    .labelStyle(.titleAndIcon)
-                            }
-                        }
                     }
                 }
             }
@@ -2702,6 +2688,24 @@ struct VehicleMapView: View {
             follow = false
             position = .automatic
         }
+    }
+
+    /// 2.4.270: goes to the car and follows it, under the phone's own location button.
+    private var carButton: some View {
+        Button {
+            selectedTrip = nil
+            follow = true
+            followCar()
+        } label: {
+            Image(systemName: follow ? "car.fill" : "car")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(follow ? Color.green : Color.white)
+                .frame(width: 44, height: 44)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .accessibilityLabel(JL("موقع السيارة", "Car location"))
+        .padding(.trailing, 12)
+        .padding(.top, 122)
     }
 
     private var carCoordinate: CLLocationCoordinate2D? {

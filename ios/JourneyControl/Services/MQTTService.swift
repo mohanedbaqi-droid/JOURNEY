@@ -233,7 +233,7 @@ final class MQTTService: ObservableObject {
             for (id, state) in vehicles where state.gpsValid {
                 if let old = oldValue[id], old.latitude == state.latitude, old.longitude == state.longitude,
                    old.gpsTime == state.gpsTime { continue }
-                TripStore.shared.ingestLive(deviceID: id, state: state)
+                if let from = TripStore.shared.ingestLive(deviceID: id, state: state) { fillTrackHole(id, from: from) }
             }
             // 2.4.130: fuel log, battery history, maintenance reminders.
             for (id, state) in vehicles {
@@ -947,6 +947,25 @@ final class MQTTService: ObservableObject {
         guard Date().timeIntervalSince(lastAutoTrackSyncAt) > 1800 else { return }
         lastAutoTrackSyncAt = Date()
         requestTrackSync(deviceID)
+    }
+
+    /// 2.4.270: the line on the map was cutting across buildings where live
+    /// positions were lost; the board has them, so ask from just before the hole.
+    private var lastHoleSyncAt = Date.distantPast
+    private var holeFrom: [String: TimeInterval] = [:]
+    func fillTrackHole(_ deviceID: String, from: TimeInterval) {
+        holeFrom[deviceID] = min(holeFrom[deviceID] ?? from, from)
+        let wait = 45 - Date().timeIntervalSince(lastHoleSyncAt)
+        guard wait <= 0 else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.5) { [weak self] in
+                guard let self, let t = self.holeFrom[deviceID] else { return }
+                self.fillTrackHole(deviceID, from: t)
+            }
+            return
+        }
+        guard let t = holeFrom.removeValue(forKey: deviceID), t > 60 else { return }
+        lastHoleSyncAt = Date()
+        requestTrackSync(deviceID, after: UInt32(t - 60))
     }
 
     func requestTrackSync(_ deviceID: String, after: UInt32? = nil) {
