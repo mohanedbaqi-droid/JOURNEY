@@ -148,9 +148,6 @@ object CarCare {
     private var recent = mutableListOf<Pair<Long, Double>>()
     private var lastBatteryAt = 0L
     private var lastFuelAt = 0L
-    private var refuelRise: Pair<Long, Double>? = null
-    /** The car's own gauge reads full from about 95 %, so the app does too. */
-    fun shownPercent(p: Int) = if (p >= 95) 100 else p
     private var lastDueAt = 0L
     private var lastGps: Triple<Long, Double, Double>? = null
     private var lastDriveAt = 0L
@@ -216,7 +213,6 @@ object CarCare {
      *  stands still, the engine was just off, the last 4 readings are clearly above the
      *  settled level and nothing was added by hand in the last 3 hours. */
     private fun ingestFuel(c: Context, level: Double, now: Long, parked: Boolean) {
-        extendRefuel(level, now)
         if (!parked) { recent.clear(); return }
         if (recent.lastOrNull()?.let { now - it.first > 300_000 } != false) recent.clear()
         recent += now to level
@@ -248,23 +244,6 @@ object CarCare {
         } else if (median < anchor || (now - anchorAt > 600_000 && (abs(rise) < 7 || !inWindow || manualHold))) {
             anchorLevel = median; anchorAt = now
         }
-    }
-
-    /** The float keeps climbing after filling and the car is only asked every 15 minutes:
-     *  for 40 minutes a higher reading completes the same refuel. */
-    private fun extendRefuel(level: Double, now: Long) {
-        val last = fuel.lastOrNull()
-        if (last == null || (last.before <= 0 && last.after <= 0) || now - last.t >= 2_400_000 ||
-            level <= last.after + 0.9 || level - last.after > 12) { refuelRise = null; return }
-        // Two readings 6 s apart, so one slosh does not count.
-        val seen = refuelRise
-        if (seen == null) { refuelRise = now to level; return }
-        if (now - seen.first < 6000) return
-        refuelRise = null
-        val after = minOf(seen.second, level)
-        if (after <= last.after) return
-        fuel[fuel.size - 1] = last.copy(after = after, liters = (after - last.before) / 100 * tankLiters)
-        anchorLevel = after; anchorAt = now; changed(); save()
     }
 
     fun setFuelPrice(ts: Long, value: Double) {
@@ -503,8 +482,6 @@ object CarCare {
             if (auto && i >= 0 && e.t - kept[i].t < 1_800_000) {
                 // Keep a price the driver chose on either phone.
                 if (abs(kept[i].price - price) < 0.01) kept[i] = kept[i].copy(price = e.price)
-                // The fuller of the two readings is the complete refuel.
-                if (e.liters > kept[i].liters) kept[i] = kept[i].copy(liters = e.liters, after = e.after)
                 continue
             }
             kept.add(e)

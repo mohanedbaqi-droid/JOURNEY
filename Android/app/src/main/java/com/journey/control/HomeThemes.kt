@@ -99,7 +99,7 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
     val muted = ink.copy(alpha = .6f)
 
     val fuel = if (s.fuelValid) s.fuel else null
-    val fuelText = fuel?.let { "${CarCare.shownPercent(it)}%" } ?: "—"
+    val fuelText = fuel?.let { "$it%" } ?: "—"
     val rangeText = fuel?.let { "${CarCare.rangeKm(it / 100.0 * CarCare.tankLiters).toInt()} " + L("كم", "km") } ?: "—"
     val voltsText = if (s.battery > 0) "%.1f V".format(java.util.Locale.US, s.battery) else "—"
     val codes = faultCodes(s)

@@ -63,7 +63,7 @@ struct SiriCarStatusIntent: AppIntent {
         if v.rpmValid {
             parts.append(v.simulatedEngineRunning ? siriText("المحرك شغال", "the engine is running") : siriText("المحرك طافي", "the engine is off"))
         }
-        if v.fuelLevelValid { let p = v.fuelLevelPercent >= 95 ? 100 : v.fuelLevelPercent; parts.append(siriText("البانزين \(p) بالمية", "fuel \(p) percent")) }
+        if v.fuelLevelValid { parts.append(siriText("البانزين \(v.fuelLevelPercent) بالمية", "fuel \(v.fuelLevelPercent) percent")) }
         if v.batteryVoltage > 0 { parts.append(siriText(String(format: "البطارية %.1f فولت", v.batteryVoltage), String(format: "battery %.1f volts", v.batteryVoltage))) }
         if v.doorsValid && v.doorOpenMask & v.doorKnownMask != 0 { parts.append(siriText("وأكو باب مفتوح", "and a door is open")) }
         let text = parts.isEmpty ? siriText("ما وصلت قراءة من السيارة هسه.", "No reading from the car right now.") : parts.joined(separator: siriText("، ", ", ")) + "."

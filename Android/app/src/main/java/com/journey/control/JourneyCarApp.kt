@@ -73,7 +73,7 @@ class JourneyCarScreen(carContext: CarContext, private val vm: JourneyViewModel)
         val doors = if (!on || !s.doorsValid) "—" else if (s.doorOpenMask == 0) t("الأبواب مسدودة", "Doors closed") else t("باب مفتوح", "Door open")
         val speed = if (on && s.speedValid) "${s.speed} " + t("كم/س", "km/h") else "—"
         val rpm = if (on && s.rpmValid) "${s.rpm} RPM" else "— RPM"
-        val fuel = CarPresence.fuel(carContext)?.let { "${CarCare.shownPercent(it)}%" } ?: "—"
+        val fuel = CarPresence.fuel(carContext)?.let { "$it%" } ?: "—"
         val coolant = CarPresence.coolant(carContext, s)?.let { "$it°C" } ?: "—"
         val volts = CarPresence.volts(carContext, s)?.let { "%.1f V".format(java.util.Locale.US, it) } ?: "—"
         val link = if (on) t("متصل", "Connected") else t("غير متصل", "Not connected")

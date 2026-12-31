@@ -437,7 +437,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
   if(CarPresence.has(ctx,"speed"))add(L("السرعة","Speed") to "${if(s.online&&s.speedValid)s.speed else 0} km/h")
   CarPresence.coolant(ctx,s)?.let{add(L("الحرارة","Temperature") to "$it°C")}
   CarPresence.volts(ctx,s)?.let{add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,it))}
-  CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "${CarCare.shownPercent(it)}%")}
+  CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
   CarPresence.gear(ctx,s)?.let{add(L("الكير","Gear") to it)}
  }
  items.chunked(3).forEach{row->
@@ -719,7 +719,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
   },fontSize=12.sp,color=Cyan)
  }
  GlassCard{
-  Row2(L("البانزين","Fuel"),if(s.fuelValid)"${CarCare.shownPercent(s.fuel)}% · ${(s.fuel/100.0*CarCare.tankLiters).toInt()} L" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
+  Row2(L("البانزين","Fuel"),if(s.fuelValid)"${s.fuel}% · ${(s.fuel/100.0*CarCare.tankLiters).toInt()} L" else L("ينقرا أول ما يشتغل المحرك","Read once the engine runs"))
   Row2(L("البطارية","Battery"),if(s.battery>0)"%.1f V".format(java.util.Locale.US,s.battery)else "—")
   Row2(L("قطعة OBD","OBD adapter"),if(on&&s.obdConnected)L("متصلة","Connected")else L("بانتظار الاتصال","Waiting"))
  }
@@ -769,7 +769,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
  GlassCard{
   SectionTitle(L("البانزين","Fuel"),Icons.Default.LocalGasStation)
   Row2(L("القراءة الخام","Raw reading"),s.fuelRaw?.toString()?:"—")
-  Row2(L("النسبة","Level"),if(s.fuelValid)"${CarCare.shownPercent(s.fuel)}%" else L("تحتاج معايرة النص أو الممتلئ","Needs the half or full point"))
+  Row2(L("النسبة","Level"),if(s.fuelValid)"${s.fuel}%" else L("تحتاج معايرة النص أو الممتلئ","Needs the half or full point"))
   Text(L("الفارغ مسجّل (63). عبّي للنص واضغط «نص الخزان الآن»، وبعدين عبّي فول واضغط «الخزان ممتلئ الآن». السيارة لازم تكون شغالة والقراءة الخام ظاهرة.","Empty is recorded (63). Fill to half and tap “Half tank now”, then fill up and tap “Tank is full now”. The car must be on with the raw reading showing."),fontSize=12.sp,color=ink.copy(alpha=.6f))
   val canCal=on&&s.fuelRaw!=null
   fun cal(p:String){msg=if(vm.send("fuel_calibrate",JSONObject().put("fuelPoint",p)))"ok_fuel" else "fail"}

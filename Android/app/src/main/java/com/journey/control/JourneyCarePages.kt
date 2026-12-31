@@ -313,13 +313,13 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
     val cons = CarCare.consumption()
     val level = if (s.fuelValid) s.fuel else null
     val inTank = level?.let { it / 100.0 * CarCare.tankLiters }
-    FuelGaugeCard(level?.let { CarCare.shownPercent(it) }, inTank, inTank?.let { CarCare.rangeKm(it) })
+    FuelGaugeCard(level, inTank, inTank?.let { CarCare.rangeKm(it) })
     FuelMonthsCard(CarCare.fuelLog())
     GlassCard {
         SectionTitle(L("الخزان", "Tank"), Icons.Default.LocalGasStation)
         if (s.fuelValid) {
             val liters = s.fuel / 100.0 * CarCare.tankLiters
-            Row2(L("المستوى", "Level"), "${CarCare.shownPercent(s.fuel)}% • ${f1(liters)} " + L("لتر", "L"))
+            Row2(L("المستوى", "Level"), "${s.fuel}% • ${f1(liters)} " + L("لتر", "L"))
             Row2(L("يكفي تقريباً", "Range about"), f0(CarCare.rangeKm(liters)) + " " + L("كم", "km"))
             Row2(L("كلفة التعبئة الكاملة", "Full fill cost"), CarCare.money(ctx, (CarCare.tankLiters - liters) * CarCare.price))
         } else Note(L("مستوى البانزين غير متاح هسه.", "Fuel level is not available right now."))

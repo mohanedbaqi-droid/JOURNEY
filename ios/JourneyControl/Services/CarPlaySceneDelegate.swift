@@ -113,11 +113,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             coolant: CarPresence.coolant(s).map { "\($0)°" } ?? "—",
             battery: CarPresence.volts(s).map { String(format: "%.1f V", $0) } ?? "—",
             lights: !s.lightsValid ? "—" : (s.headlightsOn ? JL("شغالة", "On") : JL("طافية", "Off")),
-            fuel: s.fuelLevelValid ? "\(CarCareStore.shownPercent(s.fuelLevelPercent))%" : "—",
+            fuel: s.fuelLevelValid ? "\(s.fuelLevelPercent)%" : "—",
             coolantValue: CarPresence.coolant(s),
             rpmValue: s.rpmValid ? s.rpm : nil,
             speedValue: s.speedValid ? s.speedKph : nil,
-            fuelValue: s.fuelLevelValid ? CarCareStore.shownPercent(s.fuelLevelPercent) : nil,
+            fuelValue: s.fuelLevelValid ? s.fuelLevelPercent : nil,
             link: MQTTService.shared.bluetoothStatus)
     }
 

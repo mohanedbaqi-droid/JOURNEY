@@ -57,7 +57,7 @@ open class JourneyHomeWidget : AppWidgetProvider() {
             v.put("doorKnown",if(s.doorsValid)s.doorKnownMask else JSONObject.NULL)
             v.put("parking",if(s.parkingLightsValid)s.parkingLightsOn else JSONObject.NULL)
             v.put("remotePower",s.remotePowered)
-            v.put("fuel",if(s.fuelValid)CarCare.shownPercent(s.fuel) else JSONObject.NULL)
+            v.put("fuel",if(s.fuelValid)s.fuel else JSONObject.NULL)
             v.put("espTemperature",s.espTemperature?:JSONObject.NULL)
             v.put("espBattery",s.espBatteryPercent?:JSONObject.NULL)
             v.put("lowBeam",if(s.lightsValid)s.headlightsOn else JSONObject.NULL)

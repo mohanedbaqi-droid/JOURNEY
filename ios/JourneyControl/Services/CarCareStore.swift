@@ -64,17 +64,13 @@ final class CarCareStore: ObservableObject {
     /// Dodge Journey tank: 78 L (20.5 US gal).
     /// 2.4.142: the fuel level to show. Live when the car reports it now,
     /// otherwise the last saved reading with its age. nil only before the first one.
-    /// `percent` is what the screen shows, `raw` what the car reported (for litres and range).
-    func fuelShown(_ s: VehicleState, id: String? = nil) -> (percent: Int, age: TimeInterval?, raw: Int)? {
+    func fuelShown(_ s: VehicleState, id: String? = nil) -> (percent: Int, age: TimeInterval?)? {
         let car = id ?? CarKey.selectedID
-        if s.fuelLevelValid && s.fuelLevelPercent > 0 { return (Self.shownPercent(s.fuelLevelPercent), nil, s.fuelLevelPercent) }
+        if s.fuelLevelValid && s.fuelLevelPercent > 0 { return (s.fuelLevelPercent, nil) }
         let at = defaults.double(forKey: CarKey.k("care.lastFuelAt", car))
         guard at > 0 else { return nil }
-        let last = defaults.integer(forKey: CarKey.k("care.lastFuelPct", car))
-        return (Self.shownPercent(last), max(0, Date().timeIntervalSince1970 - at), last)
+        return (defaults.integer(forKey: CarKey.k("care.lastFuelPct", car)), max(0, Date().timeIntervalSince1970 - at))
     }
-    /// The car's own gauge reads full from about 95 %, so the app does too.
-    static func shownPercent(_ p: Int) -> Int { p >= 95 ? 100 : p }
     func fuelText(_ s: VehicleState) -> String? {
         guard let f = fuelShown(s) else { return nil }
         guard let age = f.age, age >= 60 else { return "\(f.percent)%" }
@@ -160,7 +156,6 @@ final class CarCareStore: ObservableObject {
     // MARK: live input
 
     private var recentLevels: [String: [(t: TimeInterval, v: Double)]] = [:]
-    private var refuelRise: [String: (t: TimeInterval, v: Double)] = [:]
     private var lastBatteryAt: [String: TimeInterval] = [:]
     private var lastFuelAt: [String: TimeInterval] = [:]
     // 2.4.161: a real refuel happens with the engine off.
@@ -227,29 +222,7 @@ final class CarCareStore: ObservableObject {
     ///  - the rise holds for 6 s standing still, or 60 s if the car already moved,
     ///  - no refuel was added by hand in the last 3 hours.
     /// A refuel added by hand is never extended by the automatic detection.
-    /// The float keeps climbing for a while after filling, and the car is only asked
-    /// every 15 minutes: for 40 minutes a higher reading completes the same refuel.
-    private func extendRefuel(_ id: String, level: Double, now: TimeInterval) {
-        guard let last = book(id).fuel.last, !last.isManual,
-              now - last.date.timeIntervalSince1970 < 2400,
-              level > last.levelAfter + 0.9, level - last.levelAfter <= 12 else { refuelRise[id] = nil; return }
-        // Two readings 6 s apart, so one slosh does not count.
-        guard let seen = refuelRise[id] else { refuelRise[id] = (now, level); return }
-        guard now - seen.t >= 6 else { return }
-        refuelRise[id] = nil
-        let after = min(seen.v, level)
-        guard after > last.levelAfter else { return }
-        update(id) { b in
-            guard var e = b.fuel.last else { return }
-            e.levelAfter = after
-            e.liters = (after - e.levelBefore) / 100 * self.tankLiters
-            b.fuel[b.fuel.count - 1] = e
-            b.anchorLevel = after; b.anchorAt = now
-        }
-    }
-
     private func ingestFuel(_ id: String, level: Double, now: TimeInterval, parked: Bool) {
-        extendRefuel(id, level: level, now: now)
         let inWindow = stamp("windowUntil", id) > now
         guard parked || inWindow else { recentLevels[id] = []; riseSince[id] = nil; return }
         var list = recentLevels[id] ?? []
@@ -701,8 +674,6 @@ extension CarCareStore {
                    e.date.timeIntervalSince(kept[i].date) < 1800 {
                     // Keep a price the driver chose on either phone.
                     if kept[i].pricePerLiter == pricePerLiter { kept[i].pricePerLiter = e.pricePerLiter }
-                    // The fuller of the two readings is the complete refuel.
-                    if e.liters > kept[i].liters { kept[i].liters = e.liters; kept[i].levelAfter = e.levelAfter }
                     continue
                 }
                 kept.append(e)
