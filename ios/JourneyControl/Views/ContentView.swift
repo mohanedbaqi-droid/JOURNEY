@@ -2583,16 +2583,7 @@ struct VehicleMapView: View {
                 }
                 .frame(height: max(geometry.size.height - 76, 250))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(alignment: .topTrailing) {
-                    // One row, so both buttons share size, height and look.
-                    HStack(spacing: 12) {
-                        roundButton(follow ? "car.fill" : "car", follow ? .green : .white,
-                                    JL("موقع السيارة", "Car location"), showCar)
-                        roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
-                    }
-                    .padding(.trailing, 12)
-                    .padding(.top, 14)
-                }
+                .overlay(alignment: .topTrailing) { mapColumn(row: true).padding(.trailing, 12).padding(.top, 14) }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 .overlay(alignment: .bottomLeading) {
@@ -2633,19 +2624,8 @@ struct VehicleMapView: View {
             NavigationStack {
                 liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .topTrailing) { mapColumn(row: false).padding(.trailing, 12).padding(.top, 8) }
                 .toolbar {
-                    // In the top corner, level with "Close".
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showCar() } label: {
-                            Image(systemName: follow ? "car.fill" : "car")
-                                .foregroundStyle(follow ? Color.green : Color.white)
-                        }
-                        .accessibilityLabel(JL("موقع السيارة", "Car location"))
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showPhone() } label: { Image(systemName: "location.fill") }
-                            .accessibilityLabel(JL("موقعي", "My location"))
-                    }
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
                     }
@@ -2718,6 +2698,27 @@ struct VehicleMapView: View {
         followCar()
     }
 
+    /// 2.4.274: the buttons and the speed limit share one edge and one size.
+    /// Side by side on the small map, stacked on the full screen one.
+    private func mapColumn(row: Bool) -> some View {
+        let layout = row ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+        return VStack(alignment: .trailing, spacing: 10) {
+            layout {
+                roundButton(follow ? "car.fill" : "car", follow ? .green : .white,
+                            JL("موقع السيارة", "Car location"), showCar)
+                roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
+            }
+            if vehicle.roadLimit > 0 {
+                Text("\(vehicle.roadLimit)")
+                    .font(.headline.bold())
+                    .foregroundStyle(.black)
+                    .frame(width: 44, height: 44)
+                    .background(.white, in: Circle())
+                    .overlay(Circle().strokeBorder(.red, lineWidth: 5))
+            }
+        }
+    }
+
     private func roundButton(_ icon: String, _ tint: Color, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
@@ -2760,19 +2761,6 @@ struct VehicleMapView: View {
                               stops: shownStops.map(\.coordinate),
                               selected: selectedTrip != nil, follow: follow,
                               others: otherCars.map { ($0.name, $0.coordinate) })
-            }
-        }
-        // Trailing and below the locate button: the leading corner holds the labels.
-        .overlay(alignment: .topTrailing) {
-            if vehicle.roadLimit > 0 {
-                Text("\(vehicle.roadLimit)")
-                    .font(.headline.bold())
-                    .foregroundStyle(.black)
-                    .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
-                    .overlay(Circle().stroke(.red, lineWidth: 5))
-                    .padding(.trailing, 14)
-                    .padding(.top, 72)
             }
         }
         .overlay(alignment: .bottom) {
@@ -2842,8 +2830,8 @@ struct VehicleMapView: View {
         .mapControls { }
         .overlay(alignment: .topTrailing) {
             MapCompass(scope: mapScope)
-                .padding(.trailing, 14)
-                .padding(.top, 126)
+                .padding(.trailing, 12)
+                .padding(.top, showName ? 124 : 172)
         }
         .mapScope(mapScope)
         // 2.4.269: a finger on the map stops the following, so the next position
