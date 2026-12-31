@@ -2582,7 +2582,7 @@ struct VehicleMapView: View {
                 }
                 .frame(height: max(geometry.size.height - 76, 250))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(alignment: .topTrailing) { carButton }
+                .overlay(alignment: .topTrailing) { carButton.padding(.trailing, 80).padding(.top, 24) }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 .overlay(alignment: .bottomLeading) {
@@ -2623,8 +2623,15 @@ struct VehicleMapView: View {
             NavigationStack {
                 liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .topTrailing) { carButton }
                 .toolbar {
+                    // In the top corner, level with "Close".
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showCar() } label: {
+                            Image(systemName: follow ? "car.fill" : "car")
+                                .foregroundStyle(follow ? Color.green : Color.white)
+                        }
+                        .accessibilityLabel(JL("موقع السيارة", "Car location"))
+                    }
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
                     }
@@ -2690,13 +2697,15 @@ struct VehicleMapView: View {
         }
     }
 
-    /// 2.4.270: goes to the car and follows it, beside the phone's own location button.
+    /// 2.4.270: goes to the car and follows it.
+    private func showCar() {
+        selectedTrip = nil
+        follow = true
+        followCar()
+    }
+
     private var carButton: some View {
-        Button {
-            selectedTrip = nil
-            follow = true
-            followCar()
-        } label: {
+        Button { showCar() } label: {
             Image(systemName: follow ? "car.fill" : "car")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(follow ? Color.green : Color.white)
@@ -2704,9 +2713,6 @@ struct VehicleMapView: View {
                 .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(JL("موقع السيارة", "Car location"))
-        // Level with the phone's location button, right beside it.
-        .padding(.trailing, 68)
-        .padding(.top, 15)
     }
 
     private var carCoordinate: CLLocationCoordinate2D? {
