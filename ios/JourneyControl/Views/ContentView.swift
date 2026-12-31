@@ -2690,7 +2690,7 @@ struct VehicleMapView: View {
         }
     }
 
-    /// 2.4.270: goes to the car and follows it, under the phone's own location button.
+    /// 2.4.270: goes to the car and follows it, beside the phone's own location button.
     private var carButton: some View {
         Button {
             selectedTrip = nil
@@ -2704,8 +2704,9 @@ struct VehicleMapView: View {
                 .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(JL("موقع السيارة", "Car location"))
-        .padding(.trailing, 12)
-        .padding(.top, 122)
+        // Level with the phone's location button, right beside it.
+        .padding(.trailing, 68)
+        .padding(.top, 15)
     }
 
     private var carCoordinate: CLLocationCoordinate2D? {
