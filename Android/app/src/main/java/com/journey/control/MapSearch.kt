@@ -34,7 +34,7 @@ internal fun phonePosition(c: Context): Pair<Double, Double>? = runCatching {
         .maxByOrNull { it.time }?.let { it.latitude to it.longitude }
 }.getOrNull()
 
-/** Spoken guidance is left to the phone's map apps. */
+/** The same place in the phone's own map apps. */
 internal fun openNavigation(c: Context, place: MapPlace) {
     val google = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${place.lat},${place.lon}")).setPackage("com.google.android.apps.maps")
     val any = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${place.lat},${place.lon}?q=${place.lat},${place.lon}"))
@@ -56,12 +56,16 @@ internal fun openNavigation(c: Context, place: MapPlace) {
         failed = false
         empty = false
         val wanted = text.trim()
-        if (wanted.length < 3 || key.isBlank()) { results = emptyList(); return@LaunchedEffect }
+        if (wanted.length < 3) { results = emptyList(); return@LaunchedEffect }
+        // The extra places are in the app and answer at once.
+        val local = ExtraPlaces.search(ctx, wanted, near)
+        results = local
+        if (key.isBlank()) return@LaunchedEffect
         delay(450)
         val found = PlaceService.search(ctx, wanted, near)
-        results = found.orEmpty()
+        results = found.orEmpty() + local
         failed = found == null
-        empty = found?.isEmpty() == true
+        empty = found != null && results.isEmpty()
     }
     AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClose) { Text(L("إغلاق", "Close")) } },
         title = { Text(L("وين تريد تروح؟", "Where to?")) },
@@ -95,8 +99,10 @@ internal fun openNavigation(c: Context, place: MapPlace) {
 }
 
 /** Next turn, distance and time to the picked place. */
-@Composable internal fun NavigationCard(destination: MapPlace, route: NavRoute?, here: Pair<Double, Double>?, modifier: Modifier, cancel: () -> Unit) {
+@Composable internal fun NavigationCard(destination: MapPlace, route: NavRoute?, here: Pair<Double, Double>?, modifier: Modifier,
+    driving: Boolean, drive: (Boolean) -> Unit, cancel: () -> Unit) {
     val ctx = LocalContext.current
+    var muted by remember { mutableStateOf(NavigationVoice.muted(ctx)) }
     val left = here?.let { JourneyHistory.meters(it.first, it.second, destination.lat, destination.lon) }
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = .78f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (left != null && left < 40) Text(L("وصلت", "You have arrived"), color = Color.White, fontWeight = FontWeight.Bold)
@@ -107,8 +113,35 @@ internal fun openNavigation(c: Context, place: MapPlace) {
         } else Text(L("دا يحسب الطريق…", "Working out the route…"), color = Color.White, fontSize = 12.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(destination.name, Modifier.weight(1f), color = Color.White, fontSize = 12.sp, maxLines = 1)
-            TextButton({ openNavigation(ctx, destination) }) { Text(L("بالصوت", "Voice")) }
+            TextButton({ drive(!driving) }, enabled = route != null) { Text(if (driving) L("وقف", "Stop") else L("ابدأ", "Start"), color = Color(0xFF22C55E)) }
+            TextButton({ muted = !muted; NavigationVoice.setMuted(ctx, muted) }) { Text(if (muted) "🔇" else "🔊") }
+            TextButton({ openNavigation(ctx, destination) }) { Text("↗", color = Color.White) }
             TextButton(cancel) { Text(L("إلغاء", "Cancel"), color = Color(0xFFEF4444)) }
+        }
+    }
+}
+
+/** 2.4.283: fresh phone positions and a lit screen while driving a route. */
+@SuppressLint("MissingPermission")
+@Composable internal fun NavigationUpdates(on: Boolean, moved: (Pair<Double, Double>) -> Unit) {
+    val ctx = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val report by rememberUpdatedState(moved)
+    DisposableEffect(on) {
+        if (!on) return@DisposableEffect onDispose { }
+        val manager = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val listener = object : android.location.LocationListener {
+            override fun onLocationChanged(l: android.location.Location) = report(l.latitude to l.longitude)
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        }
+        runCatching { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 5f, listener, android.os.Looper.getMainLooper()) }
+        view.keepScreenOn = true
+        onDispose {
+            runCatching { manager.removeUpdates(listener) }
+            view.keepScreenOn = false
         }
     }
 }

@@ -7,6 +7,8 @@ import MapLibre
 /// map's own colours.
 enum MapPaint {
     static func apply(_ style: MLNStyle, theme: HomeTheme) {
+        // Added last, so the painting below leaves its colours alone.
+        defer { ExtraPlaces.add(to: style, theme: theme) }
         guard theme != .classic, let surface = theme.surfaceColor, let accent = theme.accentColor else { return }
         let dark = theme.scheme != .light
         let base = UIColor(surface)

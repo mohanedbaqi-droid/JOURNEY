@@ -55,6 +55,9 @@ fun JourneyLiveMap(
     destination: MapPlace? = null,
     me: Pair<Double, Double>? = null,
     meRequest: Int = 0,
+    /** 2.4.283: while driving a route the map stays with the driver. */
+    driver: Pair<Double, Double>? = null,
+    heading: Double = 0.0,
 ) {
     val ctx = LocalContext.current
     var ready by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -89,6 +92,7 @@ fun JourneyLiveMap(
         val url = "https://tiles.openfreemap.org/styles/liberty"
         ready?.setStyle(Style.Builder().fromUri(url)) {
             paintMap(it, theme)
+            ExtraPlaces.add(ctx, it, theme)
             styled = url + theme.name
         }
     }
@@ -143,7 +147,15 @@ fun JourneyLiveMap(
         val marker = car[0]
         if (marker == null) car[0] = map.addMarker(MarkerOptions().position(at).title(title).icon(dot(ctx, 0xFF22C55E.toInt(), 32)))
         else { marker.position = at; marker.title = title }
-        if (follow) map.animateCamera(CameraUpdateFactory.newLatLng(at))
+        if (follow && driver == null) map.animateCamera(CameraUpdateFactory.newLatLng(at))
+    }
+
+    LaunchedEffect(ready, driver, heading) {
+        val map = ready ?: return@LaunchedEffect
+        val at = driver ?: return@LaunchedEffect
+        val camera = org.maplibre.android.camera.CameraPosition.Builder().target(LatLng(at.first, at.second))
+            .zoom(maxOf(map.cameraPosition.zoom, 16.5)).bearing(heading).build()
+        map.animateCamera(CameraUpdateFactory.newCameraPosition(camera))
     }
 
     LaunchedEffect(ready, meRequest, me) {

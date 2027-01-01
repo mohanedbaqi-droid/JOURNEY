@@ -588,6 +588,8 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
      var routedAt by remember{mutableLongStateOf(0L)}
      var me by remember{mutableStateOf<Pair<Double,Double>?>(null)}
      var meRequest by remember{mutableIntStateOf(0)}
+     var driving by remember{mutableStateOf(false)}
+     NavigationUpdates(driving){me=it}
      LaunchedEffect(Unit){while(true){me=phonePosition(ctx);kotlinx.coroutines.delay(4000)}}
      // Where the driver is: the phone, or the car without a phone position.
      val here=me?:if(live)s.latitude to s.longitude else null
@@ -599,16 +601,26 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
       // A new route after leaving the old one, at most every 30 seconds.
       if(old!=null&&(old.nearest(from.first,from.second).second<70||now-routedAt<30_000))return@LaunchedEffect
       routedAt=now
-      PlaceService.route(ctx,from,to.lat to to.lon)?.let{route=it}
+      PlaceService.route(ctx,from,to.lat to to.lon)?.let{NavigationVoice.reset();route=it}
      }
-     JourneyLiveMap(s.latitude,s.longitude,live,follow,track,savedCars.firstOrNull{it.device==onScreen}?.name?:"Sayarti IQ",Modifier.fillMaxSize(),others,onUserMove={follow=false},
+     // 2.4.283: says the turn ahead while driving.
+     LaunchedEffect(driving,here,route){
+      val to=destination?:return@LaunchedEffect
+      val at=here?:return@LaunchedEffect
+      if(!driving)return@LaunchedEffect
+      if(JourneyHistory.meters(at.first,at.second,to.lat,to.lon)<40)NavigationVoice.say(ctx,"arrived",if(JourneyI18n.current=="ar")"وصلت" else "You have arrived")
+      else route?.next(at.first,at.second)?.let{NavigationVoice.turn(ctx,it.first,it.second,it.third)}
+     }
+     JourneyLiveMap(s.latitude,s.longitude,live,follow,track,savedCars.firstOrNull{it.device==onScreen}?.name?:"Sayarti IQ",Modifier.fillMaxSize(),others,onUserMove={follow=false;driving=false},
+      driver=if(driving)here else null,heading=if(driving)here?.let{route?.heading(it.first,it.second)}?:0.0 else 0.0,
       dark=MaterialTheme.colorScheme.background.luminance()<.5f,route=route?.points.orEmpty(),destination=destination,me=me,meRequest=meRequest)
-     if(searching)PlaceSearchDialog(if(live)s.latitude to s.longitude else me,{searching=false}){place->searching=false;destination=place;route=null;follow=false}
+     if(searching)PlaceSearchDialog(if(live)s.latitude to s.longitude else me,{searching=false}){place->searching=false;driving=false;destination=place;route=null;follow=false}
      Column(Modifier.align(Alignment.TopEnd).padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
       FilledTonalIconButton({searching=true}){Icon(Icons.Default.Search,L("بحث عن مكان","Search for a place"))}
-      FilledTonalIconButton({follow=false;me=phonePosition(ctx);meRequest++}){Icon(Icons.Default.PersonPinCircle,L("موقعي","My location"))}
+      FilledTonalIconButton({driving=false;follow=false;me=phonePosition(ctx);meRequest++}){Icon(Icons.Default.PersonPinCircle,L("موقعي","My location"))}
      }
-     destination?.let{NavigationCard(it,route,here,Modifier.align(Alignment.BottomCenter).padding(start=10.dp,end=10.dp,bottom=64.dp)){destination=null;route=null;follow=true}}
+     destination?.let{NavigationCard(it,route,here,Modifier.align(Alignment.BottomCenter).padding(start=10.dp,end=10.dp,bottom=64.dp),
+      driving,{on->driving=on;if(on)follow=false else NavigationVoice.reset()}){driving=false;NavigationVoice.reset();destination=null;route=null;follow=true}}
      Column(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha=.62f)).padding(10.dp)){
       Text(if(live)L("الموقع الحي","Live location")else L("بانتظار GPS","Waiting for GPS"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
       if(live)Text("%.5f, %.5f".format(java.util.Locale.US,s.latitude,s.longitude),color=Color.White.copy(alpha=.8f),fontSize=11.sp)

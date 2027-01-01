@@ -46,14 +46,18 @@ struct PlaceSearchView: View {
             // A short pause after typing, so each letter is not a request.
             .task(id: text) {
                 let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard wanted.count >= 3, !PlaceService.key.isEmpty else { results = []; return }
+                guard wanted.count >= 3 else { results = []; status = ""; return }
+                // The extra places are in the app and answer at once.
+                let local = ExtraPlaces.search(wanted, near: near)
+                results = local
+                guard !PlaceService.key.isEmpty else { return }
                 try? await Task.sleep(for: .milliseconds(450))
                 guard !Task.isCancelled else { return }
                 let found = await PlaceService.search(wanted, near: near)
                 guard !Task.isCancelled else { return }
-                results = found ?? []
+                results = (found ?? []) + local
                 status = found == nil ? JL("ما كدر يوصل للخدمة، تأكد من النت والمفتاح.", "The service did not answer; check the network and the key.")
-                    : (found!.isEmpty ? JL("ماكو نتائج", "No results") : "")
+                    : (results.isEmpty ? JL("ماكو نتائج", "No results") : "")
             }
         }
     }

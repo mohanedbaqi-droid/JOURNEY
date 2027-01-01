@@ -37,7 +37,7 @@ struct NavRoute: Equatable {
     }
 
     /// The next turn ahead of [here] and the road distance to it.
-    func next(_ here: CLLocationCoordinate2D) -> (text: String, meters: Double)? {
+    func next(_ here: CLLocationCoordinate2D) -> (text: String, meters: Double, step: Int)? {
         let at = nearest(here).index
         guard let step = steps.first(where: { $0.from > at }) else { return nil }
         var length = 0.0
@@ -47,7 +47,17 @@ struct NavRoute: Equatable {
                 .distance(from: CLLocation(latitude: points[i + 1].latitude, longitude: points[i + 1].longitude))
             i += 1
         }
-        return (step.text, length)
+        return (step.text, length, step.from)
+    }
+
+    /// The compass direction of the route where the driver is.
+    func heading(_ here: CLLocationCoordinate2D) -> Double {
+        guard points.count > 1 else { return 0 }
+        let i = min(nearest(here).index, points.count - 2)
+        let a = points[i], b = points[i + 1]
+        let east = (b.longitude - a.longitude) * cos(a.latitude * .pi / 180)
+        let degrees = atan2(east, b.latitude - a.latitude) * 180 / .pi
+        return degrees < 0 ? degrees + 360 : degrees
     }
 }
 
@@ -91,13 +101,9 @@ enum PlaceService {
     }
 
     static func route(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D, walking: Bool = false) async -> NavRoute? {
-        var query = ["waypoints": "\(from.latitude),\(from.longitude)|\(to.latitude),\(to.longitude)",
-                     "mode": walking ? "walk" : "drive", "lang": "ar"]
-        var answer = await json("routing", query)
-        if answer == nil {
-            query.removeValue(forKey: "lang")
-            answer = await json("routing", query)
-        }
+        let query = ["waypoints": "\(from.latitude),\(from.longitude)|\(to.latitude),\(to.longitude)",
+                     "mode": walking ? "walk" : "drive", "details": "instruction_details"]
+        let answer = await json("routing", query)
         guard let feature = (answer?["features"] as? [[String: Any]])?.first,
               let properties = feature["properties"] as? [String: Any],
               let lines = (feature["geometry"] as? [String: Any])?["coordinates"] as? [[[Double]]] else { return nil }
@@ -109,8 +115,12 @@ enum PlaceService {
             points.append(contentsOf: line.compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) : nil })
             guard number < legs.count else { continue }
             for step in legs[number]["steps"] as? [[String: Any]] ?? [] {
-                guard let text = (step["instruction"] as? [String: Any])?["text"] as? String,
+                guard let info = step["instruction"] as? [String: Any],
                       let from = (step["from_index"] as? NSNumber)?.intValue else { continue }
+                let kind = info["type"] as? String ?? ""
+                if kind.hasPrefix("StartAt") { continue }
+                let exit = (info["roundabout_exit"] as? NSNumber)?.intValue
+                let text = kind.isEmpty ? (info["text"] as? String ?? "") : NavigationVoice.words(kind, exit: exit)
                 steps.append(RouteStep(text: text, from: offset + from))
             }
         }

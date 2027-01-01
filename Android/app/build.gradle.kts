@@ -10,8 +10,8 @@ android {
         applicationId = "com.journey.control"
         minSdk = 24
         targetSdk = 35
-        versionCode = 224
-        versionName = "2.4.282"
+        versionCode = 225
+        versionName = "2.4.283"
         // The search key never lives in the repository: it comes from a secret.
         buildConfigField("String", "GEOAPIFY_KEY", "\"${System.getenv("GEOAPIFY_KEY").orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -33,6 +33,7 @@ android {
     // 2.4.240: the car drawings are shared with the iPhone app, not copied.
     sourceSets.getByName("main").assets.srcDir("../../ios/JourneyControl/CarFigures")
     sourceSets.getByName("main").assets.srcDir("../../ios/JourneyControl/DTC")
+    sourceSets.getByName("main").assets.srcDir("../../ios/JourneyControl/Places")
     testOptions { unitTests { isIncludeAndroidResources = true } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

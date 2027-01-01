@@ -25,13 +25,23 @@ data class NavRoute(val points: List<Pair<Double, Double>>, val meters: Double, 
     }
 
     /** The next turn ahead and the road distance to it. */
-    fun next(lat: Double, lon: Double): Pair<String, Double>? {
+    fun next(lat: Double, lon: Double): Triple<String, Double, Int>? {
         val at = nearest(lat, lon).first
         val step = steps.firstOrNull { it.from > at } ?: return null
         var length = 0.0
         for (i in at until minOf(step.from, points.size - 1))
             length += JourneyHistory.meters(points[i].first, points[i].second, points[i + 1].first, points[i + 1].second)
-        return step.text to length
+        return Triple(step.text, length, step.from)
+    }
+
+    /** The compass direction of the route where the driver is. */
+    fun heading(lat: Double, lon: Double): Double {
+        if (points.size < 2) return 0.0
+        val i = minOf(nearest(lat, lon).first, points.size - 2)
+        val a = points[i]
+        val b = points[i + 1]
+        val east = (b.second - a.second) * Math.cos(Math.toRadians(a.first))
+        return (Math.toDegrees(Math.atan2(east, b.first - a.first)) + 360) % 360
     }
 }
 
@@ -82,7 +92,7 @@ object PlaceService {
 
     suspend fun route(c: Context, from: Pair<Double, Double>, to: Pair<Double, Double>): NavRoute? {
         val query = mapOf("waypoints" to "${from.first},${from.second}|${to.first},${to.second}", "mode" to "drive")
-        val answer = get(c, "routing", query + ("lang" to "ar")) ?: get(c, "routing", query) ?: return null
+        val answer = get(c, "routing", query + ("details" to "instruction_details")) ?: return null
         val feature = answer.optJSONArray("features")?.optJSONObject(0) ?: return null
         val properties = feature.optJSONObject("properties") ?: return null
         val lines = feature.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return null
@@ -96,7 +106,10 @@ object PlaceService {
             val list = legs?.optJSONObject(n)?.optJSONArray("steps") ?: continue
             for (i in 0 until list.length()) {
                 val step = list.getJSONObject(i)
-                val text = step.optJSONObject("instruction")?.optString("text").orEmpty()
+                val info = step.optJSONObject("instruction") ?: continue
+                val kind = info.optString("type")
+                if (kind.startsWith("StartAt")) continue
+                val text = if (kind.isBlank()) info.optString("text") else NavigationVoice.turnWords(kind, info.optInt("roundabout_exit"))
                 if (text.isNotBlank() && step.has("from_index")) steps.add(RouteStep(text, offset + step.getInt("from_index")))
             }
         }

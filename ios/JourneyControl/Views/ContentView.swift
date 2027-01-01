@@ -2515,6 +2515,8 @@ struct VehicleMapView: View {
     @State private var navRoute: NavRoute?
     @State private var walkRoute: NavRoute?
     @State private var routedAt = Date.distantPast
+    @State private var driving = false
+    @AppStorage(NavigationVoice.mutedKey) private var voiceMuted = false
     @State private var carRequest = 0
     @State private var phoneRequest = 0
 
@@ -2646,10 +2648,32 @@ struct VehicleMapView: View {
         }
         .sheet(isPresented: $showSearch) { searchSheet }
         .onChange(of: phone.location) { _ in
-            Task { await refreshRoute(); await keepOnRoute() }
+            Task { await refreshRoute(); await keepOnRoute(); speakGuidance() }
         }
         .onAppear { phone.start(); openMap() }
-        .onDisappear { phone.stop() }
+        .onDisappear { phone.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: driving) { on in
+            UIApplication.shared.isIdleTimerDisabled = on
+            if on { speakGuidance() } else { NavigationVoice.shared.reset() }
+        }
+    }
+
+    /// 2.4.283: says the turn ahead while driving.
+    private func speakGuidance() {
+        guard driving, let destination, let here else { return }
+        if CLLocation(latitude: here.latitude, longitude: here.longitude)
+            .distance(from: CLLocation(latitude: destination.lat, longitude: destination.lon)) < 40 {
+            NavigationVoice.shared.say("arrived", JL("وصلت", "You have arrived"))
+        } else if let turn = navRoute?.next(here) {
+            NavigationVoice.shared.turn(turn.text, meters: turn.meters, step: turn.step)
+        }
+    }
+
+    private func endRoute() {
+        driving = false
+        destination = nil
+        navRoute = nil
+        showCar()
     }
 
 
@@ -2686,12 +2710,14 @@ struct VehicleMapView: View {
     /// 2.4.270: goes to the car and follows it.
     private func showCar() {
         selectedTrip = nil
+        driving = false
         follow = true
         carRequest += 1
     }
 
     private var searchSheet: some View {
         PlaceSearchView(near: carCoordinate ?? phone.location?.coordinate) { place in
+            driving = false
             destination = place
             navRoute = nil
             follow = false
@@ -2707,7 +2733,12 @@ struct VehicleMapView: View {
         guard let destination, let from = here else { return }
         routedAt = Date()
         let found = await PlaceService.route(from: from, to: destination.coordinate)
-        if self.destination == destination, let found { navRoute = found }
+        if self.destination == destination, let found {
+            // A new route numbers its turns afresh.
+            NavigationVoice.shared.reset()
+            navRoute = found
+            speakGuidance()
+        }
     }
 
     /// A new road route after leaving the old one, at most every 30 seconds.
@@ -2738,8 +2769,13 @@ struct VehicleMapView: View {
                 HStack(spacing: 10) {
                     Text(destination.name).font(.caption).lineLimit(1)
                     Spacer()
-                    Button(JL("بالصوت", "Voice")) { openOutside(destination) }
-                    Button(JL("إلغاء", "Cancel"), role: .destructive) { self.destination = nil; navRoute = nil; showCar() }
+                    Button(driving ? JL("وقف", "Stop") : JL("ابدأ", "Start")) { driving.toggle(); if driving { follow = false } }
+                        .disabled(navRoute == nil)
+                    Button { voiceMuted.toggle(); if voiceMuted { NavigationVoice.shared.reset() } } label: {
+                        Image(systemName: voiceMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    }
+                    Button { openOutside(destination) } label: { Image(systemName: "arrow.up.forward.app") }
+                    Button(JL("إلغاء", "Cancel"), role: .destructive) { endRoute() }
                 }
                 .font(.caption.bold())
             }
@@ -2750,7 +2786,7 @@ struct VehicleMapView: View {
         }
     }
 
-    /// Spoken guidance is left to the phone's map apps.
+    /// The same place in the phone's own map apps.
     private func openOutside(_ place: MapPlace) {
         let google = URL(string: "comgooglemaps://?daddr=\(place.lat),\(place.lon)&directionsmode=driving")!
         if UIApplication.shared.canOpenURL(google) {
@@ -2797,6 +2833,7 @@ struct VehicleMapView: View {
 
     /// Looks at the phone, and leaves it there until the car button is pressed.
     private func showPhone() {
+        driving = false
         follow = false
         phoneRequest += 1
     }
@@ -2831,7 +2868,9 @@ struct VehicleMapView: View {
                       route: destination != nil ? (navRoute?.points ?? []) : (walkRoute?.points ?? []),
                       destination: destination, carRequest: carRequest, phoneRequest: phoneRequest,
                       dark: colorScheme == .dark, compassTop: showName ? 124 : 172,
-                      onUserMove: { follow = false })
+                      onUserMove: { follow = false; driving = false },
+                      driver: driving ? here : nil,
+                      heading: driving ? (here.flatMap { navRoute?.heading($0) } ?? 0) : 0)
     }
 
     /// The walk from the phone to the car.

@@ -25,6 +25,9 @@ struct VectorLiveMap: UIViewRepresentable {
     let dark: Bool
     let compassTop: CGFloat
     let onUserMove: () -> Void
+    /// 2.4.283: while driving a route the map stays with the driver.
+    var driver: CLLocationCoordinate2D? = nil
+    var heading: Double = 0
 
     /// 2.4.281: always the light style; names on the dark one could not be read.
     static func style(dark: Bool) -> URL { URL(string: "https://tiles.openfreemap.org/styles/liberty")! }
@@ -186,6 +189,13 @@ struct VectorLiveMap: UIViewRepresentable {
             memory.carRequest = carRequest
             memory.centred = ""
             if let car { map.setCenter(car, zoomLevel: max(map.zoomLevel, 15), animated: true) }
+            return
+        }
+        if let driver {
+            let target = "drive-\(driver.latitude),\(driver.longitude),\(Int(heading / 10))"
+            guard memory.centred != target else { return }
+            memory.centred = target
+            map.setCenter(driver, zoomLevel: max(map.zoomLevel, 16.5), direction: heading, animated: true)
             return
         }
         if selected, let first = trips.first?.first {
