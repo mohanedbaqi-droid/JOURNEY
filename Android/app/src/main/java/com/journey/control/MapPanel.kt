@@ -100,7 +100,7 @@ private val shade = Color.Black.copy(alpha = .75f)
                 Badge(if (gps) L("الموقع الحي", "Live location") else L("بانتظار GPS", "Waiting for GPS"),
                     if (gps) Icons.Default.LocationOn else Icons.Default.LocationOff)
                 walk?.takeIf { destination == null }?.let { Badge(PlaceService.summary(it), Icons.Default.DirectionsWalk) }
-                if (s.online && s.speedValid) Badge("${s.speed} " + L("كم/س", "km/h"), null)
+                if (s.online && s.speedValid) Badge("${PhoneLook.speed(s.speed)} " + speedUnit(), null)
             }
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton(Icons.Default.DirectionsCar, if (follow) Color(0xFF22C55E) else Color.White, L("موقع السيارة", "Car location")) {

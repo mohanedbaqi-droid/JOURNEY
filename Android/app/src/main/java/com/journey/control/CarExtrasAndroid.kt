@@ -99,6 +99,7 @@ object VehicleChanges {
             new.rightSignal -> say("إشارة اليمين تعمل", "Right signal on")
             else -> say("الإشارات انطفأت", "Signals off")
         }
+        if (!old.hornActive && new.hornActive) say("الإنذار يعمل", "Alarm active")
         if (CareText.flag(c, "notifyOBD", false) && old.obdConnected != new.obdConnected)
             if (new.obdConnected) say("OBD متصل", "OBD connected") else say("OBD انقطع", "OBD disconnected")
         if (list.isEmpty()) return

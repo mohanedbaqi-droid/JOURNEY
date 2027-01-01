@@ -47,6 +47,8 @@ class JourneyMqttManager(
        }
       })}
       .onFailure{onStatus(false,"MQTT_SUBSCRIBE_FAILED")}
+     // The board's report, asked for from the settings; apart, as a refusal must not matter.
+     runCatching{m.subscribe("journey/$deviceID/diagnostics/chunk",0)}
      // A second car that the broker refuses must not disturb the first.
      for(other in others.filter{it.isNotBlank()&&it!=deviceID&&it.none{ch->ch=='/'||ch=='#'||ch=='+'}})
       runCatching{m.subscribe(arrayOf("journey/$other/telemetry/state","journey/$other/telemetry/events"),intArrayOf(1,1))}
@@ -57,6 +59,9 @@ class JourneyMqttManager(
     override fun messageArrived(topic:String,message:MqttMessage) {
      if(!running || client!==m || message.isRetained)return
      val parts=topic.split("/")
+     if(parts.size==4&&parts[0]=="journey"&&parts[1]==deviceID&&parts[2]=="diagnostics"&&parts[3]=="chunk"&&message.payload.size<=8192){
+      BoardReport.receive(String(message.payload,Charsets.UTF_8));return
+     }
      if(parts.size==4&&parts[0]=="journey"&&parts[2]=="track"&&parts[3]=="care"&&message.payload.size<=8192){
       onCare(parts[1],String(message.payload,Charsets.UTF_8));return
      }

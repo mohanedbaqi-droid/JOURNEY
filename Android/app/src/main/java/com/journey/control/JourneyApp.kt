@@ -44,16 +44,20 @@ internal val Language=staticCompositionLocalOf{"ar"}
  androidx.activity.compose.BackHandler(enabled=tab!=2){tab=2}
  val appCtx=LocalContext.current
  remember{ThemeState.load(appCtx);true}
+ PhoneLook.load(appCtx)
+ val density=androidx.compose.ui.platform.LocalDensity.current
  val theme=ThemeState.current
  val themed=theme!=HomeTheme.CLASSIC
  val letters=androidx.compose.material3.Typography().withFont(theme.font)
- CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr){
+ CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr,
+  androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,density.fontScale*PhoneLook.textScale)){
   MaterialTheme(typography=letters,colorScheme=if(themed)themeColors(theme) else if(dark)darkColorScheme(
    primary=Cyan,onPrimary=Color.Black,primaryContainer=Color(0xFF082D3B),onPrimaryContainer=Cyan,
    background=Color(0xFF02070C),onBackground=Color(0xFFF2F6FA),surface=Color(0xFF09141F),onSurface=Color(0xFFF2F6FA),
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
    Box(Modifier.fillMaxSize().background(if(themed)theme.brush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background)).drawBehind{themePattern(theme)}){
+   if(!themed)Wallpaper()
    Scaffold(containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{BoardHero(s);EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
    }
   }
@@ -237,21 +241,20 @@ private fun themeColors(t:HomeTheme):ColorScheme{
 @Composable private fun Home(vm:JourneyViewModel,s:VehicleState,go:(Int)->Unit){
  val demo by vm.demoEnabled.collectAsState()
  Page{
-  QuickNav(go)
-  if(!demo)FindCarCard(vm,s)
-  if(demo||ThemeState.current==HomeTheme.CLASSIC){
-   VehicleHero(vm,s)
-   StatusStrip(s)
-   if(demo)DemoControls(vm) else Controls(vm,s)
-   Telemetry(s)
-  }else{
-   ThemedHome(vm,s,go)
-   // Every theme shows the readings card.
-   Telemetry(s)
-  }
-  KeylessCard(s)
-  HealthCard(s)
-  OwnerCard(vm,s)
+  val off=hiddenHome()
+  orderedHome().filter{it !in off}.forEach{part->when(part){
+   "shortcuts"->QuickNav(go)
+   "findCar"->if(!demo)FindCarCard(vm,s)
+   "main"->if(demo||ThemeState.current==HomeTheme.CLASSIC){
+    VehicleHero(vm,s)
+    StatusStrip(s)
+    if(demo)DemoControls(vm) else Controls(vm,s)
+   }else ThemedHome(vm,s,go)
+   "readings"->Telemetry(s)
+   "keyless"->KeylessCard(s)
+   "health"->HealthCard(s)
+   "owners"->OwnerCard(vm,s)
+  }}
   Text("SAYARTI IQ CONNECTED CONTROL",Modifier.fillMaxWidth().padding(vertical=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.34f))
  }
 }
@@ -436,7 +439,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
  val ctx=LocalContext.current
  val items=buildList{
   if(CarPresence.has(ctx,"rpm"))add("RPM" to if(s.online&&s.rpmValid)"${s.rpm}"else "0")
-  if(CarPresence.has(ctx,"speed"))add(L("السرعة","Speed") to "${if(s.online&&s.speedValid)s.speed else 0} km/h")
+  if(CarPresence.has(ctx,"speed"))add(L("السرعة","Speed") to "${PhoneLook.speed(if(s.online&&s.speedValid)s.speed else 0)} ${if(PhoneLook.mph)"mph" else "km/h"}")
   CarPresence.coolant(ctx,s)?.let{add(L("الحرارة","Temperature") to "$it°C")}
   CarPresence.volts(ctx,s)?.let{add(L("فولت البطارية","Battery voltage") to "%.2f V".format(java.util.Locale.US,it))}
   CarPresence.fuel(ctx)?.let{add(L("بنزين","Fuel") to "$it%")}
@@ -480,7 +483,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
  var tempAlert by remember{mutableFloatStateOf(prefs.getInt("tempAlert",105).toFloat())}
  var rpmAlert by remember{mutableFloatStateOf(prefs.getInt("rpmAlert",4000).toFloat())}
  val modes=listOf("auto" to L("تلقائي","Automatic"),"speed" to L("سرعة","Speed"),"temp" to L("حرارة","Temperature"),"rpm" to "RPM","gear" to L("الكير","Gear"))
- val value=when(mode){"speed"->if(s.speedValid)"${s.speed}" else "—";"temp"->if(s.coolantValid)"${s.coolant}°" else "—";"rpm"->if(s.rpmValid)"${s.rpm}" else "—";"gear"->if(s.gearValid)s.gear else "—";else->if(s.speedValid&&s.speed>0)"${s.speed}" else if(s.rpmValid)"${s.rpm}" else "—"}
+ val value=when(mode){"speed"->if(s.speedValid)"${PhoneLook.speed(s.speed)}" else "—";"temp"->if(s.coolantValid)"${s.coolant}°" else "—";"rpm"->if(s.rpmValid)"${s.rpm}" else "—";"gear"->if(s.gearValid)s.gear else "—";else->if(s.speedValid&&s.speed>0)"${s.speed}" else if(s.rpmValid)"${s.rpm}" else "—"}
  GlassCard{
   Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black),contentAlignment=Alignment.Center){
    Text(if(enabled)value else "OFF",fontSize=64.sp,fontWeight=FontWeight.Black,color=Color(0xFF35FF9A).copy(alpha=(0.35f+brightness/10f*0.65f).coerceIn(0f,1f)))
@@ -563,7 +566,7 @@ internal fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${
   Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.5f)).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
    Box(Modifier.size(11.dp).clip(CircleShape).background(dot));Spacer(Modifier.width(10.dp))
    Text(stateText,fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
-   if(s.online&&s.speedValid){Text("${s.speed} "+L("كم/س","km/h"),fontSize=14.sp);Spacer(Modifier.width(10.dp))}
+   if(s.online&&s.speedValid){Text("${PhoneLook.speed(s.speed)} "+speedUnit(),fontSize=14.sp);Spacer(Modifier.width(10.dp))}
    Icon(if(s.online&&s.gpsValid)Icons.Default.LocationOn else Icons.Default.LocationOff,null,tint=if(s.online&&s.gpsValid)Color(0xFF22C55E)else ink.copy(alpha=.45f))
   }
   Box(Modifier.padding(horizontal=10.dp,vertical=8.dp)){Segments(listOf(L("الخريطة","Map"),L("الرحلات","Trips"),L("التوقفات","Stops"),L("الإحصائيات","Statistics")),section){section=it;shownTrip=null;refresh++}}
@@ -572,7 +575,7 @@ internal fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${
     val midnight=java.util.Calendar.getInstance().apply{set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0)}.timeInMillis
     val today=trips.filter{it.start.t>=midnight}
     Box(Modifier.padding(horizontal=12.dp)){BigStats(listOf(
-     "${if(s.online&&s.speedValid)s.speed else 0}" to L("كم/س","km/h"),
+     "${PhoneLook.speed(if(s.online&&s.speedValid)s.speed else 0)}" to speedUnit(),
      "%.1f ".format(java.util.Locale.US,today.sumOf{it.km})+L("كم","km") to L("اليوم","Today"),
      "${today.size}" to L("الرحلات","Trips"),
      fmtSpan(today.sumOf{it.end.t-it.start.t}) to L("وقت القيادة","Driving")))}
@@ -613,7 +616,7 @@ internal fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${
    else->Page{
     GlassCard{
      SectionTitle(L("معلومات السيارة المباشرة","Live vehicle information"),Icons.Default.BarChart)
-     Row2(L("سرعة CAN","CAN speed"),if(s.online&&s.speedValid)"${s.speed} "+L("كم/س","km/h")else L("غير متاحة","Unavailable"))
+     Row2(L("سرعة CAN","CAN speed"),if(s.online&&s.speedValid)"${PhoneLook.speed(s.speed)} "+speedUnit() else L("غير متاحة","Unavailable"))
      Row2(L("حالة GPS","GPS status"),if(s.online&&s.gpsValid)L("متاح","Available")else L("غير متاح","Unavailable"))
      Row2(L("حالة المحرك","Engine state"),stateText)
      HorizontalDivider(color=ink.copy(alpha=.1f))
@@ -749,7 +752,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
   if(s.diagnostics.isNotBlank())Text(s.diagnostics,fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace,fontSize=11.sp,color=ink.copy(alpha=.7f))
   Row2("RPM",if(on&&s.rpmValid)"${s.rpm}" else "—")
   Row2(L("الكير","Gear"),if(on&&s.gearValid)s.gear else "—")
-  Row2(L("السرعة","Speed"),if(on&&s.speedValid)"${s.speed} km/h" else "—")
+  Row2(L("السرعة","Speed"),if(on&&s.speedValid)"${PhoneLook.speed(s.speed)} ${if(PhoneLook.mph)"mph" else "km/h"}" else "—")
   Row2(L("فولت البطارية","Battery voltage"),if(s.battery>0)"%.2f V".format(java.util.Locale.US,s.battery)else "—")
   Row2(L("حالة السويتش / ACC","Ignition / ACC status"),ignitionText(s.ignitionState))
   Row2(L("حالة CAN","CAN status"),if(s.canAwake)L("صاحي","Awake")else L("نايم / بانتظار الاستيقاظ","Asleep / Waiting to wake"))
@@ -887,7 +890,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
    OutlinedButton({group=key;search=""},Modifier.fillMaxWidth()){Text(title,Modifier.weight(1f));Icon(Icons.Default.ExpandMore,null)}
   }
  }else TextButton({group=""}){Text(L("‹ كل الإعدادات","‹ All settings"))}
- if(group=="look")ThemeCard()
+ if(group=="look"){ThemeCard();LookCard();HomeOrderCard()}
  if(group=="alerts"){
   AlertsCard(vm,s)
   val watched by vm.selectedDeviceID.collectAsState()
@@ -929,6 +932,8 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
  }
  MqttSettings(vm,s)
  EspHealth(vm,s)
+ BoardSettingsCard(vm,s)
+ BoardReportCard(vm,s)
  CellularSettings(vm,s)
  OtaSettings(vm,s)
  }
