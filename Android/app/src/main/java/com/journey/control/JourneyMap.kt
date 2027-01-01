@@ -1,121 +1,153 @@
 package com.journey.control
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.remember
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
-import java.io.File
+import org.maplibre.android.MapLibre
+import org.maplibre.android.annotations.Icon
+import org.maplibre.android.annotations.IconFactory
+import org.maplibre.android.annotations.Marker
+import org.maplibre.android.annotations.MarkerOptions
+import org.maplibre.android.annotations.Polyline
+import org.maplibre.android.annotations.PolylineOptions
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+private fun dot(ctx: android.content.Context, color: Int, sizeDp: Int): Icon {
+    val size = (sizeDp * ctx.resources.displayMetrics.density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+    paint.color = color
+    canvas.drawCircle(size / 2f, size / 2f, size * 0.36f, paint)
+    return IconFactory.getInstance(ctx).fromBitmap(bitmap)
+}
 
 /**
- * Live vehicle map (OpenStreetMap, no API key). The marker moves with every
- * GPS packet; with [follow] on, the map keeps the car in the centre.
+ * 2.4.278: the live map, drawn by MapLibre from OpenFreeMap's OpenStreetMap
+ * tiles, the same map as the iPhone. With [follow] on it keeps the car in the centre.
  */
+@Suppress("DEPRECATION")
 @Composable
-fun JourneyOsmMap(
+fun JourneyLiveMap(
     lat: Double,
     lon: Double,
     valid: Boolean,
     follow: Boolean,
-    track: List<GeoPoint>,
+    track: List<Pair<Double, Double>>,
     title: String,
     modifier: Modifier = Modifier,
     others: List<Triple<String, Double, Double>> = emptyList(),
     onUserMove: () -> Unit = {},
+    dark: Boolean = true,
+    route: List<Pair<Double, Double>> = emptyList(),
+    destination: MapPlace? = null,
+    me: Pair<Double, Double>? = null,
+    meRequest: Int = 0,
 ) {
     val ctx = LocalContext.current
-    val map = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = ctx.packageName
-            osmdroidBasePath = File(ctx.cacheDir, "osmdroid")
-            osmdroidTileCache = File(ctx.cacheDir, "osmdroid/tiles")
-        }
-        MapView(ctx).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            controller.setZoom(16.5)
-            controller.setCenter(GeoPoint(if (valid) lat else 30.5154, if (valid) lon else 47.8213))
-        }
-    }
-    val marker = remember { Marker(map).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) } }
-    val line = remember {
-        Polyline(map).apply {
-            outlinePaint.color = 0xFF35D9FF.toInt()
-            outlinePaint.strokeWidth = 9f
-        }
-    }
-    val otherMarkers = remember { mutableListOf<Marker>() }
-    val fitted = remember { booleanArrayOf(false) }
-    // 2.4.269: a finger moving on the map stops the following.
+    var ready by remember { mutableStateOf<MapLibreMap?>(null) }
+    var styled by remember { mutableStateOf("") }
     val moved by rememberUpdatedState(onUserMove)
-    DisposableEffect(map) {
-        val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
-        var x = 0f
-        var y = 0f
-        map.setOnTouchListener { _, e ->
-            when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> { x = e.x; y = e.y }
-                android.view.MotionEvent.ACTION_POINTER_DOWN -> { fitted[0] = true; moved() }
-                android.view.MotionEvent.ACTION_MOVE ->
-                    if (kotlin.math.abs(e.x - x) > slop || kotlin.math.abs(e.y - y) > slop) { fitted[0] = true; moved() }
-            }
-            false
-        }
-        onDispose { map.setOnTouchListener(null) }
+    val view = remember {
+        MapLibre.getInstance(ctx.applicationContext)
+        val at = LatLng(if (valid) lat else 30.5154, if (valid) lon else 47.8213)
+        // A texture view, so rounded corners and scrolling clip the map.
+        val options = MapLibreMapOptions.createFromAttributes(ctx).textureMode(true).logoEnabled(false)
+            .camera(org.maplibre.android.camera.CameraPosition.Builder().target(at).zoom(14.5).build())
+        MapView(ctx, options).apply { onCreate(null) }
     }
-    LaunchedEffect(others, valid, follow) {
-        map.overlays.removeAll(otherMarkers)
-        otherMarkers.clear()
-        for ((name, a, o) in others) otherMarkers.add(Marker(map).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            position = GeoPoint(a, o)
-            this.title = name
-            icon = ctx.getDrawable(org.osmdroid.library.R.drawable.marker_default)?.mutate()?.apply { setTint(0xFF9B59F6.toInt()) }
-        })
-        map.overlays.addAll(otherMarkers)
-        // Once, while not following: a view that holds all the cars.
-        if (!follow && !fitted[0] && others.isNotEmpty()) {
-            fitted[0] = true
-            val spots = others.map { GeoPoint(it.second, it.third) } + if (valid) listOf(GeoPoint(lat, lon)) else emptyList()
-            map.post {
-                if (spots.size > 1) map.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPoints(spots).increaseByScale(1.4f), false)
-                else map.controller.setCenter(spots[0])
+    DisposableEffect(view) {
+        view.onStart()
+        view.onResume()
+        view.getMapAsync { map ->
+            map.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) moved()
             }
+            ready = map
         }
-        map.invalidate()
-    }
-    DisposableEffect(map) {
-        map.overlays.add(line)
-        map.onResume()
         onDispose {
-            map.onPause()
-            map.onDetach()
+            view.onPause()
+            view.onStop()
+            view.onDestroy()
         }
     }
-    LaunchedEffect(lat, lon, valid, follow, track) {
-        line.setPoints(track)
-        if (valid) {
-            val p = GeoPoint(lat, lon)
-            marker.position = p
-            marker.title = title
-            if (!map.overlays.contains(marker)) map.overlays.add(marker)
-            if (follow) map.controller.animateTo(p)
-        } else {
-            map.overlays.remove(marker)
-        }
-        map.invalidate()
+    LaunchedEffect(ready, dark) {
+        val url = "https://tiles.openfreemap.org/styles/" + if (dark) "dark" else "liberty"
+        ready?.setStyle(Style.Builder().fromUri(url)) { styled = url }
     }
-    AndroidView(factory = { map }, modifier = modifier)
+    val marks = remember { mutableListOf<Marker>() }
+    val lines = remember { mutableListOf<Polyline>() }
+    val car = remember { arrayOfNulls<Marker>(1) }
+    val fitted = remember { booleanArrayOf(false) }
+    val seenMe = remember { intArrayOf(meRequest) }
+    val seenRoute = remember { arrayOf("") }
+
+    // Trails, the route and the other places.
+    LaunchedEffect(ready, styled, track, route, destination, others, me) {
+        val map = ready ?: return@LaunchedEffect
+        marks.forEach { map.removeAnnotation(it) }
+        marks.clear()
+        lines.forEach { map.removeAnnotation(it) }
+        lines.clear()
+        fun line(points: List<Pair<Double, Double>>, color: Long) {
+            if (points.size > 1) lines.add(map.addPolyline(PolylineOptions().addAll(points.map { LatLng(it.first, it.second) }).color(color.toInt()).width(4.5f)))
+        }
+        line(track, 0xFFFF9F1C)
+        line(route, 0xFF2F80FF)
+        for ((name, a, o) in others) marks.add(map.addMarker(MarkerOptions().position(LatLng(a, o)).title(name).icon(dot(ctx, 0xFF9B59F6.toInt(), 26))))
+        destination?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title(it.name).icon(dot(ctx, 0xFFEF4444.toInt(), 28)))) }
+        me?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.first, it.second)).icon(dot(ctx, 0xFF2F80FF.toInt(), 18)))) }
+        val target = destination?.let { "${it.lat},${it.lon}" }.orEmpty()
+        if (route.size > 1 && target != seenRoute[0] && !follow) {
+            seenRoute[0] = target
+            val box = LatLngBounds.Builder().includes(route.map { LatLng(it.first, it.second) }).build()
+            map.animateCamera(CameraUpdateFactory.newLatLngBounds(box, 90))
+        }
+    }
+
+    // Once, while not following: a view that holds all the cars.
+    LaunchedEffect(ready, others, follow) {
+        val map = ready ?: return@LaunchedEffect
+        if (follow || fitted[0] || others.isEmpty() || destination != null) return@LaunchedEffect
+        fitted[0] = true
+        val spots = others.map { LatLng(it.second, it.third) } + if (valid) listOf(LatLng(lat, lon)) else emptyList()
+        if (spots.size > 1) map.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(spots).build(), 120))
+        else map.moveCamera(CameraUpdateFactory.newLatLngZoom(spots[0], 14.0))
+    }
+
+    LaunchedEffect(ready, styled, lat, lon, valid, follow) {
+        val map = ready ?: return@LaunchedEffect
+        if (!valid) {
+            car[0]?.let { map.removeAnnotation(it) }
+            car[0] = null
+            return@LaunchedEffect
+        }
+        val at = LatLng(lat, lon)
+        val marker = car[0]
+        if (marker == null) car[0] = map.addMarker(MarkerOptions().position(at).title(title).icon(dot(ctx, 0xFF22C55E.toInt(), 32)))
+        else { marker.position = at; marker.title = title }
+        if (follow) map.animateCamera(CameraUpdateFactory.newLatLng(at))
+    }
+
+    LaunchedEffect(ready, meRequest, me) {
+        val map = ready ?: return@LaunchedEffect
+        val at = me ?: return@LaunchedEffect
+        if (meRequest == seenMe[0]) return@LaunchedEffect
+        seenMe[0] = meRequest
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(at.first, at.second), 15.0))
+    }
+
+    AndroidView(factory = { view }, modifier = modifier)
 }

@@ -35,6 +35,8 @@ jobs:
           fi
       - name: Test and build signed install APK
         working-directory: Android
+        env:
+          GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
         run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Verify package and signature
         id: package

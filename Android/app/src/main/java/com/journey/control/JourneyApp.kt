@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -579,8 +580,35 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
     }
     Box(Modifier.fillMaxSize().padding(bottom=96.dp)){
      val live=s.online&&s.gpsValid
-     val track=(shownTrip?.points?:trips.firstOrNull()?.points.orEmpty()).map{org.osmdroid.util.GeoPoint(it.lat,it.lon)}
-     JourneyOsmMap(s.latitude,s.longitude,live,follow,track,savedCars.firstOrNull{it.device==onScreen}?.name?:"Sayarti IQ",Modifier.fillMaxSize(),others,onUserMove={follow=false})
+     val track=remember(shownTrip,trips){(shownTrip?.points?:trips.firstOrNull()?.points.orEmpty()).map{it.lat to it.lon}}
+     // 2.4.278: search and a road route on the shared map.
+     var searching by remember{mutableStateOf(false)}
+     var destination by remember{mutableStateOf<MapPlace?>(null)}
+     var route by remember{mutableStateOf<NavRoute?>(null)}
+     var routedAt by remember{mutableLongStateOf(0L)}
+     var me by remember{mutableStateOf<Pair<Double,Double>?>(null)}
+     var meRequest by remember{mutableIntStateOf(0)}
+     LaunchedEffect(Unit){while(true){me=phonePosition(ctx);kotlinx.coroutines.delay(4000)}}
+     // Where the driver is: the phone, or the car without a phone position.
+     val here=me?:if(live)s.latitude to s.longitude else null
+     LaunchedEffect(destination,here){
+      val to=destination?:return@LaunchedEffect
+      val from=here?:return@LaunchedEffect
+      val now=System.currentTimeMillis()
+      val old=route
+      // A new route after leaving the old one, at most every 30 seconds.
+      if(old!=null&&(old.nearest(from.first,from.second).second<70||now-routedAt<30_000))return@LaunchedEffect
+      routedAt=now
+      PlaceService.route(ctx,from,to.lat to to.lon)?.let{route=it}
+     }
+     JourneyLiveMap(s.latitude,s.longitude,live,follow,track,savedCars.firstOrNull{it.device==onScreen}?.name?:"Sayarti IQ",Modifier.fillMaxSize(),others,onUserMove={follow=false},
+      dark=MaterialTheme.colorScheme.background.luminance()<.5f,route=route?.points.orEmpty(),destination=destination,me=me,meRequest=meRequest)
+     if(searching)PlaceSearchDialog(if(live)s.latitude to s.longitude else me,{searching=false}){place->searching=false;destination=place;route=null;follow=false}
+     Column(Modifier.align(Alignment.TopEnd).padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+      FilledTonalIconButton({searching=true}){Icon(Icons.Default.Search,L("بحث عن مكان","Search for a place"))}
+      FilledTonalIconButton({follow=false;me=phonePosition(ctx);meRequest++}){Icon(Icons.Default.PersonPinCircle,L("موقعي","My location"))}
+     }
+     destination?.let{NavigationCard(it,route,here,Modifier.align(Alignment.BottomCenter).padding(start=10.dp,end=10.dp,bottom=64.dp)){destination=null;route=null;follow=true}}
      Column(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha=.62f)).padding(10.dp)){
       Text(if(live)L("الموقع الحي","Live location")else L("بانتظار GPS","Waiting for GPS"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
       if(live)Text("%.5f, %.5f".format(java.util.Locale.US,s.latitude,s.longitude),color=Color.White.copy(alpha=.8f),fontSize=11.sp)
