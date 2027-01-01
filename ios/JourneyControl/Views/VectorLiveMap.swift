@@ -49,6 +49,19 @@ struct VectorLiveMap: UIViewRepresentable {
         var centred = ""
         var carRequest = 0
         var phoneRequest = 0
+        var painted: HomeTheme?
+
+        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+            painted = HomeTheme.current
+            MapPaint.apply(style, theme: HomeTheme.current)
+        }
+
+        /// A new theme loads the map afresh, then paints it.
+        func repaintIfNeeded(_ mapView: MLNMapView) {
+            guard let painted, painted != HomeTheme.current else { return }
+            self.painted = nil
+            mapView.reloadStyle(nil)
+        }
 
         func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
             guard let pin = annotation as? Pin else { return nil }
@@ -123,6 +136,7 @@ struct VectorLiveMap: UIViewRepresentable {
         memory.onUserMove = onUserMove
         let style = Self.style(dark: dark)
         if map.styleURL != style { map.styleURL = style }
+        memory.repaintIfNeeded(map)
         map.compassViewMargins = CGPoint(x: 18, y: compassTop)
 
         // Trails, stops and the other cars only change now and then.
@@ -243,6 +257,7 @@ struct VectorPlainMap: UIViewRepresentable {
         let memory = context.coordinator
         let style = VectorLiveMap.style(dark: dark)
         if map.styleURL != style { map.styleURL = style }
+        memory.repaintIfNeeded(map)
 
         let drawing = paths.map { "\($0.points.count),\($0.points.first?.latitude ?? 0),\($0.color.description),\($0.width)" }.joined()
             + spots.map { "\($0.at.latitude),\($0.at.longitude),\($0.title),\($0.size)" }.joined()

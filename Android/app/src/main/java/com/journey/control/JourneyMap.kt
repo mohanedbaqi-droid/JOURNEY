@@ -83,10 +83,14 @@ fun JourneyLiveMap(
             view.onDestroy()
         }
     }
-    LaunchedEffect(ready, dark) {
+    val theme = ThemeState.current
+    LaunchedEffect(ready, dark, theme) {
         // 2.4.281: always the light style; names on the dark one could not be read.
         val url = "https://tiles.openfreemap.org/styles/liberty"
-        ready?.setStyle(Style.Builder().fromUri(url)) { styled = url }
+        ready?.setStyle(Style.Builder().fromUri(url)) {
+            paintMap(it, theme)
+            styled = url + theme.name
+        }
     }
     val marks = remember { mutableListOf<Marker>() }
     val lines = remember { mutableListOf<Polyline>() }
