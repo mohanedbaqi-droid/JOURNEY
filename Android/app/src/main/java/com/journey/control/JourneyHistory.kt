@@ -24,25 +24,95 @@ object JourneyHistory {
     private const val TRIP_GAP_MS = 10 * 60_000L
     private const val STOP_MIN_MS = 5 * 60_000L
 
+    private const val MAX_POINTS = 20_000
+
     private fun prefs(c: Context) = c.getSharedPreferences("journey.history", Context.MODE_PRIVATE)
 
-    fun load(c: Context): List<HistPoint> =
-        prefs(c).getString(KEY, "").orEmpty().split(';').mapNotNull {
-            val p = it.split(',')
-            if (p.size != 3) null
-            else runCatching { HistPoint(p[0].toLong(), p[1].toDouble(), p[2].toDouble()) }.getOrNull()
-        }
+    /** 2.4.277: the car on screen; each car keeps its own path. */
+    var car: String = ""
+        set(value) { if (value != field) { flush(); field = value; cache = null; revision.intValue++ } }
+    /** Bumped when the list changes, so the map and the trips redraw. */
+    val revision = androidx.compose.runtime.mutableIntStateOf(0)
+    private var cache: MutableList<HistPoint>? = null
+    private var app: Context? = null
+    private var dirty = false
+    private var savedAt = 0L
+
+    private fun key() = if (car.isBlank()) KEY else "$KEY.$car"
+
+    private fun parse(text: String) = text.split(';').mapNotNull {
+        val p = it.split(',')
+        if (p.size != 3) null
+        else runCatching { HistPoint(p[0].toLong(), p[1].toDouble(), p[2].toDouble()) }.getOrNull()
+    }
+
+    private fun points(c: Context): MutableList<HistPoint> {
+        cache?.let { return it }
+        app = c.applicationContext
+        val p = prefs(c)
+        // The list saved before cars had their own goes to the first car opened.
+        if (car.isNotBlank() && !p.contains(key()) && p.contains(KEY))
+            p.edit().putString(key(), p.getString(KEY, "")).remove(KEY).apply()
+        return parse(p.getString(key(), "").orEmpty()).toMutableList().also { cache = it }
+    }
+
+    fun load(c: Context): List<HistPoint> = points(c).toList()
+
+    /** Writes what is still only in memory. */
+    fun flush() {
+        val c = app ?: return
+        val pts = cache ?: return
+        if (!dirty) return
+        dirty = false
+        savedAt = System.currentTimeMillis()
+        prefs(c).edit().putString(key(), pts.joinToString(";") { "${it.t},${it.lat},${it.lon}" }).apply()
+    }
+
+    private fun trim(pts: MutableList<HistPoint>, now: Long) {
+        pts.removeAll { now - it.t > WEEK_MS }
+        if (pts.size > MAX_POINTS) pts.subList(0, pts.size - MAX_POINTS).clear()
+    }
 
     fun record(c: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis()) {
         if (lat == 0.0 && lon == 0.0) return
-        val pts = load(c).filter { now - it.t <= WEEK_MS }.toMutableList()
+        val pts = points(c)
         val last = pts.lastOrNull()
         if (last != null && meters(last.lat, last.lon, lat, lon) < 15.0) return
         pts.add(HistPoint(now, lat, lon))
-        prefs(c).edit().putString(KEY, pts.takeLast(5000).joinToString(";") { "${it.t},${it.lat},${it.lon}" }).apply()
+        trim(pts, now)
+        dirty = true
+        if (now - savedAt > 15_000) flush()
+        revision.intValue++
     }
 
-    fun clear(c: Context) = prefs(c).edit().remove(KEY).apply()
+    /**
+     * Points the board recorded, also while no app was open. Between [from] and
+     * [to] they replace what the phone had. Only the moving ones are given: a
+     * parked car must leave a time gap, or two trips would join into one.
+     */
+    fun merge(c: Context, from: Long, to: Long, moving: List<HistPoint>) {
+        val now = System.currentTimeMillis()
+        val pts = points(c)
+        val kept = mutableListOf<HistPoint>()
+        for (p in moving.sortedBy { it.t }) {
+            val l = kept.lastOrNull()
+            if (l == null || meters(l.lat, l.lon, p.lat, p.lon) >= 15.0) kept.add(p)
+        }
+        pts.removeAll { it.t in from..to }
+        pts.addAll(kept)
+        pts.sortBy { it.t }
+        trim(pts, now)
+        dirty = true
+        flush()
+        revision.intValue++
+    }
+
+    fun clear(c: Context) {
+        cache = mutableListOf()
+        dirty = false
+        prefs(c).edit().remove(key()).apply()
+        revision.intValue++
+    }
 
     fun meters(a: Double, b: Double, c: Double, d: Double): Double {
         val dLat = Math.toRadians(c - a)

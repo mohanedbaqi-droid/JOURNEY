@@ -307,7 +307,11 @@ private class Command(val icon: ImageVector, val title: String, val color: Color
             }
             HomeTheme.MAP -> {
                 Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(24.dp))) {
-                    JourneyOsmMap(s.latitude, s.longitude, s.gpsValid, true, emptyList(), L("سيارتك", "Your car"), Modifier.fillMaxSize())
+                    val revision = JourneyHistory.revision.intValue
+                    val path = remember(revision) {
+                        JourneyHistory.trips(JourneyHistory.load(ctx)).firstOrNull()?.points.orEmpty().map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
+                    }
+                    JourneyOsmMap(s.latitude, s.longitude, s.gpsValid, true, path, L("سيارتك", "Your car"), Modifier.fillMaxSize())
                     // A tap opens the map page; the small map itself stays still.
                     Box(Modifier.fillMaxSize().clickable { go(4) })
                 }

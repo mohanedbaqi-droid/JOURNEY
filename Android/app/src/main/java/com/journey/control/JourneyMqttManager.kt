@@ -16,7 +16,8 @@ class JourneyMqttManager(
  private val onPacket:(String,String)->Unit,
  private val onStatus:(Boolean,String)->Unit,
  private val onEvent:(String,String)->Unit={_,_->},
- private val onCare:(String,String)->Unit={_,_->}
+ private val onCare:(String,String)->Unit={_,_->},
+ private val onTrack:(String,String)->Unit={_,_->}
 ) {
  @Volatile private var client:MqttAsyncClient?=null
  @Volatile private var running=false
@@ -37,7 +38,7 @@ class JourneyMqttManager(
      // 2.4.167: subscribe to this car only, like the iPhone. A wildcard over
      // all cars can be refused by the broker's access rules.
      onStatus(true,"MQTT_CONNECTED")
-     runCatching{m.subscribe(arrayOf("journey/$deviceID/telemetry/state","journey/$deviceID/telemetry/events","journey/$deviceID/track/care"),intArrayOf(1,1,1),null,object:IMqttActionListener{
+     runCatching{m.subscribe(arrayOf("journey/$deviceID/telemetry/state","journey/$deviceID/telemetry/events","journey/$deviceID/track/care","journey/$deviceID/track/chunk"),intArrayOf(1,1,1,1),null,object:IMqttActionListener{
        override fun onSuccess(token:IMqttToken?) {
         if(client===m&&token?.grantedQos?.any{it==128}==true)onStatus(false,"MQTT_SUBSCRIBE_FAILED")
        }
@@ -58,6 +59,9 @@ class JourneyMqttManager(
      val parts=topic.split("/")
      if(parts.size==4&&parts[0]=="journey"&&parts[2]=="track"&&parts[3]=="care"&&message.payload.size<=8192){
       onCare(parts[1],String(message.payload,Charsets.UTF_8));return
+     }
+     if(parts.size==4&&parts[0]=="journey"&&parts[2]=="track"&&parts[3]=="chunk"&&message.payload.size<=8192){
+      onTrack(parts[1],String(message.payload,Charsets.UTF_8));return
      }
      if(parts.size==4&&parts[0]=="journey"&&parts[2]=="telemetry"&&parts[3]=="events"&&message.payload.size<=8192){
       onEvent(parts[1],String(message.payload,Charsets.UTF_8));return

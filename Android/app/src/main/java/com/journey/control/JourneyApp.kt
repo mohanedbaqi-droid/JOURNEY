@@ -45,7 +45,6 @@ internal val Language=staticCompositionLocalOf{"ar"}
  remember{ThemeState.load(appCtx);true}
  val theme=ThemeState.current
  val themed=theme!=HomeTheme.CLASSIC
- LaunchedEffect(s.online,s.gpsValid,s.latitude,s.longitude){if(s.online&&s.gpsValid)JourneyHistory.record(appCtx,s.latitude,s.longitude)}
  val letters=androidx.compose.material3.Typography().withFont(theme.font)
  CompositionLocalProvider(English provides en,Language provides language,LocalLayoutDirection provides if(JourneyI18n.isRtl(language))LayoutDirection.Rtl else LayoutDirection.Ltr){
   MaterialTheme(typography=letters,colorScheme=if(themed)themeColors(theme) else if(dark)darkColorScheme(
@@ -542,7 +541,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
  var section by rememberSaveable{mutableIntStateOf(0)}
  var follow by rememberSaveable{mutableStateOf(true)}
  var refresh by remember{mutableIntStateOf(0)}
- val pts=remember(s.latitude,s.longitude,refresh){JourneyHistory.load(ctx)}
+ val pts=remember(JourneyHistory.revision.intValue,refresh){JourneyHistory.load(ctx)}
  val trips=remember(pts){JourneyHistory.trips(pts)}
  val stops=remember(trips){JourneyHistory.stops(trips)}
  var shownTrip by remember{mutableStateOf<HistTrip?>(null)}
@@ -592,7 +591,7 @@ private fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${m
     }
    }
    1->Page{
-    if(trips.isEmpty())GlassCard{SectionTitle(L("لا توجد رحلات بعد","No trips yet"),Icons.Default.Route);Text(L("الرحلات تتسجل من مواقع GPS أثناء فتح التطبيق، وتنحفظ 7 أيام.","Trips are recorded from GPS while the app is open and kept for 7 days."),fontSize=12.sp,color=ink.copy(alpha=.6f))}
+    if(trips.isEmpty())GlassCard{SectionTitle(L("لا توجد رحلات بعد","No trips yet"),Icons.Default.Route);Text(L("الرحلات تجي من سجل السيارة نفسها، حتى لو التطبيق مسدود، وتنحفظ 7 أيام.","Trips come from the car's own record, also while the app was closed, and are kept for 7 days."),fontSize=12.sp,color=ink.copy(alpha=.6f))}
     trips.forEach{tr->GlassCard{
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Route,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(fmtTime(tr.start.t),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text("%.1f ".format(java.util.Locale.US,tr.km)+L("كم","km"),color=Cyan,fontWeight=FontWeight.Bold)}
      Row2(L("المدة","Duration"),fmtSpan(tr.end.t-tr.start.t))

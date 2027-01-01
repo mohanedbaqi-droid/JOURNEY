@@ -104,7 +104,7 @@ fun JourneyOsmMap(
             map.onDetach()
         }
     }
-    LaunchedEffect(lat, lon, valid, follow, track.size) {
+    LaunchedEffect(lat, lon, valid, follow, track) {
         line.setPoints(track)
         if (valid) {
             val p = GeoPoint(lat, lon)
