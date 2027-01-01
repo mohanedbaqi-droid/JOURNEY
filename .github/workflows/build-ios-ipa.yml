@@ -74,6 +74,18 @@ jobs:
             echo "No GOOGLE_MAPS_KEY secret; the app uses Apple's map."
           fi
 
+      - name: Add the Geoapify search key
+        env:
+          GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
+        run: |
+          if [ -n "$GEOAPIFY_KEY" ]; then
+            /usr/libexec/PlistBuddy -c "Add :GeoapifyKey string $GEOAPIFY_KEY" \
+              "$RUNNER_TEMP/JourneyDerived/Build/Products/Release-iphoneos/JourneyControl.app/Info.plist" >/dev/null
+            echo "Geoapify key added."
+          else
+            echo "No GEOAPIFY_KEY secret; the key is pasted in the app."
+          fi
+
       - name: Package real IPA
         run: |
           set -e

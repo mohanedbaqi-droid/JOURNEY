@@ -2515,6 +2515,17 @@ struct VehicleMapView: View {
     @State private var mapHeading: Double = 0
     @Namespace private var mapScope
     @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
+    // 2.4.278: one map for both phones, with search and routes; the traffic
+    // button goes back to Apple's (or Google's) map.
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("journey.map.traffic") private var trafficMap = false
+    @State private var showSearch = false
+    @State private var destination: MapPlace?
+    @State private var navRoute: NavRoute?
+    @State private var walkRoute: NavRoute?
+    @State private var routedAt = Date.distantPast
+    @State private var carRequest = 0
+    @State private var phoneRequest = 0
 
     init(vehicle: VehicleState, vehicleName: String, deviceID: String?) {
         self.vehicle = vehicle
@@ -2562,8 +2573,8 @@ struct VehicleMapView: View {
                         .padding(.vertical, 9)
                         .background(.black.opacity(0.78), in: Capsule())
 
-                        if let route {
-                            Label(routeText(route), systemImage: "figure.walk")
+                        if let walkText {
+                            Label(walkText, systemImage: "figure.walk")
                                 .font(.caption.bold().monospacedDigit())
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -2625,6 +2636,7 @@ struct VehicleMapView: View {
                 liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .topTrailing) { mapColumn(row: false).padding(.trailing, 12).padding(.top, 8) }
+                .sheet(isPresented: $showSearch) { searchSheet }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
@@ -2648,8 +2660,9 @@ struct VehicleMapView: View {
             TripsSheet(deviceID: deviceKey, selected: $selectedTrip)
                 .environmentObject(mqtt)
         }
+        .sheet(isPresented: $showSearch) { searchSheet }
         .onChange(of: phone.location) { _ in
-            Task { await refreshRoute() }
+            Task { await refreshRoute(); await keepOnRoute() }
         }
         .onAppear { phone.start(); openMap() }
         .onDisappear { phone.stop() }
@@ -2695,7 +2708,79 @@ struct VehicleMapView: View {
     private func showCar() {
         selectedTrip = nil
         follow = true
+        carRequest += 1
         followCar()
+    }
+
+    private var searchSheet: some View {
+        PlaceSearchView(near: carCoordinate ?? phone.location?.coordinate) { place in
+            destination = place
+            navRoute = nil
+            follow = false
+            Task { await makeRoute() }
+        }
+    }
+
+    /// Where the driver is now: the phone, or the car without a phone fix.
+    private var here: CLLocationCoordinate2D? { phone.location?.coordinate ?? carCoordinate }
+
+    @MainActor
+    private func makeRoute() async {
+        guard let destination, let from = here else { return }
+        routedAt = Date()
+        trafficMap = false
+        let found = await PlaceService.route(from: from, to: destination.coordinate)
+        if self.destination == destination, let found { navRoute = found }
+    }
+
+    /// A new road route after leaving the old one, at most every 30 seconds.
+    @MainActor
+    private func keepOnRoute() async {
+        guard destination != nil, let from = here, Date().timeIntervalSince(routedAt) > 30 else { return }
+        if let navRoute, navRoute.nearest(from).meters < 70 { return }
+        await makeRoute()
+    }
+
+    @ViewBuilder
+    private var navigationCard: some View {
+        if let destination {
+            let left = here.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude)
+                .distance(from: CLLocation(latitude: destination.lat, longitude: destination.lon)) }
+            VStack(alignment: .leading, spacing: 6) {
+                if let left, left < 40 {
+                    Text(JL("وصلت", "You have arrived")).font(.headline)
+                } else if let navRoute {
+                    if let here, let turn = navRoute.next(here) {
+                        Label("\(PlaceService.distanceText(turn.meters)) • \(turn.text)", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                            .font(.subheadline.bold())
+                    }
+                    Text(PlaceService.summary(navRoute)).font(.caption.monospacedDigit())
+                } else {
+                    Text(JL("دا يحسب الطريق…", "Working out the route…")).font(.caption)
+                }
+                HStack(spacing: 10) {
+                    Text(destination.name).font(.caption).lineLimit(1)
+                    Spacer()
+                    Button(JL("بالصوت", "Voice")) { openOutside(destination) }
+                    Button(JL("إلغاء", "Cancel"), role: .destructive) { self.destination = nil; navRoute = nil; showCar() }
+                }
+                .font(.caption.bold())
+            }
+            .padding(12)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 10)
+            .padding(.bottom, 62)
+        }
+    }
+
+    /// Spoken guidance is left to the phone's map apps.
+    private func openOutside(_ place: MapPlace) {
+        let google = URL(string: "comgooglemaps://?daddr=\(place.lat),\(place.lon)&directionsmode=driving")!
+        if UIApplication.shared.canOpenURL(google) {
+            UIApplication.shared.open(google)
+        } else if let apple = URL(string: "http://maps.apple.com/?daddr=\(place.lat),\(place.lon)&dirflg=d") {
+            UIApplication.shared.open(apple)
+        }
     }
 
     /// 2.4.274: the buttons and the speed limit share one edge and one size.
@@ -2707,6 +2792,11 @@ struct VehicleMapView: View {
                 roundButton(follow ? "car.fill" : "car", follow ? .green : .white,
                             JL("موقع السيارة", "Car location"), showCar)
                 roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
+                roundButton("magnifyingglass", .white, JL("بحث عن مكان", "Search for a place")) { showSearch = true }
+                roundButton("car.2.fill", trafficMap ? .orange : .white, JL("خريطة الزحمة", "Traffic map")) {
+                    trafficMap.toggle()
+                    if follow { followCar() }
+                }
             }
             if vehicle.roadLimit > 0 {
                 Text("\(vehicle.roadLimit)")
@@ -2733,6 +2823,7 @@ struct VehicleMapView: View {
     /// Looks at the phone, and leaves it there until the car button is pressed.
     private func showPhone() {
         follow = false
+        phoneRequest += 1
         withAnimation {
             if let me = phone.location {
                 position = .camera(MapCamera(centerCoordinate: me.coordinate, distance: min(max(zoomDistance, 300), 5000)))
@@ -2750,7 +2841,9 @@ struct VehicleMapView: View {
     @ViewBuilder
     private func liveMap(showName: Bool) -> some View {
         Group {
-            if mapsKey.isEmpty {
+            if !trafficMap {
+                vectorMap(showName: showName)
+            } else if mapsKey.isEmpty {
                 appleMap(showName: showName)
             } else {
                 GoogleLiveMap(apiKey: mapsKey, car: carCoordinate, course: vehicle.gpsCourse,
@@ -2767,8 +2860,31 @@ struct VehicleMapView: View {
             if let selectedTrip {
                 TripStatsBar(deviceID: deviceKey, trips: [selectedTrip])
                     .padding(8)
+            } else {
+                navigationCard
             }
         }
+    }
+
+    private func vectorMap(showName: Bool) -> some View {
+        VectorLiveMap(car: carCoordinate, carName: vehicleName, course: vehicle.gpsCourse,
+                      moving: vehicle.gpsSpeed >= 5,
+                      tint: vehicle.online && vehicle.rpmValid
+                          ? (vehicle.simulatedEngineRunning ? .systemGreen : .systemYellow) : .systemGray,
+                      trips: shownTrips.map { $0.points.map(\.coordinate) },
+                      stops: shownStops.map(\.coordinate),
+                      selected: selectedTrip != nil, follow: follow,
+                      others: otherCars.map { ($0.name, $0.coordinate) },
+                      route: destination != nil ? (navRoute?.points ?? []) : (walkRoute?.points ?? []),
+                      destination: destination, carRequest: carRequest, phoneRequest: phoneRequest,
+                      dark: colorScheme == .dark, compassTop: showName ? 124 : 172,
+                      onUserMove: { follow = false })
+    }
+
+    /// The walk from the phone to the car, from whichever map is showing.
+    private var walkText: String? {
+        if trafficMap { return route.map { routeText($0) } }
+        return walkRoute.map { PlaceService.summary($0) }
     }
 
     private var mapsKey: String { GoogleLiveMap.builtInKey.isEmpty ? googleKey : GoogleLiveMap.builtInKey }
@@ -2900,10 +3016,18 @@ struct VehicleMapView: View {
             return
         }
         let to = CLLocation(latitude: car.latitude, longitude: car.longitude)
-        if let routeFrom, let routeTo, route != nil,
+        if let routeFrom, let routeTo, route != nil || walkRoute != nil,
            me.distance(from: routeFrom) < 25, to.distance(from: routeTo) < 25 { return }
         routeFrom = me; routeTo = to
-        if me.distance(from: to) < 15 { route = nil; return }
+        if me.distance(from: to) < 15 { route = nil; walkRoute = nil; return }
+        if !trafficMap {
+            // Apple's route data stays on Apple's map.
+            guard !PlaceService.key.isEmpty else { walkRoute = nil; return }
+            walkRoute = await PlaceService.route(from: me.coordinate, to: car, walking: me.distance(from: to) <= 3000)
+            route = nil
+            routeFrom = walkRoute == nil ? nil : me
+            return
+        }
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: car))
