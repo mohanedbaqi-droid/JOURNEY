@@ -17,7 +17,7 @@ data class VehicleState(
     val hotspotEnabled:Boolean=false, val hotspotRunning:Boolean=false, val internetRoute:String="NONE",
     val latitude:Double=0.0, val longitude:Double=0.0, val gpsValid:Boolean=false,
     // Firmware 13.66: recorded speed limit of the road, 0 = unknown.
-    val roadLimit:Int=0, val eventAgeSec:Int?=null,
+    val roadLimit:Int=0, val gpsSpeed:Double=0.0, val gpsCourse:Double=0.0, val eventAgeSec:Int?=null,
     val ownerKnown:Boolean=false, val ownerCount:Int=0, val adminPhone:String="", val pendingPhone:String="", val ownerList:String="", val lastEvent:String="waiting",
     val connectionPriority:String="CELLULAR,WIFI,BLE", val dtc:String="", val adapterList:String="", val wifiList:String="",
     val lastPacket:Long=0, val lastObd:Long=0, val lastBody:Long=0, val lastFeedback:Long=0,
@@ -97,6 +97,7 @@ object JourneyStateDecoder {
             cellularEnabled=b("cellularEnabled",fallback=old.cellularEnabled),cellularStatus=t("cellularStatus",fallback=old.cellularStatus),cellularNetwork=t("cellularNetwork",fallback=old.cellularNetwork),hotspotEnabled=b("hotspotEnabled",fallback=old.hotspotEnabled),hotspotRunning=b("hotspotRunning",fallback=old.hotspotRunning),internetRoute=t("internetRoute",fallback=old.internetRoute),
             gpsValid=b("gpsValid",fallback=old.gpsValid),latitude=j.optDouble("latitude",old.latitude),longitude=j.optDouble("longitude",old.longitude),
             roadLimit=if(j.has("gpsValid"))j.optInt("roadLimit",0) else old.roadLimit,
+            gpsSpeed=j.optDouble("gpsSpeed",old.gpsSpeed),gpsCourse=j.optDouble("gpsCourse",old.gpsCourse),
             eventAgeSec=if(j.has("vehicleEventAgeSeconds"))j.optInt("vehicleEventAgeSeconds") else null,
             ownerKnown=old.ownerKnown||j.optInt("p")==1||j.has("authorizedPhoneCount"),ownerCount=i("authorizedPhoneCount","ac",old.ownerCount),adminPhone=t("ownerAdminPhone","oa",old.adminPhone),pendingPhone=if(j.optInt("p")==1)t("pendingOwnerPhone","po")else t("pendingOwnerPhone","po",old.pendingPhone),ownerList=t("ownerList","ol",old.ownerList),
             lastEvent=t("lastEvent","ev",old.lastEvent),connectionPriority=t("connectionPriority",fallback=old.connectionPriority),

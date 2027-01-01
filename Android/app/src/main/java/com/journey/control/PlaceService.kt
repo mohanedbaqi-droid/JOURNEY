@@ -90,8 +90,8 @@ object PlaceService {
         }
     }
 
-    suspend fun route(c: Context, from: Pair<Double, Double>, to: Pair<Double, Double>): NavRoute? {
-        val query = mapOf("waypoints" to "${from.first},${from.second}|${to.first},${to.second}", "mode" to "drive")
+    suspend fun route(c: Context, from: Pair<Double, Double>, to: Pair<Double, Double>, walking: Boolean = false): NavRoute? {
+        val query = mapOf("waypoints" to "${from.first},${from.second}|${to.first},${to.second}", "mode" to if (walking) "walk" else "drive")
         val answer = get(c, "routing", query + ("details" to "instruction_details")) ?: return null
         val feature = answer.optJSONArray("features")?.optJSONObject(0) ?: return null
         val properties = feature.optJSONObject("properties") ?: return null

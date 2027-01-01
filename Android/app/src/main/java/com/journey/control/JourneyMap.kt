@@ -22,6 +22,33 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
+/** A dot with a letter, or with an arrow turned to [turn] degrees. */
+private fun mark(ctx: android.content.Context, color: Int, sizeDp: Int, letter: String = "", turn: Float? = null): Icon {
+    val size = (sizeDp * ctx.resources.displayMetrics.density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+    paint.color = color
+    canvas.drawCircle(size / 2f, size / 2f, size * 0.43f, paint)
+    paint.color = android.graphics.Color.WHITE
+    if (turn != null) {
+        canvas.rotate(turn, size / 2f, size / 2f)
+        val arrow = android.graphics.Path().apply {
+            moveTo(size * .5f, size * .18f); lineTo(size * .74f, size * .76f)
+            lineTo(size * .5f, size * .62f); lineTo(size * .26f, size * .76f); close()
+        }
+        canvas.drawPath(arrow, paint)
+    } else if (letter.isNotEmpty()) {
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = size * .55f
+        paint.isFakeBoldText = true
+        canvas.drawText(letter, size / 2f, size / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+    }
+    return IconFactory.getInstance(ctx).fromBitmap(bitmap)
+}
+
 private fun dot(ctx: android.content.Context, color: Int, sizeDp: Int): Icon {
     val size = (sizeDp * ctx.resources.displayMetrics.density).toInt()
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -58,11 +85,20 @@ fun JourneyLiveMap(
     /** 2.4.283: while driving a route the map stays with the driver. */
     driver: Pair<Double, Double>? = null,
     heading: Double = 0.0,
+    stops: List<Triple<String, Double, Double>> = emptyList(),
+    /** A picked trip: drawn in its own colour, flagged and fitted. */
+    selected: Boolean = false,
+    carColor: Int = 0xFF22C55E.toInt(),
+    moving: Boolean = false,
+    course: Double = 0.0,
+    carRequest: Int = 0,
+    onTap: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     var ready by remember { mutableStateOf<MapLibreMap?>(null) }
     var styled by remember { mutableStateOf("") }
     val moved by rememberUpdatedState(onUserMove)
+    val tapped by rememberUpdatedState(onTap)
     val view = remember {
         MapLibre.getInstance(ctx.applicationContext)
         val at = LatLng(if (valid) lat else 30.5154, if (valid) lon else 47.8213)
@@ -78,6 +114,7 @@ fun JourneyLiveMap(
             map.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) moved()
             }
+            map.addOnMapClickListener { tapped(); false }
             ready = map
         }
         onDispose {
@@ -104,7 +141,7 @@ fun JourneyLiveMap(
     val seenRoute = remember { arrayOf("") }
 
     // Trails, the route and the other places.
-    LaunchedEffect(ready, styled, track, route, destination, others, me) {
+    LaunchedEffect(ready, styled, track, route, destination, others, me, stops, selected) {
         val map = ready ?: return@LaunchedEffect
         marks.forEach { map.removeAnnotation(it) }
         marks.clear()
@@ -113,7 +150,9 @@ fun JourneyLiveMap(
         fun line(points: List<Pair<Double, Double>>, color: Long) {
             if (points.size > 1) lines.add(map.addPolyline(PolylineOptions().addAll(points.map { LatLng(it.first, it.second) }).color(color.toInt()).width(4.5f)))
         }
-        line(track, 0xFFFF9F1C)
+        line(track, if (selected) 0xFFA855F7 else 0xFFFF9F1C)
+        if (selected) track.firstOrNull()?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.first, it.second)).icon(dot(ctx, 0xFF22C55E.toInt(), 20)))) }
+        for ((name, a, o) in stops) marks.add(map.addMarker(MarkerOptions().position(LatLng(a, o)).title(name).icon(mark(ctx, 0xFF2F80FF.toInt(), 22, "P"))))
         line(route, 0xFF2F80FF)
         for ((name, a, o) in others) marks.add(map.addMarker(MarkerOptions().position(LatLng(a, o)).title(name).icon(dot(ctx, 0xFF9B59F6.toInt(), 26))))
         destination?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title(it.name).icon(dot(ctx, 0xFFEF4444.toInt(), 28)))) }
@@ -136,7 +175,22 @@ fun JourneyLiveMap(
         else map.moveCamera(CameraUpdateFactory.newLatLngZoom(spots[0], 14.0))
     }
 
-    LaunchedEffect(ready, styled, lat, lon, valid, follow) {
+    // A picked trip is shown whole.
+    LaunchedEffect(ready, selected, track.firstOrNull()) {
+        val map = ready ?: return@LaunchedEffect
+        if (!selected || track.size < 2) return@LaunchedEffect
+        runCatching { map.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(track.map { LatLng(it.first, it.second) }).build(), 90)) }
+    }
+
+    val seenCar = remember { intArrayOf(carRequest) }
+    LaunchedEffect(ready, carRequest) {
+        val map = ready ?: return@LaunchedEffect
+        if (carRequest == seenCar[0] || !valid) return@LaunchedEffect
+        seenCar[0] = carRequest
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), maxOf(map.cameraPosition.zoom, 15.0)))
+    }
+
+    LaunchedEffect(ready, styled, lat, lon, valid, follow, carColor, moving, course) {
         val map = ready ?: return@LaunchedEffect
         if (!valid) {
             car[0]?.let { map.removeAnnotation(it) }
@@ -145,9 +199,13 @@ fun JourneyLiveMap(
         }
         val at = LatLng(lat, lon)
         val marker = car[0]
-        if (marker == null) car[0] = map.addMarker(MarkerOptions().position(at).title(title).icon(dot(ctx, 0xFF22C55E.toInt(), 32)))
-        else { marker.position = at; marker.title = title }
-        if (follow && driver == null) map.animateCamera(CameraUpdateFactory.newLatLng(at))
+        // The map turns with a moving car, so its arrow then points up.
+        val bearing = if (follow && moving) course else map.cameraPosition.bearing
+        val icon = mark(ctx, carColor, 32, turn = if (moving) (course - bearing).toFloat() else null)
+        if (marker == null) car[0] = map.addMarker(MarkerOptions().position(at).title(title).icon(icon))
+        else { marker.position = at; marker.title = title; marker.icon = icon }
+        if (follow && driver == null) map.animateCamera(CameraUpdateFactory.newCameraPosition(
+            org.maplibre.android.camera.CameraPosition.Builder().target(at).zoom(map.cameraPosition.zoom).bearing(bearing).build()))
     }
 
     LaunchedEffect(ready, driver, heading) {
