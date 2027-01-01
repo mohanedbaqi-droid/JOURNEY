@@ -54,7 +54,7 @@ internal val Language=staticCompositionLocalOf{"ar"}
    surfaceVariant=Color(0xFF122330),onSurfaceVariant=Color(0xFF98ADB9),outline=Color(0xFF254353),secondary=Cyan,tertiary=Cyan,secondaryContainer=Color(0xFF133C4A),onSecondaryContainer=Cyan,surfaceTint=Color.Transparent,surfaceContainer=Color(0xFF09141F),surfaceContainerLow=Color(0xFF09141F),surfaceContainerHighest=Color(0xFF122330)
   )else lightColorScheme(primary=Color(0xFF006E88),onPrimary=Color.White,primaryContainer=Color(0xFFE0F4FB),onPrimaryContainer=Color(0xFF006078),background=Color(0xFFF2F7FA),surface=Color.White,onSurface=Color(0xFF12232D),surfaceVariant=Color(0xFFE4EEF3),onSurfaceVariant=Color(0xFF536876),outline=Color(0xFFCEDFE7))){
    Box(Modifier.fillMaxSize().background(if(themed)theme.brush else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background)).drawBehind{themePattern(theme)}){
-   Scaffold(containerColor=Color.Transparent,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{BoardHero(s);EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
+   Scaffold(containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={Header(vm,s,{tab=5},{tab=6})},bottomBar={Nav(tab){tab=it}}){pad->Box(Modifier.padding(pad).fillMaxSize()){when(tab){0->About(s);1->Obd(vm,s);2->Home(vm,s,{tab=it});3->MyCarPage(vm,s);4->MapPage(vm,s);6->Page{BoardHero(s);EspHealth(vm,s);OtaSettings(vm,s)};7->HudPage(vm,s);8->NfcPage(s);else->Settings(vm,s)}}}
    }
   }
  }
