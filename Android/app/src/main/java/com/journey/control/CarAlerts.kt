@@ -134,6 +134,8 @@ object CarAlerts {
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider()
     toggle(L("البانزين قليل (15%)", "Low fuel (15%)"), p.getBoolean("lowFuel", true)) { edit { putBoolean("lowFuel", it) } }
+    toggle(L("البريك القوي", "Hard braking"), p.getBoolean("harshBrake", true)) { edit { putBoolean("harshBrake", it) } }
+    toggle(L("تسارع عالي", "Hard acceleration"), p.getBoolean("harshAccel", true)) { edit { putBoolean("harshAccel", it) } }
     stepper(L("تنبيه السرعة", "Speed alert"), p.getInt("speedLimit", 0), 10, 200, L("كم/س", "km/h")) { edit { putInt("speedLimit", it) } }
     toggle(L("استخدام سرعة الشارع", "Use the road's speed limit"), p.getBoolean("roadLimit", true)) { edit { putBoolean("roadLimit", it) } }
     Text(L("ينبهك من تعبر حد الشارع بأكثر من 5 كم/س. الحدود من خرائط OpenStreetMap ومو كل الشوارع مسجلة، والشارع اللي ماله حد يمشي على الرقم اللي فوك.",

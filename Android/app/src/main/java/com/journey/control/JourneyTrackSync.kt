@@ -54,7 +54,9 @@ object TrackSync {
                 count++
                 if (t <= 1_700_000_000L || (lat == 0.0 && lon == 0.0)) continue
                 first = minOf(first, t); last = maxOf(last, t)
-                if (flags and 1 != 0 || kph >= 5) moving.add(HistPoint(t * 1000, lat, lon))
+                // Bits 1-7 = peak rpm / 100, bits 8-15 = coolant + 40 (0 = unknown).
+                val temp = (flags shr 8) and 0xFF
+                if (flags and 1 != 0 || kph >= 5) moving.add(HistPoint(t * 1000, lat, lon, kph, ((flags shr 1) and 0x7F) * 100, if (temp > 0) temp - 40 else 0))
             }
         }
         buffer.clear()

@@ -238,6 +238,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
  val demo by vm.demoEnabled.collectAsState()
  Page{
   QuickNav(go)
+  if(!demo)FindCarCard(vm,s)
   if(demo||ThemeState.current==HomeTheme.CLASSIC){
    VehicleHero(vm,s)
    StatusStrip(s)
@@ -338,7 +339,8 @@ private fun themeColors(t:HomeTheme):ColorScheme{
    Text(L("هذا الهاتف هو المدير. الأجهزة الجديدة تحتاج موافقتك.","This phone is the administrator. New devices require your approval."),fontSize=12.sp,color=small)
    if(s.pendingPhone.isNotBlank()){
     Text(L("طلب جديد: ${s.pendingPhone.take(8)}…","New request: ${s.pendingPhone.take(8)}…"),fontSize=12.sp,color=Color(0xFFF97316))
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button({vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("موافقة","Approve"))};OutlinedButton({vm.send("owner_reject",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("رفض","Reject"))}}
+    val gate=LocalContext.current;val ask=L("تأكيد إضافة مالك جديد","Confirm adding a new owner")
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button({confirmIdentity(gate,ask){vm.send("owner_approve",JSONObject().put("ownerTarget",s.pendingPhone))}}){Text(L("موافقة","Approve"))};OutlinedButton({vm.send("owner_reject",JSONObject().put("ownerTarget",s.pendingPhone))}){Text(L("رفض","Reject"))}}
    }
    OwnerDeviceList(vm,s.ownerList)
   }
@@ -589,6 +591,7 @@ internal fun fmtSpan(ms:Long):String{val m=ms/60000;return if(m>=60)"${m/60}h ${
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Route,null,tint=Cyan);Spacer(Modifier.width(8.dp));Text(fmtTime(tr.start.t),fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text("%.1f ".format(java.util.Locale.US,tr.km)+L("كم","km"),color=Cyan,fontWeight=FontWeight.Bold)}
      Row2(L("المدة","Duration"),fmtSpan(tr.end.t-tr.start.t))
      Row2(L("نقاط المسار","Track points"),"${tr.points.size}")
+     tr.points.maxOfOrNull{it.kph}?.takeIf{it>0}?.let{Row2(L("أعلى سرعة","Max speed"),"$it "+L("كم/س","km/h"))}
      Row2(L("الكلفة التقريبية","Estimated cost"),CarCare.money(ctx,CarGuard.cost(tr)))
      OutlinedButton({shownTrip=tr;section=0;follow=false}){Text(L("عرض على الخريطة","Show on map"))}
     }}

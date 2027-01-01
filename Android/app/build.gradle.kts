@@ -10,8 +10,8 @@ android {
         applicationId = "com.journey.control"
         minSdk = 24
         targetSdk = 35
-        versionCode = 226
-        versionName = "2.4.284"
+        versionCode = 227
+        versionName = "2.4.285"
         // The search key never lives in the repository: it comes from a secret.
         buildConfigField("String", "GEOAPIFY_KEY", "\"${System.getenv("GEOAPIFY_KEY").orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

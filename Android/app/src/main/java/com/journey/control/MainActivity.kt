@@ -29,6 +29,7 @@ class MainActivity:FragmentActivity(){
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
   vm.requestBlePermission={requestBle()}
+  runCatching{addIconShortcuts(this)}
   handleIntent(intent)
   setContent {
    JourneyApp(vm)
@@ -77,6 +78,7 @@ class MainActivity:FragmentActivity(){
   intent?.removeExtra(RefuelPrompt.TS)
   val requested=intent?.getStringExtra(JourneyHomeWidget.EXTRA_ACTION)
   if(requested in listOf("lock","unlock","start"))pendingAction=requested
+  if(requested=="find")LastPos.load(this,vm.selectedDeviceID.value)?.let{walkToCar(this,it.first,it.second)}
   intent?.removeExtra(JourneyHomeWidget.EXTRA_ACTION)
  }
 

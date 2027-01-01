@@ -572,6 +572,8 @@ private fun tireColor(v: Double?) = when { v == null -> Color.Gray; v < 22 -> Re
         @Composable fun sw(t: String, v: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(t, Modifier.weight(1f), fontSize = 14.sp); Switch(v, set) }
         sw(L("تنبيه السرقة (باب، تشغيل، حركة)", "Theft alerts (door, start, movement)"), theft) { theft = it; CareText.setFlag(ctx, "notifyTheft", it) }
         sw(L("تذكير بعد الإطفاء (ضوء، باب، قفل)", "Reminders after switching off (lights, door, lock)"), leave) { leave = it; CareText.setFlag(ctx, "notifyLeave", it) }
+        var obd by remember { mutableStateOf(CareText.flag(ctx, "notifyOBD", false)) }
+        sw(L("تنبيه اتصال وانقطاع OBD", "OBD connected and disconnected"), obd) { obd = it; CareText.setFlag(ctx, "notifyOBD", it) }
         sw(L("التقرير الشهري", "Monthly report"), report) { report = it; CareText.setFlag(ctx, "monthlyReport", it) }
         Note(L("التنبيهات توصل لما يكون التطبيق شغال أو بالخلفية.", "Alerts arrive while the app is running or in the background."))
     }

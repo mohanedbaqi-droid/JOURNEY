@@ -643,6 +643,10 @@ object VehicleEvents {
         "keyless_unlock" -> if (en) JourneyI18n.t("Approaching vehicle — unlocked") else "اقتربت من السيارة — تم فتح السيارة"
         "keyless_lock", "keyless_lock_departure" -> if (en) JourneyI18n.t("Leaving vehicle — locked") else "ابتعدت عن السيارة — تم قفل السيارة"
         "esp_temperature_high" -> if (en) JourneyI18n.t("Warning: high board chip temperature") else "تنبيه: حرارة شريحة البورد مرتفعة"
+        "esp_temperature_critical" -> if (en) JourneyI18n.t("Warning: very high board chip temperature") else "تحذير: حرارة شريحة البورد مرتفعة جداً"
+        "harsh_brake" -> if (en) JourneyI18n.t("Hard braking") else "بريك قوي"
+        "harsh_accel" -> if (en) JourneyI18n.t("Hard acceleration") else "تسارع عالي"
+        "battery_start" -> if (en) JourneyI18n.t("Weak engine start, check the battery") else "التشغيل كان ضعيف، افحص البطارية"
         else -> null
     }
     private val limitAt = HashMap<String, Long>()
@@ -665,6 +669,8 @@ object VehicleEvents {
             type == "road_limit" && numbers.size == 2 ->
                 line = if (en) JourneyI18n.t("Over the road limit (${numbers[0]}): you are doing ${ltr(numbers[1])} km/h")
                     else "عبرت سرعة الشارع (${numbers[0]}): سرعتك ${ltr(numbers[1])} كم/س"
+            (type == "harsh_brake" || type == "harsh_accel") && numbers.size == 2 ->
+                line += if (en) ": ${ltr("${numbers[0]} → ${numbers[1]}")} km/h" else ": من ${ltr(numbers[0])} إلى ${ltr(numbers[1])} كم/س"
             type == "battery_low" && reading != null ->
                 line = if (en) JourneyI18n.t("Low vehicle battery voltage: ${ltr("%.1f V".format(java.util.Locale.US, reading))}")
                     else "فولت بطارية السيارة واطي: ${ltr("%.1f V".format(java.util.Locale.US, reading))}"
@@ -688,6 +694,8 @@ object VehicleEvents {
         if (!seen.add("$car.$key")) return true
         if (seen.size > 200) seen.remove(seen.first())
         if (type == "road_limit" && !CarAlerts.roadLimitOn(c, car)) return true
+        if (type == "harsh_brake" && !CarAlerts.prefs(c, car).getBoolean("harshBrake", true)) return true
+        if (type == "harsh_accel" && !CarAlerts.prefs(c, car).getBoolean("harshAccel", true)) return true
         // Follow this phone's limits, and one engine alert per five minutes.
         if (type == "coolant_high" || type == "rpm_high") {
             val value = Regex("[0-9]+(\\.[0-9]+)?").findAll(text).lastOrNull()?.value?.toDoubleOrNull() ?: 0.0

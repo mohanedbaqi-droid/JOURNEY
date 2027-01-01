@@ -168,21 +168,35 @@ private val shade = Color.Black.copy(alpha = .75f)
     }
 }
 
-/** The picked trip's numbers; the record holds places and times only. */
+/** The picked trip's numbers. */
 @Composable private fun TripBar(trip: HistTrip) {
     val ctx = LocalContext.current
     val hours = (trip.end.t - trip.start.t) / 3_600_000.0
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(shade).padding(10.dp)) {
-        listOf(
+    val kmh = L("كم/س", "km/h")
+    val top = trip.points.maxOfOrNull { it.kph } ?: 0
+    val rpm = trip.points.maxOfOrNull { it.rpm } ?: 0
+    val temp = trip.points.maxOfOrNull { it.temp } ?: 0
+    val litres = if (CarCare.price > 0) CarGuard.cost(trip) / CarCare.price else 0.0
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(shade).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TripCells(listOf(
             L("المسافة", "Distance") to "%.1f ".format(java.util.Locale.US, trip.km) + L("كم", "km"),
-            L("المدة", "Duration") to fmtSpan(trip.end.t - trip.start.t),
-            L("معدل السرعة", "Average speed") to "${if (hours > 0) (trip.km / hours).toInt() else 0} " + L("كم/س", "km/h"),
+            L("معدل السرعة", "Average speed") to "${if (hours > 0) (trip.km / hours).toInt() else 0} $kmh",
+            L("أعلى سرعة", "Max speed") to "$top $kmh",
+        ))
+        TripCells(listOf(
+            L("أعلى RPM", "Max RPM") to if (rpm > 0) "$rpm" else "—",
+            L("حرارة المحرك", "Engine temperature") to if (temp != 0) "$temp °C" else "—",
+            L("البانزين", "Fuel") to "~%.1f ".format(java.util.Locale.US, litres) + L("لتر", "L"),
             L("الكلفة", "Cost") to "~" + CarCare.money(ctx, CarGuard.cost(trip)),
-        ).forEach { (title, value) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = Color.White.copy(alpha = .7f), fontSize = 10.sp)
-                Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
+        ))
+    }
+}
+
+@Composable private fun TripCells(cells: List<Pair<String, String>>) = Row(Modifier.fillMaxWidth()) {
+    cells.forEach { (title, value) ->
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, color = Color.White.copy(alpha = .7f), fontSize = 10.sp)
+            Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

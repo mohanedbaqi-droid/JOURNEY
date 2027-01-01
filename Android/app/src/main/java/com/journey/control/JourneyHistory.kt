@@ -8,7 +8,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** One recorded GPS position (wall-clock milliseconds). */
-data class HistPoint(val t: Long, val lat: Double, val lon: Double)
+/** Speed km/h, peak engine RPM and coolant °C; 0 = not known. */
+data class HistPoint(val t: Long, val lat: Double, val lon: Double, val kph: Int = 0, val rpm: Int = 0, val temp: Int = 0)
 data class HistTrip(val start: HistPoint, val end: HistPoint, val km: Double, val points: List<HistPoint>)
 data class HistStop(val at: HistPoint, val from: Long, val to: Long)
 
@@ -42,8 +43,11 @@ object JourneyHistory {
 
     private fun parse(text: String) = text.split(';').mapNotNull {
         val p = it.split(',')
-        if (p.size != 3) null
-        else runCatching { HistPoint(p[0].toLong(), p[1].toDouble(), p[2].toDouble()) }.getOrNull()
+        if (p.size != 3 && p.size != 6) null
+        else runCatching {
+            HistPoint(p[0].toLong(), p[1].toDouble(), p[2].toDouble(), p.getOrNull(3)?.toInt() ?: 0,
+                p.getOrNull(4)?.toInt() ?: 0, p.getOrNull(5)?.toInt() ?: 0)
+        }.getOrNull()
     }
 
     private fun points(c: Context): MutableList<HistPoint> {
@@ -65,7 +69,7 @@ object JourneyHistory {
         if (!dirty) return
         dirty = false
         savedAt = System.currentTimeMillis()
-        prefs(c).edit().putString(key(), pts.joinToString(";") { "${it.t},${it.lat},${it.lon}" }).apply()
+        prefs(c).edit().putString(key(), pts.joinToString(";") { "${it.t},${it.lat},${it.lon},${it.kph},${it.rpm},${it.temp}" }).apply()
     }
 
     private fun trim(pts: MutableList<HistPoint>, now: Long) {
@@ -73,12 +77,17 @@ object JourneyHistory {
         if (pts.size > MAX_POINTS) pts.subList(0, pts.size - MAX_POINTS).clear()
     }
 
-    fun record(c: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis()) {
+    /** RPM peaks between stored points would be lost by the thinning. */
+    private var peak = 0
+
+    fun record(c: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis(), kph: Int = 0, rpm: Int = 0, temp: Int = 0) {
         if (lat == 0.0 && lon == 0.0) return
+        peak = maxOf(peak, rpm)
         val pts = points(c)
         val last = pts.lastOrNull()
         if (last != null && meters(last.lat, last.lon, lat, lon) < 15.0) return
-        pts.add(HistPoint(now, lat, lon))
+        pts.add(HistPoint(now, lat, lon, kph, peak, temp))
+        peak = 0
         trim(pts, now)
         dirty = true
         if (now - savedAt > 15_000) flush()
@@ -98,8 +107,16 @@ object JourneyHistory {
             val l = kept.lastOrNull()
             if (l == null || meters(l.lat, l.lon, p.lat, p.lon) >= 15.0) kept.add(p)
         }
+        // A live reading the board did not record stays with the nearest point.
+        val old = pts.filter { it.t in from..to && (it.rpm > 0 || it.temp != 0) }
+        var i = 0
+        val filled = kept.map { p ->
+            while (i + 1 < old.size && kotlin.math.abs(old[i + 1].t - p.t) <= kotlin.math.abs(old[i].t - p.t)) i++
+            val o = old.getOrNull(i)?.takeIf { kotlin.math.abs(it.t - p.t) <= 10_000 } ?: return@map p
+            p.copy(rpm = maxOf(p.rpm, o.rpm), temp = if (p.temp != 0) p.temp else o.temp)
+        }
         pts.removeAll { it.t in from..to }
-        pts.addAll(kept)
+        pts.addAll(filled)
         pts.sortBy { it.t }
         trim(pts, now)
         dirty = true

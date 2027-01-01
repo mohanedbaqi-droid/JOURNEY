@@ -192,7 +192,9 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
     CarCare.ingest(app,selectedDeviceID.value,next)
     if(mqtt.isConnected())CareSync.tick(app,selectedDeviceID.value,::sendCare)
     CarPresence.note(app,next)
-    if(next.online&&next.gpsValid)JourneyHistory.record(app,next.latitude,next.longitude)
+    if(next.online&&next.gpsValid)JourneyHistory.record(app,next.latitude,next.longitude,kph=next.gpsSpeed.toInt(),
+     rpm=if(next.rpmValid)next.rpm else 0,temp=if(next.coolantValid)next.coolant else 0)
+    if(next.online)CarSeen.note(app,selectedDeviceID.value)
     if(next.gpsValid)LastPos.save(app,selectedDeviceID.value,next.latitude,next.longitude)
     LeaveReminder.ingest(app,next)
     val now=SystemClock.elapsedRealtime()
@@ -402,6 +404,7 @@ class JourneyViewModel(app:Application):AndroidViewModel(app){
    if(!OwnerEntry.mapsAllowed(next.ownerList,phoneId))next=next.copy(gpsValid=false,latitude=0.0,longitude=0.0)
    if(next.lastHealth!=old.lastHealth&&next.espTemperature!=null&&next.espThermalLevel>0&&next.espThermalLevel>old.espThermalLevel)
     EspHealthNotifications.show(getApplication(),next,english.value)
+   if(old.online&&next.online)runCatching{VehicleChanges.notify(getApplication(),old,next,selectedDeviceID.value)}
    _realState.value=next
    publish(next)
    if(next.eventType.isNotBlank()){
