@@ -2495,13 +2495,10 @@ struct VehicleMapView: View {
     let vehicle: VehicleState
     let vehicleName: String
     let deviceID: String?
-    @State private var region: MKCoordinateRegion
     @State private var locationName = JL("بانتظار GPS", "Waiting for GPS")
     @State private var expandedMap = false
     // 2.4.119: phone location + walking route on the streets to the car.
     @StateObject private var phone = PhoneLocationProvider()
-    @State private var position: MapCameraPosition = .automatic
-    @State private var route: MKRoute?
     @State private var routeFrom: CLLocation?
     @State private var routeTo: CLLocation?
     // 2.4.122: trip history (trail, stops, trips list) and follow-the-car.
@@ -2509,16 +2506,8 @@ struct VehicleMapView: View {
     @State private var selectedTrip: Trip?
     @State private var showTrips = false
     @State private var follow = true
-    // 2.4.225: the zoom the driver chose is kept, and the map turns with the car.
-    @State private var zoomDistance: Double = 900
-    @State private var travelHeading: Double = 0
-    @State private var mapHeading: Double = 0
-    @Namespace private var mapScope
-    @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
-    // 2.4.278: one map for both phones, with search and routes; the traffic
-    // button goes back to Apple's (or Google's) map.
+    // 2.4.278: one map for both phones, with search and routes.
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("journey.map.traffic") private var trafficMap = false
     @State private var showSearch = false
     @State private var destination: MapPlace?
     @State private var navRoute: NavRoute?
@@ -2531,21 +2520,6 @@ struct VehicleMapView: View {
         self.vehicle = vehicle
         self.vehicleName = vehicleName
         self.deviceID = deviceID
-        let coordinate = CLLocationCoordinate2D(
-            latitude: vehicle.gpsValid ? vehicle.latitude : 30.5154,
-            longitude: vehicle.gpsValid ? vehicle.longitude : 47.8213
-        )
-        _region = State(initialValue: MKCoordinateRegion(
-            center: coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012)
-        ))
-    }
-
-    private var points: [VehicleMapPoint] {
-        guard vehicle.gpsValid else { return [] }
-        return [VehicleMapPoint(
-            coordinate: CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
-        )]
     }
 
     var body: some View {
@@ -2650,11 +2624,10 @@ struct VehicleMapView: View {
         // 2.4.115: follow the car. The region was set once when the map
         // opened, so the marker moved but the map stayed where it was.
         .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
-            followCar()
             Task { await refreshRoute() }
         }
         .onChange(of: selectedTrip) { trip in
-            if trip != nil { follow = false; withAnimation { position = .automatic } } else { follow = true; followCar() }
+            follow = trip == nil
         }
         .sheet(isPresented: $showTrips) {
             TripsSheet(deviceID: deviceKey, selected: $selectedTrip)
@@ -2696,12 +2669,7 @@ struct VehicleMapView: View {
 
     /// With more than one car the map opens wide enough to show them all.
     private func openMap() {
-        if otherCars.isEmpty {
-            followCar()
-        } else {
-            follow = false
-            position = .automatic
-        }
+        if !otherCars.isEmpty { follow = false }
     }
 
     /// 2.4.270: goes to the car and follows it.
@@ -2709,7 +2677,6 @@ struct VehicleMapView: View {
         selectedTrip = nil
         follow = true
         carRequest += 1
-        followCar()
     }
 
     private var searchSheet: some View {
@@ -2728,7 +2695,6 @@ struct VehicleMapView: View {
     private func makeRoute() async {
         guard let destination, let from = here else { return }
         routedAt = Date()
-        trafficMap = false
         let found = await PlaceService.route(from: from, to: destination.coordinate)
         if self.destination == destination, let found { navRoute = found }
     }
@@ -2793,10 +2759,6 @@ struct VehicleMapView: View {
                             JL("موقع السيارة", "Car location"), showCar)
                 roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
                 roundButton("magnifyingglass", .white, JL("بحث عن مكان", "Search for a place")) { showSearch = true }
-                roundButton("car.2.fill", trafficMap ? .orange : .white, JL("خريطة الزحمة", "Traffic map")) {
-                    trafficMap.toggle()
-                    if follow { followCar() }
-                }
             }
             if vehicle.roadLimit > 0 {
                 Text("\(vehicle.roadLimit)")
@@ -2824,13 +2786,6 @@ struct VehicleMapView: View {
     private func showPhone() {
         follow = false
         phoneRequest += 1
-        withAnimation {
-            if let me = phone.location {
-                position = .camera(MapCamera(centerCoordinate: me.coordinate, distance: min(max(zoomDistance, 300), 5000)))
-            } else {
-                position = .userLocation(fallback: .automatic)
-            }
-        }
     }
 
     private var carCoordinate: CLLocationCoordinate2D? {
@@ -2840,22 +2795,7 @@ struct VehicleMapView: View {
 
     @ViewBuilder
     private func liveMap(showName: Bool) -> some View {
-        Group {
-            if !trafficMap {
-                vectorMap(showName: showName)
-            } else if mapsKey.isEmpty {
-                appleMap(showName: showName)
-            } else {
-                GoogleLiveMap(apiKey: mapsKey, car: carCoordinate, course: vehicle.gpsCourse,
-                              moving: vehicle.gpsSpeed >= 5,
-                              tint: vehicle.online && vehicle.rpmValid
-                                  ? (vehicle.simulatedEngineRunning ? .systemGreen : .systemYellow) : .systemGray,
-                              trips: shownTrips.map { $0.points.map(\.coordinate) },
-                              stops: shownStops.map(\.coordinate),
-                              selected: selectedTrip != nil, follow: follow,
-                              others: otherCars.map { ($0.name, $0.coordinate) })
-            }
-        }
+        vectorMap(showName: showName)
         .overlay(alignment: .bottom) {
             if let selectedTrip {
                 TripStatsBar(deviceID: deviceKey, trips: [selectedTrip])
@@ -2872,7 +2812,7 @@ struct VehicleMapView: View {
                       tint: vehicle.online && vehicle.rpmValid
                           ? (vehicle.simulatedEngineRunning ? .systemGreen : .systemYellow) : .systemGray,
                       trips: shownTrips.map { $0.points.map(\.coordinate) },
-                      stops: shownStops.map(\.coordinate),
+                      stops: shownStops.map { (stopLabel($0), $0.coordinate) },
                       selected: selectedTrip != nil, follow: follow,
                       others: otherCars.map { ($0.name, $0.coordinate) },
                       route: destination != nil ? (navRoute?.points ?? []) : (walkRoute?.points ?? []),
@@ -2881,88 +2821,8 @@ struct VehicleMapView: View {
                       onUserMove: { follow = false })
     }
 
-    /// The walk from the phone to the car, from whichever map is showing.
-    private var walkText: String? {
-        if trafficMap { return route.map { routeText($0) } }
-        return walkRoute.map { PlaceService.summary($0) }
-    }
-
-    private var mapsKey: String { GoogleLiveMap.builtInKey.isEmpty ? googleKey : GoogleLiveMap.builtInKey }
-
-    @ViewBuilder
-    private func appleMap(showName: Bool) -> some View {
-        Map(position: $position, scope: mapScope) {
-            UserAnnotation()
-            // 2.4.126: draw only real trips, not the GPS wandering while parked.
-            ForEach(shownTrips) { trip in
-                MapPolyline(coordinates: trip.points.map(\.coordinate))
-                    .stroke(selectedTrip == nil ? Color.orange : Color.purple,
-                            style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-            }
-            if let first = selectedTrip?.points.first {
-                Annotation("", coordinate: first.coordinate, anchor: .center) {
-                    Circle().fill(.green).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-            }
-            ForEach(shownStops) { stop in
-                Annotation(stopLabel(stop), coordinate: stop.coordinate, anchor: .bottom) {
-                    Image(systemName: "parkingsign.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.white, JourneyTheme.icon(.blue))
-                }
-            }
-            if let route {
-                MapPolyline(route.polyline)
-                    .stroke(JourneyTheme.highlight, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
-            }
-            ForEach(otherCars) { other in
-                Annotation(other.name, coordinate: other.coordinate, anchor: .center) {
-                    Image(systemName: "car.fill")
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                        .padding(9)
-                        .background(JourneyTheme.icon(.blue), in: Circle())
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-            }
-            if let car = carCoordinate {
-                Annotation(showName || !otherCars.isEmpty ? vehicleName : "", coordinate: car, anchor: .center) {
-                    Image(systemName: vehicle.gpsSpeed >= 5 ? "location.north.fill" : "car.fill")
-                    // Annotations stay upright on screen, so subtract the map's own turn.
-                    .rotationEffect(.degrees(vehicle.gpsSpeed >= 5 ? vehicle.gpsCourse - mapHeading : 0))
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(
-                        vehicle.online && vehicle.rpmValid
-                            ? (vehicle.simulatedEngineRunning ? Color.green : Color.yellow)
-                            : Color.gray,
-                        in: Circle()
-                    )
-                }
-            }
-        }
-        .mapStyle(.standard(showsTraffic: true))
-        .mapControls { }
-        .overlay(alignment: .topTrailing) {
-            MapCompass(scope: mapScope)
-                .padding(.trailing, 12)
-                .padding(.top, showName ? 124 : 172)
-        }
-        .mapScope(mapScope)
-        // 2.4.269: a finger on the map stops the following, so the next position
-        // from the car no longer undoes the driver's zoom or pan.
-        .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in if follow { follow = false } })
-        .simultaneousGesture(MagnifyGesture().onChanged { _ in if follow { follow = false } })
-        .onMapCameraChange(frequency: .continuous) { _ in
-            if follow && position.positionedByUser { follow = false }
-        }
-        .onMapCameraChange(frequency: .onEnd) { context in
-            mapHeading = context.camera.heading
-            // Only a pinch by the user changes the zoom that following keeps.
-            if position.positionedByUser { zoomDistance = context.camera.distance }
-        }
-    }
+    /// The walk from the phone to the car.
+    private var walkText: String? { walkRoute.map { PlaceService.summary($0) } }
 
     private var deviceKey: String { deviceID ?? "" }
 
@@ -2995,52 +2855,21 @@ struct VehicleMapView: View {
         return "\(f.string(from: stop.start)) • \(TripsSheet.durationText(stop.duration))"
     }
 
-    @MainActor
-    private func followCar() {
-        guard follow, selectedTrip == nil, let car = carCoordinate else { return }
-        // Following always starts close to the car, even after looking from far away.
-        zoomDistance = min(max(zoomDistance, 300), 5000)
-        // Parked GPS has no real course, so the last driving direction stays.
-        if vehicle.gpsSpeed >= 5 { travelHeading = vehicle.gpsCourse }
-        withAnimation(.easeInOut(duration: 0.9)) {
-            position = .camera(MapCamera(centerCoordinate: car, distance: zoomDistance, heading: travelHeading))
-        }
-    }
-
     /// Walking route on the streets from the phone to the car. Recomputed only
-    /// when either end moved more than 25 m, so MapKit is not asked every second.
+    /// when either end moved more than 25 m, so it is not asked every second.
     @MainActor
     private func refreshRoute() async {
         guard let car = carCoordinate, let me = phone.location else {
-            route = nil
+            walkRoute = nil
             return
         }
         let to = CLLocation(latitude: car.latitude, longitude: car.longitude)
-        if let routeFrom, let routeTo, route != nil || walkRoute != nil,
+        if let routeFrom, let routeTo, walkRoute != nil,
            me.distance(from: routeFrom) < 25, to.distance(from: routeTo) < 25 { return }
         routeFrom = me; routeTo = to
-        if me.distance(from: to) < 15 { route = nil; walkRoute = nil; return }
-        if !trafficMap {
-            // Apple's route data stays on Apple's map.
-            guard !PlaceService.key.isEmpty else { walkRoute = nil; return }
-            walkRoute = await PlaceService.route(from: me.coordinate, to: car, walking: me.distance(from: to) <= 3000)
-            route = nil
-            routeFrom = walkRoute == nil ? nil : me
-            return
-        }
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: car))
-        request.transportType = me.distance(from: to) > 3000 ? .automobile : .walking
-        let response = try? await MKDirections(request: request).calculate()
-        route = response?.routes.first
-    }
-
-    private func routeText(_ route: MKRoute) -> String {
-        let meters = route.distance
-        let distance = meters >= 1000 ? String(format: JL("%.1f كم", "%.1f km"), meters / 1000) : String(format: JL("%.0f م", "%.0f m"), meters)
-        let minutes = max(1, Int((route.expectedTravelTime / 60).rounded()))
-        return "\(distance) • \(minutes) \(JL("دقيقة", "min"))"
+        if me.distance(from: to) < 15 || PlaceService.key.isEmpty { walkRoute = nil; return }
+        walkRoute = await PlaceService.route(from: me.coordinate, to: car, walking: me.distance(from: to) <= 3000)
+        if walkRoute == nil { routeFrom = nil }
     }
 
     @MainActor
@@ -3086,120 +2915,6 @@ struct VehicleMapView: View {
             .foregroundStyle(active ? JourneyTheme.highlight : JourneyTheme.ink.opacity(0.64))
             .background(active ? JourneyTheme.highlight.opacity(0.13) : JourneyTheme.ink.opacity(0.055), in: Capsule())
     }
-}
-
-/// A live map preview replacing the old launcher and NFC management cards.
-/// It uses the actual GPS coordinates as soon as the ESP publishes them, and
-/// keeps a Basra Corniche preview while the receiver is waiting for a fix.
-private struct VehicleMapEntryCard: View {
-    let vehicle: VehicleState
-    let openMap: () -> Void
-    @State private var region: MKCoordinateRegion
-    @State private var locationName = JL("بانتظار GPS", "Waiting for GPS")
-
-    init(vehicle: VehicleState, openMap: @escaping () -> Void) {
-        self.vehicle = vehicle
-        self.openMap = openMap
-        let coordinate = CLLocationCoordinate2D(
-            latitude: vehicle.gpsValid ? vehicle.latitude : 30.5154,
-            longitude: vehicle.gpsValid ? vehicle.longitude : 47.8213
-        )
-        _region = State(initialValue: MKCoordinateRegion(
-            center: coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)
-        ))
-    }
-
-    private var points: [VehicleMapPoint] {
-        guard vehicle.gpsValid else { return [] }
-        return [VehicleMapPoint(
-            coordinate: CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
-        )]
-    }
-
-    var body: some View {
-        Button(action: openMap) {
-            ZStack(alignment: .bottomLeading) {
-                Map(coordinateRegion: $region, interactionModes: [], annotationItems: points) { point in
-                    MapAnnotation(coordinate: point.coordinate) {
-                        Image(systemName: "car.fill")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .padding(7)
-                            .background(JourneyTheme.highlight, in: Circle())
-                            .shadow(color: .black.opacity(0.35), radius: 4)
-                    }
-                }
-                .allowsHitTesting(false)
-                .saturation(0.82)
-
-                LinearGradient(
-                    colors: [.black.opacity(0.05), .black.opacity(0.76)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                HStack(spacing: 11) {
-                    Image(systemName: vehicle.gpsValid ? "location.fill" : "map.fill")
-                        .font(.title3.bold())
-                        .foregroundStyle(JourneyTheme.accent)
-                        .frame(width: 42, height: 42)
-                        .background(.black.opacity(0.48), in: Circle())
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(JL("الخريطة والتعقّب", "Map and tracking"))
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                        Text(vehicle.gpsValid ? locationName : JL("بانتظار موقع السيارة من GPS", "Waiting for vehicle GPS location"))
-                            .font(.caption)
-                            .foregroundStyle(JourneyTheme.ink.opacity(0.76))
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.left")
-                        .font(.caption.bold())
-                        .foregroundStyle(JourneyTheme.ink.opacity(0.72))
-                }
-                .padding(14)
-            }
-            .frame(height: 126)
-            .clipShape(RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(JourneyTheme.highlight.opacity(0.38), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(JL("الخريطة والتعقّب", "Map and tracking"))
-        .task(id: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") {
-            await resolveLocationName()
-        }
-        // 2.4.115: follow the car. The region was set once when the map
-        // opened, so the marker moved but the map stayed where it was.
-        .onChange(of: "\(vehicle.latitude),\(vehicle.longitude),\(vehicle.gpsValid)") { _ in
-            guard vehicle.gpsValid else { return }
-            withAnimation(.easeInOut(duration: 0.8)) {
-                region.center = CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)
-            }
-        }
-    }
-
-    @MainActor
-    private func resolveLocationName() async {
-        guard vehicle.gpsValid else {
-            locationName = JL("بانتظار GPS", "Waiting for GPS")
-            return
-        }
-        let location = CLLocation(latitude: vehicle.latitude, longitude: vehicle.longitude)
-        let placemarks = try? await CLGeocoder().reverseGeocodeLocation(location)
-        guard let mark = placemarks?.first else {
-            locationName = JL("موقع السيارة الحالي", "Current vehicle location")
-            return
-        }
-        let parts = [mark.name, mark.subLocality, mark.locality].compactMap { $0 }.filter { !$0.isEmpty }
-        locationName = parts.isEmpty ? JL("موقع السيارة الحالي", "Current vehicle location") : Array(NSOrderedSet(array: parts)).compactMap { $0 as? String }.joined(separator: JL("، ", ", "))
-    }
-}
-
-private struct VehicleMapPoint: Identifiable {
-    let id = UUID()
-    let coordinate: CLLocationCoordinate2D
 }
 
 private struct KeylessEntrySettingsView: View {

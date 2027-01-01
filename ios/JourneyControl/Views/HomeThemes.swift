@@ -370,12 +370,8 @@ struct ThemedHomeView<Car: View>: View {
                 Group {
                     if state.gpsValid && (state.latitude != 0 || state.longitude != 0) {
                         let spot = CLLocationCoordinate2D(latitude: state.latitude, longitude: state.longitude)
-                        Map(initialPosition: .region(MKCoordinateRegion(center: spot, latitudinalMeters: 500, longitudinalMeters: 500))) {
-                            Marker(JL("سيارتك", "Your car"), systemImage: "car.fill", coordinate: spot)
-                        }
-                        // A new position redraws the map around it.
-                        .id("\(Int(state.latitude * 5000)),\(Int(state.longitude * 5000))")
-                        .allowsHitTesting(false)
+                        VectorPlainMap(spots: [.init(at: spot, symbol: "car.fill", color: .systemRed, size: 34)], focus: [spot])
+                            .allowsHitTesting(false)
                     } else {
                         Label(JL("بانتظار موقع السيارة", "Waiting for the car's location"), systemImage: "location.slash")
                             .foregroundStyle(.secondary)

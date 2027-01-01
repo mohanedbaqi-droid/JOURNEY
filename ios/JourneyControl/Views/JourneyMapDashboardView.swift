@@ -15,7 +15,7 @@ struct JourneyMapDashboardView: View {
     @State private var day = Calendar.current.startOfDay(for: Date())
     @State private var selectedTrip: Trip?
     @State private var selectedStop: TripStop?
-    @State private var tripCamera: MapCameraPosition = .automatic
+    @State private var tripFocus: [CLLocationCoordinate2D] = []
 
     private enum Section: CaseIterable, Identifiable {
         case live, trips, stops, statistics
@@ -102,7 +102,7 @@ struct JourneyMapDashboardView: View {
         }
         .background { if HomeTheme.current == .classic { Color.black } else { ThemedHomeBackground(theme: HomeTheme.current) } }
         .onAppear { if let first = days.first, !days.contains(day) { day = first }; mqtt.refreshTrack(key) }
-        .onChange(of: day) { _ in selectedTrip = nil; selectedStop = nil; tripCamera = .automatic }
+        .onChange(of: day) { _ in selectedTrip = nil; selectedStop = nil; tripFocus = [] }
     }
 
     // MARK: - Data
@@ -154,50 +154,34 @@ struct JourneyMapDashboardView: View {
     }
 
     private func dayMap(trips: [Trip], stops: [TripStop]) -> some View {
-        Map(position: $tripCamera) {
-            ForEach(trips) { trip in
-                if trip.points.count > 1 {
-                    MapPolyline(coordinates: trip.points.map(\.coordinate))
-                        .stroke(selectedTrip == nil || selectedTrip == trip ? Color.orange : Color.orange.opacity(0.25),
-                                style: StrokeStyle(lineWidth: selectedTrip == trip ? 6 : 4, lineCap: .round, lineJoin: .round))
-                }
-            }
-            if let trip = selectedTrip, let first = trip.points.first, let last = trip.points.last {
-                Annotation("", coordinate: first.coordinate) {
-                    Circle().fill(.green).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-                Annotation("", coordinate: last.coordinate) {
-                    Circle().fill(.red).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-            }
-            ForEach(stops) { stop in
-                Annotation(selectedStop == stop ? Self.durationText(stop.duration) : "", coordinate: stop.coordinate, anchor: .bottom) {
-                    Image(systemName: "parkingsign.circle.fill")
-                        .font(selectedStop == stop ? .title : .title3)
-                        .foregroundStyle(.white, JourneyTheme.icon(.blue))
-                }
-            }
-            if vehicle.gpsValid {
-                Annotation("", coordinate: CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude)) {
-                    Image(systemName: "car.fill").font(.caption).foregroundStyle(.white)
-                        .padding(6).background(Circle().fill(JourneyTheme.highlight))
-                }
-            }
+        let paths = trips.map { trip in
+            VectorPlainMap.Path(points: trip.points.map(\.coordinate),
+                                color: selectedTrip == nil || selectedTrip == trip ? .systemOrange : UIColor.systemOrange.withAlphaComponent(0.25),
+                                width: selectedTrip == trip ? 6 : 4)
         }
-        .mapControls { MapCompass() }
-        .frame(height: 260)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal, 12)
+        var spots: [VectorPlainMap.Spot] = []
+        if let trip = selectedTrip, let first = trip.points.first, let last = trip.points.last {
+            spots.append(.init(at: first.coordinate, symbol: "flag.fill", color: .systemGreen, size: 22))
+            spots.append(.init(at: last.coordinate, symbol: "flag.checkered", color: .systemRed, size: 22))
+        }
+        spots += stops.map { stop in
+            .init(at: stop.coordinate, title: selectedStop == stop ? Self.durationText(stop.duration) : "",
+                  symbol: "parkingsign", color: .systemBlue, size: selectedStop == stop ? 36 : 26)
+        }
+        if vehicle.gpsValid {
+            spots.append(.init(at: CLLocationCoordinate2D(latitude: vehicle.latitude, longitude: vehicle.longitude),
+                               symbol: "car.fill", color: .systemRed, size: 28))
+        }
+        let all = trips.flatMap { $0.points.map(\.coordinate) } + stops.map(\.coordinate)
+        let focus = !tripFocus.isEmpty ? tripFocus : (all.isEmpty ? spots.map(\.at) : all)
+        return VectorPlainMap(paths: paths, spots: spots, focus: focus)
+            .frame(height: 260)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 12)
     }
 
     private func focus(on coordinates: [CLLocationCoordinate2D]) {
-        guard !coordinates.isEmpty else { return }
-        let lats = coordinates.map(\.latitude), lons = coordinates.map(\.longitude)
-        let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2,
-                                            longitude: (lons.min()! + lons.max()!) / 2)
-        let span = MKCoordinateSpan(latitudeDelta: max((lats.max()! - lats.min()!) * 1.4, 0.004),
-                                    longitudeDelta: max((lons.max()! - lons.min()!) * 1.4, 0.004))
-        withAnimation { tripCamera = .region(MKCoordinateRegion(center: center, span: span)) }
+        tripFocus = coordinates
     }
 
     private func emptyState(_ title: String, _ detail: String, _ symbol: String) -> some View {
@@ -299,12 +283,7 @@ struct JourneyMapDashboardView: View {
                 ForEach(a.stops.reversed()) { stop in
                     Button {
                         selectedStop = selectedStop == stop ? nil : stop
-                        if let s = selectedStop {
-                            withAnimation {
-                                tripCamera = .region(MKCoordinateRegion(center: s.coordinate,
-                                                                        span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)))
-                            }
-                        } else { tripCamera = .automatic }
+                        tripFocus = selectedStop.map { [$0.coordinate] } ?? []
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "parkingsign.circle.fill")

@@ -1,6 +1,7 @@
 import CarPlay
 import Combine
 import MapKit
+import MapLibre
 import SwiftUI
 import UIKit
 
@@ -342,11 +343,13 @@ final class CarDashboardViewController: UIViewController {
     let carModel = CarPlayCarModel()
     private let dashView = CarDashboardView()
     private lazy var carHost = UIHostingController(rootView: CarPlayCarView(model: carModel))
-    private let mapView = MKMapView()
-    private let carPin = MKPointAnnotation()
-    private var track: MKPolyline?
+    // 2.4.280: the same map as the phone.
+    private let mapView = MLNMapView(frame: CGRect(x: 0, y: 0, width: 200, height: 200), styleURL: VectorLiveMap.style(dark: true))
+    private let drawer = VectorLiveMap.Coordinator()
+    private let carPin = VectorLiveMap.Pin()
+    private var track: VectorLiveMap.Line?
     private var trackKey = ""
-    private var span = 600.0          // metres across the map
+    private var zoomLevel = 15.0
     private var lastSpot: CLLocationCoordinate2D?
 
     override func loadView() { view = dashView }
@@ -357,8 +360,9 @@ final class CarDashboardViewController: UIViewController {
         addChild(carHost)
         view.addSubview(carHost.view)
         carHost.didMove(toParent: self)
-        mapView.delegate = self
-        mapView.showsTraffic = true
+        mapView.delegate = drawer
+        mapView.logoView.isHidden = true
+        carPin.color = .systemRed
         mapView.isUserInteractionEnabled = false
         mapView.isHidden = true
         view.addSubview(mapView)
@@ -376,11 +380,14 @@ final class CarDashboardViewController: UIViewController {
         let key = "\(deviceID)|\(points.count)|\(points.last?.t ?? 0)"
         if key != trackKey {
             trackKey = key
-            if let track { mapView.removeOverlay(track) }
+            if let track { mapView.removeAnnotation(track) }
             track = nil
+            drawer.colors = [:]
             if points.count > 1 {
-                let line = MKPolyline(coordinates: points.map(\.coordinate), count: points.count)
-                mapView.addOverlay(line)
+                var coordinates = points.map(\.coordinate)
+                let line = VectorLiveMap.Line(coordinates: &coordinates, count: UInt(coordinates.count))
+                drawer.colors[ObjectIdentifier(line)] = .systemOrange
+                mapView.addAnnotation(line)
                 track = line
             }
         }
@@ -395,15 +402,15 @@ final class CarDashboardViewController: UIViewController {
         }
     }
 
+    /// [factor] is how much more ground to show: above 1 zooms out.
     func zoom(by factor: Double) {
-        span = min(60_000, max(150, span * factor))
+        zoomLevel = min(18, max(8, zoomLevel - log2(factor)))
         center(animated: true)
     }
 
     private func center(animated: Bool) {
         guard let lastSpot else { return }
-        mapView.setRegion(MKCoordinateRegion(center: lastSpot, latitudinalMeters: span,
-                                             longitudinalMeters: span), animated: animated)
+        mapView.setCenter(lastSpot, zoomLevel: zoomLevel, animated: animated)
     }
 
     override func viewDidLayoutSubviews() {
@@ -551,15 +558,5 @@ final class CarDashboardView: UIView {
         let h = font.lineHeight
         (text as NSString).draw(in: CGRect(x: rect.minX, y: rect.midY - h / 2, width: rect.width, height: h),
                                 withAttributes: attrs)
-    }
-}
-
-extension CarDashboardViewController: MKMapViewDelegate {
-    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
-        let renderer = MKPolylineRenderer(polyline: line)
-        renderer.strokeColor = .systemOrange
-        renderer.lineWidth = 5
-        return renderer
     }
 }

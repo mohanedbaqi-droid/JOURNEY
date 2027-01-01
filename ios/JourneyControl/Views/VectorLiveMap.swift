@@ -11,7 +11,7 @@ struct VectorLiveMap: UIViewRepresentable {
     let moving: Bool
     let tint: UIColor
     let trips: [[CLLocationCoordinate2D]]
-    let stops: [CLLocationCoordinate2D]
+    let stops: [(String, CLLocationCoordinate2D)]
     let selected: Bool
     let follow: Bool
     /// The other saved cars: name and place.
@@ -42,6 +42,7 @@ struct VectorLiveMap: UIViewRepresentable {
         var drawn = ""
         var lines: [MLNAnnotation] = []
         var colors: [ObjectIdentifier: UIColor] = [:]
+        var widths: [ObjectIdentifier: CGFloat] = [:]
         var carPin: Pin?
         var carLook = ""
         var centred = ""
@@ -71,7 +72,9 @@ struct VectorLiveMap: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, strokeColorForShapeAnnotation annotation: MLNShape) -> UIColor {
             colors[ObjectIdentifier(annotation)] ?? .systemOrange
         }
-        func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline) -> CGFloat { 5 }
+        func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline) -> CGFloat {
+            widths[ObjectIdentifier(annotation)] ?? 5
+        }
 
         /// A finger on the map stops the following.
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -122,7 +125,7 @@ struct VectorLiveMap: UIViewRepresentable {
         map.compassViewMargins = CGPoint(x: 18, y: compassTop)
 
         // Trails, stops and the other cars only change now and then.
-        let drawing = "\(selected)-\(trips.map(\.count))-\(stops.count)-\(route.count)-\(route.last?.latitude ?? 0)-\(destination?.id ?? "")-"
+        let drawing = "\(selected)-\(trips.map(\.count))-\(stops.count)-\(stops.last?.0 ?? "")-\(route.count)-\(route.last?.latitude ?? 0)-\(destination?.id ?? "")-"
             + others.map { "\($0.0),\($0.1.latitude),\($0.1.longitude)" }.joined(separator: ";")
         if drawing != memory.drawn {
             memory.drawn = drawing
@@ -131,7 +134,7 @@ struct VectorLiveMap: UIViewRepresentable {
             var items: [MLNAnnotation] = trips.compactMap { line($0, selected ? .systemPurple : .systemOrange, memory) }
             if let road = line(route, .systemBlue, memory) { items.append(road) }
             if selected, let first = trips.first?.first { items.append(pin(first, "", "flag.fill", .systemGreen, 24)) }
-            items += stops.map { pin($0, "", "parkingsign", .systemBlue, 26) }
+            items += stops.map { pin($0.1, $0.0, "parkingsign", .systemBlue, 26) }
             items += others.map { pin($0.1, $0.0, "car.fill", .systemPurple, 36) }
             if let destination { items.append(pin(destination.coordinate, destination.name, "mappin", .systemRed, 36)) }
             memory.lines = items
@@ -200,5 +203,84 @@ struct VectorLiveMap: UIViewRepresentable {
         var coordinates = points
         map.setVisibleCoordinates(&coordinates, count: UInt(coordinates.count),
                                   edgePadding: UIEdgeInsets(top: 70, left: 40, bottom: 110, right: 40), animated: true)
+    }
+}
+
+/// 2.4.280: a map of given lines and pins: the small home map, the day's trips.
+struct VectorPlainMap: UIViewRepresentable {
+    struct Path {
+        let points: [CLLocationCoordinate2D]
+        let color: UIColor
+        var width: CGFloat = 4
+    }
+    struct Spot {
+        let at: CLLocationCoordinate2D
+        var title = ""
+        let symbol: String
+        let color: UIColor
+        var size: CGFloat = 28
+    }
+
+    var paths: [Path] = []
+    var spots: [Spot] = []
+    /// What the view should hold; one point is shown close up.
+    let focus: [CLLocationCoordinate2D]
+    var dark = true
+
+    func makeCoordinator() -> VectorLiveMap.Coordinator { VectorLiveMap.Coordinator() }
+
+    func makeUIView(context: Context) -> MLNMapView {
+        let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 250), styleURL: VectorLiveMap.style(dark: dark))
+        map.delegate = context.coordinator
+        map.logoView.isHidden = true
+        map.attributionButtonPosition = .bottomLeft
+        map.setCenter(focus.first ?? CLLocationCoordinate2D(latitude: 30.5154, longitude: 47.8213), zoomLevel: 14, animated: false)
+        return map
+    }
+
+    func updateUIView(_ map: MLNMapView, context: Context) {
+        let memory = context.coordinator
+        let style = VectorLiveMap.style(dark: dark)
+        if map.styleURL != style { map.styleURL = style }
+
+        let drawing = paths.map { "\($0.points.count),\($0.points.first?.latitude ?? 0),\($0.color.description),\($0.width)" }.joined()
+            + spots.map { "\($0.at.latitude),\($0.at.longitude),\($0.title),\($0.size)" }.joined()
+        if drawing != memory.drawn {
+            memory.drawn = drawing
+            map.removeAnnotations(memory.lines)
+            memory.colors = [:]
+            memory.widths = [:]
+            var items: [MLNAnnotation] = []
+            for path in paths where path.points.count > 1 {
+                var coordinates = path.points
+                let shape = VectorLiveMap.Line(coordinates: &coordinates, count: UInt(coordinates.count))
+                memory.colors[ObjectIdentifier(shape)] = path.color
+                memory.widths[ObjectIdentifier(shape)] = path.width
+                items.append(shape)
+            }
+            for spot in spots {
+                let pin = VectorLiveMap.Pin()
+                pin.coordinate = spot.at
+                pin.title = spot.title
+                pin.symbol = spot.symbol
+                pin.color = spot.color
+                pin.size = spot.size
+                items.append(pin)
+            }
+            memory.lines = items
+            map.addAnnotations(items)
+        }
+
+        let target = "\(focus.count),\(focus.first?.latitude ?? 0),\(focus.first?.longitude ?? 0),\(focus.last?.latitude ?? 0)"
+        guard target != memory.centred else { return }
+        let first = memory.centred.isEmpty
+        memory.centred = target
+        if focus.count > 1 {
+            var coordinates = focus
+            map.setVisibleCoordinates(&coordinates, count: UInt(coordinates.count),
+                                      edgePadding: UIEdgeInsets(top: 30, left: 30, bottom: 30, right: 30), animated: !first)
+        } else if let only = focus.first {
+            map.setCenter(only, zoomLevel: 15.5, animated: !first)
+        }
     }
 }

@@ -12,7 +12,6 @@ struct CarAlertsSection: View {
     @AppStorage private var harshAccel: Bool
     @AppStorage private var speedLimit: Int
     @AppStorage private var roadLimit: Bool
-    @AppStorage(GoogleLiveMap.keyName) private var googleKey = ""
     @AppStorage private var cabinHot: Int
     @AppStorage private var coolantLimit: Int
     @AppStorage private var rpmLimit: Int
@@ -67,17 +66,6 @@ struct CarAlertsSection: View {
         } header: {
             Label(JL("التشغيل المجدول", "Scheduled start"), systemImage: "alarm.fill")
         }
-
-        if GoogleLiveMap.builtInKey.isEmpty { Section {
-            SecureField(JL("مفتاح خرائط Google", "Google Maps key"), text: $googleKey)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Text(JL("الصق المفتاح حتى تصير الخريطة من Google وبيها الازدحام. فارغ = خريطة Apple. إذا غيرت المفتاح، سد التطبيق وافتحه.",
-                    "Paste your key to use Google's map with traffic. Empty = Apple's map. After changing the key, close and reopen the app."))
-                .font(.footnote).foregroundStyle(.secondary)
-        } header: {
-            Label(JL("الخريطة", "Map"), systemImage: "map.fill")
-        } }
 
         Section {
             Toggle(JL("البانزين قليل (15%)", "Low fuel (15%)"), isOn: $lowFuel)
