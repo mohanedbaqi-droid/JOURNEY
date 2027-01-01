@@ -26,7 +26,8 @@ struct VectorLiveMap: UIViewRepresentable {
     let compassTop: CGFloat
     let onUserMove: () -> Void
 
-    static func style(dark: Bool) -> URL { URL(string: "https://tiles.openfreemap.org/styles/" + (dark ? "dark" : "liberty"))! }
+    /// 2.4.281: always the light style; names on the dark one could not be read.
+    static func style(dark: Bool) -> URL { URL(string: "https://tiles.openfreemap.org/styles/liberty")! }
 
     final class Pin: MLNPointAnnotation {
         var symbol = "car.fill"

@@ -2509,6 +2509,8 @@ struct VehicleMapView: View {
     // 2.4.278: one map for both phones, with search and routes.
     @Environment(\.colorScheme) private var colorScheme
     @State private var showSearch = false
+    // Its own flag: one flag on two sheets opened neither over the full map.
+    @State private var showSearchFull = false
     @State private var destination: MapPlace?
     @State private var navRoute: NavRoute?
     @State private var walkRoute: NavRoute?
@@ -2609,9 +2611,18 @@ struct VehicleMapView: View {
             NavigationStack {
                 liveMap(showName: false)
                 .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .topTrailing) { mapColumn(row: false).padding(.trailing, 12).padding(.top, 8) }
-                .sheet(isPresented: $showSearch) { searchSheet }
+                .overlay(alignment: .topTrailing) {
+                    mapColumn(row: false, search: { showSearchFull = true }).padding(.trailing, 12).padding(.top, 8)
+                }
+                .sheet(isPresented: $showSearchFull) { searchSheet }
                 .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Button { showSearchFull = true } label: {
+                            Label(JL("وين تريد تروح؟", "Where to?"), systemImage: "magnifyingglass")
+                                .labelStyle(.titleAndIcon)
+                                .font(.subheadline.bold())
+                        }
+                    }
                     ToolbarItem(placement: .topBarLeading) {
                         Button(JL("إغلاق", "Close")) { expandedMap = false }
                     }
@@ -2751,14 +2762,16 @@ struct VehicleMapView: View {
 
     /// 2.4.274: the buttons and the speed limit share one edge and one size.
     /// Side by side on the small map, stacked on the full screen one.
-    private func mapColumn(row: Bool) -> some View {
+    private func mapColumn(row: Bool, search: (() -> Void)? = nil) -> some View {
         let layout = row ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
         return VStack(alignment: .trailing, spacing: 10) {
             layout {
                 roundButton(follow ? "car.fill" : "car", follow ? .green : .white,
                             JL("موقع السيارة", "Car location"), showCar)
                 roundButton("location.fill", .white, JL("موقعي", "My location"), showPhone)
-                roundButton("magnifyingglass", .white, JL("بحث عن مكان", "Search for a place")) { showSearch = true }
+                roundButton("magnifyingglass", .white, JL("بحث عن مكان", "Search for a place")) {
+                    if let search { search() } else { showSearch = true }
+                }
             }
             if vehicle.roadLimit > 0 {
                 Text("\(vehicle.roadLimit)")
@@ -2777,7 +2790,7 @@ struct VehicleMapView: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
+                .background(.black.opacity(0.75), in: Circle())
         }
         .accessibilityLabel(label)
     }

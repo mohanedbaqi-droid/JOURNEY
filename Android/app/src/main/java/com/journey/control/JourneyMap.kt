@@ -84,7 +84,8 @@ fun JourneyLiveMap(
         }
     }
     LaunchedEffect(ready, dark) {
-        val url = "https://tiles.openfreemap.org/styles/" + if (dark) "dark" else "liberty"
+        // 2.4.281: always the light style; names on the dark one could not be read.
+        val url = "https://tiles.openfreemap.org/styles/liberty"
         ready?.setStyle(Style.Builder().fromUri(url)) { styled = url }
     }
     val marks = remember { mutableListOf<Marker>() }
