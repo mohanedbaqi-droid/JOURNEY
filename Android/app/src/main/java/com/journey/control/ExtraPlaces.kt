@@ -47,7 +47,7 @@ object ExtraPlaces {
         }
     }
 
-    fun add(c: Context, style: Style, theme: HomeTheme) {
+    internal fun add(c: Context, style: Style, theme: HomeTheme) {
         if (style.getSource("extra-places") != null || file(c).isEmpty()) return
         style.addSource(GeoJsonSource("extra-places", file(c)))
         val dark = theme != HomeTheme.CLASSIC && theme.dark
