@@ -890,7 +890,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
    OutlinedButton({group=key;search=""},Modifier.fillMaxWidth()){Text(title,Modifier.weight(1f));Icon(Icons.Default.ExpandMore,null)}
   }
  }else TextButton({group=""}){Text(L("‹ كل الإعدادات","‹ All settings"))}
- if(group=="look"){ThemeCard();LookCard();HomeOrderCard()}
+ if(group=="look")ThemeCard()
  if(group=="alerts"){
   AlertsCard(vm,s)
   val watched by vm.selectedDeviceID.collectAsState()
@@ -913,6 +913,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
   }
  }
+ if(group=="look"){LookCard();HomeOrderCard()}
  if(group=="car"){
  KeylessSettings(vm,s)
  CareSettingsCard()
