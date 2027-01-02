@@ -223,6 +223,11 @@ def main(pbf):
         sys.exit("no governorate boundaries found: %s" % sorted(regions.found))
     data = Data()
     data.apply_file(pbf, locations=True)
+    # The whole country as one download, so routes may cross governorates.
+    boxes = [r["bbox"] for r in regions.found.values()]
+    regions.found["IQ"] = {"code": "IQ", "ar": "العراق كله", "en": "All of Iraq",
+                           "bbox": [min(b[0] for b in boxes), min(b[1] for b in boxes),
+                                    max(b[2] for b in boxes), max(b[3] for b in boxes)]}
     index = []
     for code, region in sorted(regions.found.items()):
         box = region["bbox"]
