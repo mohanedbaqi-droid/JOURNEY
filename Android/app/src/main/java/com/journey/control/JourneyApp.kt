@@ -251,7 +251,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
     if(demo)DemoControls(vm) else Controls(vm,s)
    }else ThemedHome(vm,s,go)
    "readings"->Telemetry(s)
-   "keyless"->KeylessCard(s)
+   "keyless"->KeylessCard(vm,s)
    "health"->HealthCard(s)
    "owners"->OwnerCard(vm,s)
   }}
@@ -299,8 +299,16 @@ private fun themeColors(t:HomeTheme):ColorScheme{
  }
 }
 // iPhone "smart entry" card. Keyless runs on the ESP; the app only shows it.
-@Composable private fun KeylessCard(s:VehicleState)=GlassCard{
- Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
+@Composable private fun KeylessCard(vm:JourneyViewModel,s:VehicleState)=GlassCard{
+ // 2.4.292: pressing the card opens its settings, as on the iPhone.
+ var open by remember{mutableStateOf(false)}
+ if(open)androidx.compose.ui.window.Dialog({open=false}){
+  Column(Modifier.verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface,RoundedCornerShape(24.dp)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   KeylessSettings(vm,s)
+   TextButton({open=false},Modifier.align(Alignment.CenterHorizontally)){Text(L("إغلاق","Close"))}
+  }
+ }
+ Row(Modifier.fillMaxWidth().clickable{open=true},horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
   Box(Modifier.size(42.dp).clip(CircleShape).background(Cyan.copy(alpha=.14f)),contentAlignment=Alignment.Center){Icon(Icons.Default.Key,null,tint=Cyan)}
   Column(Modifier.weight(1f)){
    Text(L("الدخول الذكي","Smart entry"),fontWeight=FontWeight.Bold)
@@ -469,7 +477,7 @@ private fun themeColors(t:HomeTheme):ColorScheme{
  Page{
   if(demo)DemoControls(vm)else Controls(vm,s)
   StatusStrip(s)
-  KeylessCard(s)
+  KeylessCard(vm,s)
   Telemetry(s)
  }
 }
