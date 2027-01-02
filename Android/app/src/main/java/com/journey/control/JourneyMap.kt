@@ -12,8 +12,6 @@ import org.maplibre.android.annotations.Icon
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
-import org.maplibre.android.annotations.Polyline
-import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -21,6 +19,14 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
 
 /** A dot with a letter, or with an arrow turned to [turn] degrees. */
 private fun mark(ctx: android.content.Context, color: Int, sizeDp: Int, letter: String = "", turn: Float? = null): Icon {
@@ -61,6 +67,43 @@ private fun dot(ctx: android.content.Context, color: Int, sizeDp: Int): Icon {
     return IconFactory.getInstance(ctx).fromBitmap(bitmap)
 }
 
+// 2.4.287: the path and the route are layers of the style itself. The old
+// line annotations did not show on the phone.
+private const val TRACK = "sayarti.track"
+private const val ROUTE = "sayarti.route"
+
+private fun addLines(style: Style) {
+    for (name in listOf(TRACK, ROUTE)) {
+        style.addSource(GeoJsonSource(name))
+        val layer = LineLayer(name, name).withProperties(
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        )
+        // Under the markers, so the car stays on top of its own path.
+        val marks = style.layers.firstOrNull { "annotations.points" in it.id }
+        if (marks != null) style.addLayerBelow(layer, marks.id) else style.addLayer(layer)
+    }
+}
+
+/** Two points farther apart than this are a hole in the record, not a road. */
+private const val HOLE_METERS = 500.0
+
+private fun drawLine(style: Style, name: String, points: List<Pair<Double, Double>>, color: Int, breakHoles: Boolean) {
+    val parts = mutableListOf(mutableListOf<Pair<Double, Double>>())
+    for (point in points) {
+        val last = parts.last().lastOrNull()
+        if (breakHoles && last != null && JourneyHistory.meters(last.first, last.second, point.first, point.second) > HOLE_METERS)
+            parts.add(mutableListOf())
+        parts.last().add(point)
+    }
+    val lines = parts.filter { it.size > 1 }.map { part ->
+        Feature.fromGeometry(LineString.fromLngLats(part.map { Point.fromLngLat(it.second, it.first) }))
+    }
+    style.getLayer(name)?.setProperties(PropertyFactory.lineColor(color))
+    style.getSourceAs<GeoJsonSource>(name)?.setGeoJson(FeatureCollection.fromFeatures(lines))
+}
+
 /**
  * 2.4.278: the live map, drawn by MapLibre from OpenFreeMap's OpenStreetMap
  * tiles, the same map as the iPhone. With [follow] on it keeps the car in the centre.
@@ -96,7 +139,8 @@ fun JourneyLiveMap(
 ) {
     val ctx = LocalContext.current
     var ready by remember { mutableStateOf<MapLibreMap?>(null) }
-    var styled by remember { mutableStateOf("") }
+    // Counts the styles loaded, so everything is drawn again on each new one.
+    var styled by remember { mutableIntStateOf(0) }
     val moved by rememberUpdatedState(onUserMove)
     val tapped by rememberUpdatedState(onTap)
     val view = remember {
@@ -130,11 +174,11 @@ fun JourneyLiveMap(
         ready?.setStyle(Style.Builder().fromUri(url)) {
             paintMap(it, theme)
             ExtraPlaces.add(ctx, it, theme)
-            styled = url + theme.name
+            addLines(it)
+            styled++
         }
     }
     val marks = remember { mutableListOf<Marker>() }
-    val lines = remember { mutableListOf<Polyline>() }
     val car = remember { arrayOfNulls<Marker>(1) }
     val fitted = remember { booleanArrayOf(false) }
     val seenMe = remember { intArrayOf(meRequest) }
@@ -145,15 +189,11 @@ fun JourneyLiveMap(
         val map = ready ?: return@LaunchedEffect
         marks.forEach { map.removeAnnotation(it) }
         marks.clear()
-        lines.forEach { map.removeAnnotation(it) }
-        lines.clear()
-        fun line(points: List<Pair<Double, Double>>, color: Long) {
-            if (points.size > 1) lines.add(map.addPolyline(PolylineOptions().addAll(points.map { LatLng(it.first, it.second) }).color(color.toInt()).width(4.5f)))
-        }
-        line(track, if (selected) 0xFFA855F7 else 0xFFFF9F1C)
+        val style = map.style?.takeIf { it.isFullyLoaded }
+        style?.let { drawLine(it, TRACK, track, if (selected) 0xFFA855F7.toInt() else 0xFFFF9F1C.toInt(), true) }
         if (selected) track.firstOrNull()?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.first, it.second)).icon(dot(ctx, 0xFF22C55E.toInt(), 20)))) }
         for ((name, a, o) in stops) marks.add(map.addMarker(MarkerOptions().position(LatLng(a, o)).title(name).icon(mark(ctx, 0xFF2F80FF.toInt(), 22, "P"))))
-        line(route, 0xFF2F80FF)
+        style?.let { drawLine(it, ROUTE, route, 0xFF2F80FF.toInt(), false) }
         for ((name, a, o) in others) marks.add(map.addMarker(MarkerOptions().position(LatLng(a, o)).title(name).icon(dot(ctx, 0xFF9B59F6.toInt(), 26))))
         destination?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title(it.name).icon(dot(ctx, 0xFFEF4444.toInt(), 28)))) }
         me?.let { marks.add(map.addMarker(MarkerOptions().position(LatLng(it.first, it.second)).icon(dot(ctx, 0xFF2F80FF.toInt(), 18)))) }
@@ -175,11 +215,14 @@ fun JourneyLiveMap(
         else map.moveCamera(CameraUpdateFactory.newLatLngZoom(spots[0], 14.0))
     }
 
-    // A picked trip is shown whole.
-    LaunchedEffect(ready, selected, track.firstOrNull()) {
+    // A picked trip is shown whole, once the map has its style and its size.
+    LaunchedEffect(ready, styled, selected, track.firstOrNull()) {
         val map = ready ?: return@LaunchedEffect
-        if (!selected || track.size < 2) return@LaunchedEffect
-        runCatching { map.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(track.map { LatLng(it.first, it.second) }).build(), 90)) }
+        if (!selected || styled == 0 || track.size < 2) return@LaunchedEffect
+        var waited = 0
+        while ((view.width == 0 || view.height == 0) && waited++ < 40) kotlinx.coroutines.delay(50)
+        val box = LatLngBounds.Builder().includes(track.map { LatLng(it.first, it.second) }).build()
+        runCatching { map.moveCamera(CameraUpdateFactory.newLatLngBounds(box, 90)) }
     }
 
     val seenCar = remember { intArrayOf(carRequest) }
