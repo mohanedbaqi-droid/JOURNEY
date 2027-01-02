@@ -1,0 +1,50 @@
+name: Build offline maps
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/ios-ble-background-reconnect-20261211]
+    paths: ["maps/**", ".github/workflows/build-offline-maps.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Get the tools and Iraq from OpenStreetMap
+        run: |
+          pip install osmium==4.0.2
+          curl -sSfL -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
+          curl -sSfL -o iraq.osm.pbf https://download.geofabrik.de/asia/iraq-latest.osm.pbf
+      - name: Search and routing files
+        run: python maps/build.py iraq.osm.pbf
+      - name: Map tiles, one file for each governorate
+        run: |
+          python -c "import json; [print(r['code'], ','.join(map(str, r['bbox']))) for r in json.load(open('out/index.json'))]" > boxes.txt
+          while read code box; do
+            echo "== $code $box"
+            java -Xmx6g -jar planetiler.jar --osm-path=iraq.osm.pbf --bounds=$box --output=out/$code.mbtiles \
+              --download --force --languages=ar,en,ku < /dev/null > planetiler.log 2>&1 || { tail -40 planetiler.log; exit 1; }
+          done < boxes.txt
+          python maps/build.py sizes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-maps
+          path: out/
+          retention-days: 7
+      - name: Publish for the apps
+        if: hashFiles('maps/PUBLISH') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view offline-maps >/dev/null 2>&1 || gh release create offline-maps --latest=false \
+            --title "Offline maps" --notes "Iraq map, search and routing files. Data (c) OpenStreetMap contributors (ODbL), tiles schema (c) OpenMapTiles."
+          gh release upload offline-maps out/* --clobber
