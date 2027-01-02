@@ -28,9 +28,15 @@ struct VectorLiveMap: UIViewRepresentable {
     /// 2.4.283: while driving a route the map stays with the driver.
     var driver: CLLocationCoordinate2D? = nil
     var heading: Double = 0
+    /// 2.4.288: without internet the downloaded map is drawn.
+    @ObservedObject var offline = OfflineMaps.shared
 
     /// 2.4.281: always the light style; names on the dark one could not be read.
-    static func style(dark: Bool) -> URL { URL(string: "https://tiles.openfreemap.org/styles/liberty")! }
+    @MainActor
+    static func style(dark: Bool, near: CLLocationCoordinate2D? = nil) -> URL {
+        if !OfflineMaps.shared.online, let saved = OfflineMaps.shared.styleURL(near: near) { return saved }
+        return URL(string: "https://tiles.openfreemap.org/styles/liberty")!
+    }
 
     final class Pin: MLNPointAnnotation {
         var symbol = "car.fill"
@@ -103,7 +109,7 @@ struct VectorLiveMap: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> MLNMapView {
-        let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 320), styleURL: Self.style(dark: dark))
+        let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 320), styleURL: Self.style(dark: dark, near: car))
         map.delegate = context.coordinator
         map.showsUserLocation = true
         map.logoView.isHidden = true
@@ -137,7 +143,7 @@ struct VectorLiveMap: UIViewRepresentable {
     func updateUIView(_ map: MLNMapView, context: Context) {
         let memory = context.coordinator
         memory.onUserMove = onUserMove
-        let style = Self.style(dark: dark)
+        let style = Self.style(dark: dark, near: car)
         if map.styleURL != style { map.styleURL = style }
         memory.repaintIfNeeded(map)
         map.compassViewMargins = CGPoint(x: 18, y: compassTop)
@@ -251,11 +257,12 @@ struct VectorPlainMap: UIViewRepresentable {
     /// What the view should hold; one point is shown close up.
     let focus: [CLLocationCoordinate2D]
     var dark = true
+    @ObservedObject var offline = OfflineMaps.shared
 
     func makeCoordinator() -> VectorLiveMap.Coordinator { VectorLiveMap.Coordinator() }
 
     func makeUIView(context: Context) -> MLNMapView {
-        let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 250), styleURL: VectorLiveMap.style(dark: dark))
+        let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 250), styleURL: VectorLiveMap.style(dark: dark, near: focus.first))
         map.delegate = context.coordinator
         map.logoView.isHidden = true
         map.attributionButtonPosition = .bottomLeft
@@ -265,7 +272,7 @@ struct VectorPlainMap: UIViewRepresentable {
 
     func updateUIView(_ map: MLNMapView, context: Context) {
         let memory = context.coordinator
-        let style = VectorLiveMap.style(dark: dark)
+        let style = VectorLiveMap.style(dark: dark, near: focus.first)
         if map.styleURL != style { map.styleURL = style }
         memory.repaintIfNeeded(map)
 

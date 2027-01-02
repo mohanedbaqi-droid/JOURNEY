@@ -100,7 +100,14 @@ enum PlaceService {
         }
     }
 
+    /// The service when it answers, otherwise the downloaded map.
+    @MainActor
     static func route(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D, walking: Bool = false) async -> NavRoute? {
+        if OfflineMaps.shared.online, !key.isEmpty, let found = await onlineRoute(from: from, to: to, walking: walking) { return found }
+        return await OfflineMaps.shared.route(from: from, to: to, walking: walking)
+    }
+
+    private static func onlineRoute(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D, walking: Bool) async -> NavRoute? {
         let query = ["waypoints": "\(from.latitude),\(from.longitude)|\(to.latitude),\(to.longitude)",
                      "mode": walking ? "walk" : "drive", "details": "instruction_details"]
         let answer = await json("routing", query)

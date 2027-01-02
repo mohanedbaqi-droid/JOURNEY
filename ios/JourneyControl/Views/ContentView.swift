@@ -2919,7 +2919,7 @@ struct VehicleMapView: View {
         if let routeFrom, let routeTo, walkRoute != nil,
            me.distance(from: routeFrom) < 25, to.distance(from: routeTo) < 25 { return }
         routeFrom = me; routeTo = to
-        if me.distance(from: to) < 15 || PlaceService.key.isEmpty { walkRoute = nil; return }
+        if me.distance(from: to) < 15 || (PlaceService.key.isEmpty && OfflineMaps.shared.installed.isEmpty) { walkRoute = nil; return }
         walkRoute = await PlaceService.route(from: me.coordinate, to: car, walking: me.distance(from: to) <= 3000)
         if walkRoute == nil { routeFrom = nil }
     }
@@ -3361,6 +3361,11 @@ private struct MQTTSettingsView: View {
                         HomeLayoutView()
                     } label: {
                         Label(JL("ترتيب الرئيسية", "Arrange home"), systemImage: "arrow.up.arrow.down")
+                    }
+                    NavigationLink {
+                        OfflineMapsView()
+                    } label: {
+                        Label(JL("خرائط بدون نت", "Offline maps"), systemImage: "arrow.down.circle")
                     }
                 }
 

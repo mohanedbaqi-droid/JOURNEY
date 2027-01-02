@@ -72,6 +72,14 @@ jobs:
             echo "No GEOAPIFY_KEY secret; the key is pasted in the app."
           fi
 
+      # The owner's choice: ImmortalizerJailed (GPL-3.0) keeps the app running
+      # in the background. Taken from its author's release and checked.
+      - name: Get the background library
+        run: |
+          set -e
+          curl -sSfL -o "$RUNNER_TEMP/ImmortalizerJailed.dylib" https://github.com/sergealagon/ImmortalizerJailed/releases/download/v4/ImmortalizerJailed_v4.dylib
+          echo "a5cd46fe2f254d4ccba4f6336c45f9841d21149dc2975f0eebba44636f819674  $RUNNER_TEMP/ImmortalizerJailed.dylib" | shasum -a 256 -c -
+
       - name: Package real IPA
         run: |
           set -e
@@ -134,6 +142,12 @@ jobs:
           if grep -q 'AppIdentifierPrefix' "$RUNNER_TEMP/JourneyWidget.entitlements" "$RUNNER_TEMP/JourneyControl.entitlements"; then
             echo "Unresolved AppIdentifierPrefix in entitlements"; exit 1
           fi
+          mkdir -p "$APP/Frameworks"
+          cp "$RUNNER_TEMP/ImmortalizerJailed.dylib" "$APP/Frameworks/ImmortalizerJailed.dylib"
+          codesign --force --sign - "$APP/Frameworks/ImmortalizerJailed.dylib"
+          python3 ios/scripts/inject_dylib.py "$APP/JourneyControl" "@executable_path/Frameworks/ImmortalizerJailed.dylib"
+          otool -L "$APP/JourneyControl" | grep ImmortalizerJailed
+
           codesign --force --sign - --entitlements "$RUNNER_TEMP/JourneyWidget.entitlements" "$APP/PlugIns/JourneyWidget.appex"
           codesign --force --sign - --entitlements "$RUNNER_TEMP/JourneyControl.entitlements" "$APP"
           codesign -d --entitlements :- "$APP"

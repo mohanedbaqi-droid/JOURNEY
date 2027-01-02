@@ -27,6 +27,9 @@ struct PlaceSearchView: View {
                 }
                 if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(.orange) }
                 if text.isEmpty {
+                    NavigationLink { OfflineMapsView() } label: {
+                        Label(JL("خرائط بدون نت", "Offline maps"), systemImage: "arrow.down.circle")
+                    }
                     Section(JL("الأماكن المحفوظة", "Saved places")) {
                         if saved.isEmpty {
                             Text(JL("ابحث عن مكان واضغط النجمة حتى ينحفظ.", "Search for a place and tap the star to keep it."))
@@ -48,9 +51,12 @@ struct PlaceSearchView: View {
                 let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard wanted.count >= 3 else { results = []; status = ""; return }
                 // The extra places are in the app and answer at once.
-                let local = ExtraPlaces.search(wanted, near: near)
+                let local = ExtraPlaces.search(wanted, near: near) + OfflineMaps.shared.search(wanted, near: near)
                 results = local
-                guard !PlaceService.key.isEmpty else { return }
+                guard OfflineMaps.shared.online, !PlaceService.key.isEmpty else {
+                    status = !OfflineMaps.shared.online && local.isEmpty ? JL("ماكو نتائج بالخريطة المحملة", "Nothing in the downloaded map") : ""
+                    return
+                }
                 try? await Task.sleep(for: .milliseconds(450))
                 guard !Task.isCancelled else { return }
                 let found = await PlaceService.search(wanted, near: near)
