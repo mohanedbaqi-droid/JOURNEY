@@ -29,6 +29,10 @@ KINDS = ("amenity", "shop", "tourism", "leisure", "office", "healthcare", "histo
          "place", "man_made", "craft", "public_transport", "landuse", "building")
 
 
+# The names the owner uses.
+CALLED = {"IQ-QA": "الديوانية"}
+
+
 def name_of(tags):
     return tags.get("name:ar") or tags.get("name") or tags.get("name:en") or ""
 
@@ -58,7 +62,7 @@ class Regions(osmium.SimpleHandler):
             return
         self.found[code] = {
             "code": code,
-            "ar": t.get("name:ar") or t.get("name") or code,
+            "ar": CALLED.get(code) or t.get("name:ar") or t.get("name") or code,
             "en": t.get("name:en") or code,
             "bbox": [round(min(lons) - 0.02, 4), round(min(lats) - 0.02, 4),
                      round(max(lons) + 0.02, 4), round(max(lats) + 0.02, 4)],
