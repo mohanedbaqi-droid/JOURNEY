@@ -10,8 +10,8 @@ android {
         applicationId = "com.journey.control"
         minSdk = 24
         targetSdk = 35
-        versionCode = 231
-        versionName = "2.4.289"
+        versionCode = 232
+        versionName = "2.4.290"
         // The search key never lives in the repository: it comes from a secret.
         buildConfigField("String", "GEOAPIFY_KEY", "\"${System.getenv("GEOAPIFY_KEY").orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -27,6 +27,16 @@ android {
             }
         }
     }
+    // The phone gets the release build (debug builds run much slower). Same key
+    // as before, so it installs over the old one and keeps its data. Nothing is
+    // shrunk or renamed.
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+        }
+    }
+    lint { checkReleaseBuilds = false }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }

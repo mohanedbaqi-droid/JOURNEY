@@ -37,14 +37,15 @@ jobs:
         working-directory: Android
         env:
           GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
-        run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest --stacktrace
+        run: gradle testDebugUnitTest assembleRelease assembleDebugAndroidTest --stacktrace
       - name: Verify package and signature
         id: package
         run: |
           set -e
-          APK=Android/app/build/outputs/apk/debug/app-debug.apk
+          APK=Android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q application-debuggable
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -4
           VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' Android/app/build.gradle.kts)
           CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' Android/app/build.gradle.kts)
