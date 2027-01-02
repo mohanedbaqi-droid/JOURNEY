@@ -60,12 +60,12 @@ internal fun openNavigation(c: Context, place: MapPlace) {
         // The extra places are in the app and answer at once.
         OfflineMaps.load(ctx)
         val local = ExtraPlaces.search(ctx, wanted, near) + OfflineMaps.search(wanted, near)
-        results = local
+        results = PlaceService.nearestFirst(local, near)
         if (!OfflineMaps.online) { empty = local.isEmpty(); return@LaunchedEffect }
         if (key.isBlank()) return@LaunchedEffect
         delay(450)
         val found = PlaceService.search(ctx, wanted, near)
-        results = found.orEmpty() + local
+        results = PlaceService.nearestFirst(found.orEmpty() + local, near)
         failed = found == null
         empty = found != null && results.isEmpty()
     }

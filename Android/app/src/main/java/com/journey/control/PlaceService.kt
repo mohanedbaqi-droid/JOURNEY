@@ -78,6 +78,18 @@ object PlaceService {
     }
 
     /** Null when the service could not be reached or refused the key. */
+    /** Every source in one list, closest first, each with its distance; the same
+     *  place from two sources shows once. */
+    fun nearestFirst(found: List<MapPlace>, near: Pair<Double, Double>?): List<MapPlace> {
+        val kept = mutableListOf<MapPlace>()
+        found.forEach { p ->
+            if (kept.none { it.name.equals(p.name, ignoreCase = true) && JourneyHistory.meters(it.lat, it.lon, p.lat, p.lon) < 50 }) kept.add(p)
+        }
+        if (near == null) return kept
+        return kept.map { it to JourneyHistory.meters(near.first, near.second, it.lat, it.lon) }.sortedBy { it.second }
+            .map { (p, away) -> if (" • " in p.detail) p else p.copy(detail = p.detail + " • " + distanceText(away)) }
+    }
+
     suspend fun search(c: Context, text: String, near: Pair<Double, Double>?): List<MapPlace>? {
         val query = mutableMapOf("text" to text, "limit" to "10", "filter" to "countrycode:iq", "lang" to "ar")
         near?.let { query["bias"] = "proximity:${it.second},${it.first}" }

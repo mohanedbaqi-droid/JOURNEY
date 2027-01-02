@@ -86,6 +86,26 @@ enum PlaceService {
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
+    /// Every source in one list, closest first, each with its distance; the same
+    /// place from two sources shows once.
+    static func nearestFirst(_ found: [MapPlace], near: CLLocationCoordinate2D?) -> [MapPlace] {
+        var kept: [MapPlace] = []
+        for place in found {
+            let at = CLLocation(latitude: place.lat, longitude: place.lon)
+            if !kept.contains(where: { $0.name.lowercased() == place.name.lowercased()
+                && at.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lon)) < 50 }) { kept.append(place) }
+        }
+        guard let near else { return kept }
+        let me = CLLocation(latitude: near.latitude, longitude: near.longitude)
+        return kept.map { place in (place, me.distance(from: CLLocation(latitude: place.lat, longitude: place.lon))) }
+            .sorted { $0.1 < $1.1 }
+            .map { place, meters in
+                var shown = place
+                if !shown.detail.contains(" • ") { shown.detail += " • " + distanceText(meters) }
+                return shown
+            }
+    }
+
     /// Nil when the service could not be reached or refused the key.
     static func search(_ text: String, near: CLLocationCoordinate2D?) async -> [MapPlace]? {
         var query = ["text": text, "limit": "10", "filter": "countrycode:iq", "lang": "ar"]
