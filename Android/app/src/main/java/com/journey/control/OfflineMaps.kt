@@ -60,7 +60,7 @@ object OfflineMaps {
     private var job: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var router: Pair<String, OfflineRouter>? = null
-    private var names: Pair<String, List<Pair<String, MapPlace>>>? = null
+    private val names = java.util.concurrent.ConcurrentHashMap<String, List<Pair<String, MapPlace>>>()
 
     private fun folder() = File(app!!.filesDir, "offline-maps")
 
@@ -156,7 +156,7 @@ object OfflineMaps {
                 home.deleteRecursively()
                 check(part.renameTo(home))
                 router = null
-                names = null
+                names.clear()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -174,7 +174,7 @@ object OfflineMaps {
     fun delete(code: String) {
         File(folder(), code).deleteRecursively()
         router = null
-        names = null
+        names.clear()
         readInstalled()
     }
 
@@ -225,30 +225,34 @@ object OfflineMaps {
         return s
     }
 
-    suspend fun search(text: String, near: Pair<Double, Double>?): List<MapPlace> = withContext(Dispatchers.IO) {
-        val region = pick(near) ?: return@withContext emptyList()
-        if (names?.first != region.code) {
-            val list = ArrayList<Pair<String, MapPlace>>()
-            runCatching {
-                android.util.JsonReader(File(folder(), "${region.code}/places.json").reader()).use { r ->
+    private fun places(region: Region): List<Pair<String, MapPlace>> = names[region.code] ?: run {
+        val list = ArrayList<Pair<String, MapPlace>>()
+        runCatching {
+            android.util.JsonReader(File(folder(), "${region.code}/places.json").reader()).use { r ->
+                r.beginArray()
+                while (r.hasNext()) {
                     r.beginArray()
-                    while (r.hasNext()) {
-                        r.beginArray()
-                        val name = r.nextString()
-                        val lat = r.nextDouble()
-                        val lon = r.nextDouble()
-                        while (r.hasNext()) r.skipValue()
-                        r.endArray()
-                        list.add(plain(name) to MapPlace(name, region.title, lat, lon))
-                    }
+                    val name = r.nextString()
+                    val lat = r.nextDouble()
+                    val lon = r.nextDouble()
+                    while (r.hasNext()) r.skipValue()
                     r.endArray()
+                    list.add(plain(name) to MapPlace(name, region.title, lat, lon))
                 }
+                r.endArray()
             }
-            names = region.code to list
         }
+        names[region.code] = list
+        list
+    }
+
+    /** Every downloaded governorate, nearest first; all of Iraq holds the rest. */
+    suspend fun search(text: String, near: Pair<Double, Double>?): List<MapPlace> = withContext(Dispatchers.IO) {
         val words = plain(text).split(" ").filter { it.isNotBlank() }
         if (words.isEmpty()) return@withContext emptyList()
-        names?.second.orEmpty().filter { (key, _) -> words.all { it in key } }
+        val whole = installed.filter { it.code == "IQ" }
+        whole.ifEmpty { installed }.flatMap { region -> places(region).filter { (key, _) -> words.all { it in key } } }
+            .distinctBy { (key, p) -> "$key ${p.lat} ${p.lon}" }
             .map { (_, p) -> p to (near?.let { JourneyHistory.meters(it.first, it.second, p.lat, p.lon) } ?: 0.0) }
             .sortedBy { it.second }.take(10)
             .map { (p, away) -> if (near == null) p else p.copy(detail = p.detail + " • " + PlaceService.distanceText(away)) }

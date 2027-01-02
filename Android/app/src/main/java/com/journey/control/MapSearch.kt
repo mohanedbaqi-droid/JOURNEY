@@ -80,7 +80,12 @@ internal fun openNavigation(c: Context, place: MapPlace) {
                 }
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(L("اسم المكان أو الشارع", "Place or street name")) })
                 if (failed) Text(L("ما كدر يوصل للخدمة، تأكد من النت والمفتاح.", "The service did not answer; check the network and the key."), color = Color(0xFFF97316), fontSize = 12.sp)
-                if (empty) Text(L("ماكو نتائج", "No results"), fontSize = 12.sp)
+                if (empty) Text(when {
+                    OfflineMaps.online -> L("ماكو نتائج", "No results")
+                    OfflineMaps.installed.isEmpty() -> L("ماكو نت وما منزّل أي خريطة. نزّلها من «خرائط بدون نت».", "No internet and no map downloaded. Get one in Offline maps.")
+                    else -> L("ماكو نتائج بالخرائط المنزّلة: ", "Nothing in the downloaded maps: ") + OfflineMaps.installed.joinToString("، ") { it.title } +
+                        L(". إذا المكان بمحافظة ثانية نزّلها.", ". If the place is in another governorate, download it.")
+                }, fontSize = 12.sp)
                 if (text.isBlank()) OfflineMapsButton()
                 val shown = if (text.isBlank()) saved else results
                 if (text.isBlank()) Text(if (saved.isEmpty()) L("ابحث عن مكان واضغط النجمة حتى ينحفظ.", "Search for a place and tap the star to keep it.") else L("الأماكن المحفوظة", "Saved places"), fontSize = 12.sp)

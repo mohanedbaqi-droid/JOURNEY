@@ -39,7 +39,7 @@ final class OfflineMaps: ObservableObject {
     private let monitor = NWPathMonitor()
     private var download: Task<Void, Never>?
     private var router: (code: String, router: OfflineRouter)?
-    private var names: (code: String, list: [(name: String, key: String, lat: Double, lon: Double)])?
+    private var names: [String: [(name: String, key: String, lat: Double, lon: Double)]] = [:]
 
     nonisolated static var folder: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("OfflineMaps", isDirectory: true)
@@ -117,7 +117,7 @@ final class OfflineMaps: ObservableObject {
     func delete(_ code: String) {
         try? FileManager.default.removeItem(at: Self.folder.appendingPathComponent(code))
         router = nil
-        names = nil
+        names = [:]
         readInstalled()
     }
 
@@ -144,7 +144,7 @@ final class OfflineMaps: ObservableObject {
         values.isExcludedFromBackup = true
         try? kept.setResourceValues(values)
         router = nil
-        names = nil
+        names = [:]
     }
 
     private func save(_ address: String, to: URL, bytes: @escaping @MainActor (Int) -> Void) async throws {
@@ -241,29 +241,45 @@ final class OfflineMaps: ObservableObject {
         return s
     }
 
-    func search(_ text: String, near: CLLocationCoordinate2D?) -> [MapPlace] {
-        guard let region = installed.first(where: { near != nil && $0.holds(near!) }) ?? installed.first else { return [] }
-        if names?.code != region.code {
-            let file = Self.folder.appendingPathComponent(region.code + "/places.json")
-            let raw = (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[Any]] ?? []
-            names = (region.code, raw.compactMap { row in
-                guard row.count >= 3, let name = row[0] as? String,
-                      let lat = (row[1] as? NSNumber)?.doubleValue, let lon = (row[2] as? NSNumber)?.doubleValue else { return nil }
-                return (name, Self.plain(name), lat, lon)
-            })
+    private func places(_ region: Region) -> [(name: String, key: String, lat: Double, lon: Double)] {
+        if let list = names[region.code] { return list }
+        let file = Self.folder.appendingPathComponent(region.code + "/places.json")
+        let raw = (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[Any]] ?? []
+        let list: [(name: String, key: String, lat: Double, lon: Double)] = raw.compactMap { row in
+            guard row.count >= 3, let name = row[0] as? String,
+                  let lat = (row[1] as? NSNumber)?.doubleValue, let lon = (row[2] as? NSNumber)?.doubleValue else { return nil }
+            return (name, Self.plain(name), lat, lon)
         }
+        names[region.code] = list
+        return list
+    }
+
+    /// Every downloaded governorate, nearest first; all of Iraq holds the rest.
+    func search(_ text: String, near: CLLocationCoordinate2D?) -> [MapPlace] {
         let words = Self.plain(text).split(separator: " ").map(String.init)
-        guard !words.isEmpty, let list = names?.list else { return [] }
+        guard !words.isEmpty else { return [] }
+        let whole = installed.filter { $0.code == "IQ" }
         let here = near.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
-        func away(_ lat: Double, _ lon: Double) -> Double { here?.distance(from: CLLocation(latitude: lat, longitude: lon)) ?? 0 }
-        return list.filter { p in words.allSatisfy { p.key.contains($0) } }
-            .map { (place: $0, meters: away($0.lat, $0.lon)) }
-            .sorted { $0.meters < $1.meters }
-            .prefix(10)
-            .map { found in
-                let far = here == nil ? "" : " • " + PlaceService.distanceText(found.meters)
-                return MapPlace(name: found.place.name, detail: region.title + far, lat: found.place.lat, lon: found.place.lon)
+        var found: [(place: MapPlace, meters: Double)] = []
+        var seen = Set<String>()
+        for region in whole.isEmpty ? installed : whole {
+            for p in places(region) where words.allSatisfy({ p.key.contains($0) }) {
+                guard seen.insert("\(p.key) \(p.lat) \(p.lon)").inserted else { continue }
+                let meters = here?.distance(from: CLLocation(latitude: p.lat, longitude: p.lon)) ?? 0
+                let far = here == nil ? "" : " • " + PlaceService.distanceText(meters)
+                found.append((MapPlace(name: p.name, detail: region.title + far, lat: p.lat, lon: p.lon), meters))
             }
+        }
+        return found.sorted { $0.meters < $1.meters }.prefix(10).map(\.place)
+    }
+
+    /// What to say when a search without internet finds nothing.
+    var nothingFound: String {
+        if installed.isEmpty {
+            return JL("ماكو نت وما منزّل أي خريطة. نزّلها من «خرائط بدون نت».", "No internet and no map downloaded. Get one in Offline maps.")
+        }
+        return JL("ماكو نتائج بالخرائط المنزّلة: ", "Nothing in the downloaded maps: ") + installed.map(\.title).joined(separator: "، ")
+            + JL(". إذا المكان بمحافظة ثانية نزّلها.", ". If the place is in another governorate, download it.")
     }
 
     /// The smallest downloaded map holding both ends.

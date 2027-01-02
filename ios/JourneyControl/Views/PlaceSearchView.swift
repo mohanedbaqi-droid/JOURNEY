@@ -16,7 +16,7 @@ struct PlaceSearchView: View {
     var body: some View {
         NavigationStack {
             List {
-                if PlaceService.key.isEmpty || !status.isEmpty {
+                if OfflineMaps.shared.online && (PlaceService.key.isEmpty || !status.isEmpty) {
                     Section(JL("مفتاح البحث (Geoapify)", "Search key (Geoapify)")) {
                         SecureField(JL("الصق المفتاح هنا", "Paste the key here"), text: $typedKey)
                             .textInputAutocapitalization(.never)
@@ -54,7 +54,7 @@ struct PlaceSearchView: View {
                 let local = ExtraPlaces.search(wanted, near: near) + OfflineMaps.shared.search(wanted, near: near)
                 results = local
                 guard OfflineMaps.shared.online, !PlaceService.key.isEmpty else {
-                    status = !OfflineMaps.shared.online && local.isEmpty ? JL("ماكو نتائج بالخريطة المحملة", "Nothing in the downloaded map") : ""
+                    status = !OfflineMaps.shared.online && local.isEmpty ? OfflineMaps.shared.nothingFound : ""
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(450))
