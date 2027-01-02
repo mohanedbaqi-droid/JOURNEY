@@ -63,6 +63,12 @@ struct VectorLiveMap: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             painted = HomeTheme.current
             MapPaint.apply(style, theme: HomeTheme.current)
+            // 2.4.292: lines handed over before the map was ready showed only
+            // at the next change, so put them on again now that it is.
+            if !lines.isEmpty {
+                mapView.removeAnnotations(lines)
+                mapView.addAnnotations(lines)
+            }
         }
 
         /// A new theme loads the map afresh, then paints it.

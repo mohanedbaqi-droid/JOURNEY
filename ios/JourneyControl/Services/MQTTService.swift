@@ -939,6 +939,10 @@ final class MQTTService: ObservableObject {
     // MARK: trip history (firmware 13.36+)
     private var trackSyncID: String?
     private var trackSyncBuffer: [TrackPoint] = []
+    /// 2.4.292: points are drawn as they arrive, not only at the end.
+    private var trackSyncShown = 0
+    /// Car whose last 48 h are re-read once the new points are in.
+    private var trackRecheck: String?
 
     /// Asks the main board for the points it recorded since the last sync.
     /// 2.4.237: at most every 30 minutes on its own (opening the map or the app).
@@ -972,11 +976,19 @@ final class MQTTService: ObservableObject {
         let id = UUID().uuidString
         trackSyncID = id
         trackSyncBuffer = []
+        trackSyncShown = 0
+        // 2.4.292: the board sends oldest first, so ask for what is new first;
+        // the 48 h re-read follows it.
+        let mark = TripStore.shared.lastSynced(deviceID)
+        let twoDaysAgo = UInt32(max(0, Date().timeIntervalSince1970 - 172800))
+        var since = after
+        if since == nil {
+            if mark > twoDaysAgo { since = mark - 60; trackRecheck = deviceID }
+            else { since = mark }
+        }
         let packet: [String: Any] = ["schema": 1, "action": "track_get", "id": id,
                                      "phoneID": AppConfig.phoneID,
-                                     // Always re-read the last 48 h: points lost on the way get filled in.
-                                     "since": Int(after ?? min(TripStore.shared.lastSynced(deviceID),
-                                                               UInt32(max(0, Date().timeIntervalSince1970 - 172800))))]
+                                     "since": Int(since ?? 0)]
         if publishFirmwarePacket(packet, to: deviceID) {
             TripStore.shared.syncStatus = JL("مزامنة المسار…", "Syncing trips…")
         }
@@ -988,18 +1000,28 @@ final class MQTTService: ObservableObject {
               let id = json["id"] as? String, id == trackSyncID else { return }
         if let b64 = json["tr"] as? String {
             trackSyncBuffer.append(contentsOf: TripStore.decodeBatch(b64))
+            // The first batch at once, then every few, to keep the map smooth.
+            if trackSyncShown == 0 || trackSyncBuffer.count - trackSyncShown >= 384 {
+                TripStore.shared.merge(deviceID: deviceID, history: Array(trackSyncBuffer[trackSyncShown...]), save: false)
+                trackSyncShown = trackSyncBuffer.count
+            }
             TripStore.shared.syncStatus = JL("مزامنة المسار", "Syncing trips") + " \(trackSyncBuffer.count)"
             return
         }
         guard json["done"] as? Bool == true else { return }
         let received = trackSyncBuffer
         trackSyncBuffer = []
+        trackSyncShown = 0
         TripStore.shared.merge(deviceID: deviceID, history: received)
         // Move the mark only when every point the board counted really arrived.
         let sent = (json["n"] as? NSNumber)?.intValue ?? received.count
         if received.count >= sent, let last = received.map(\.t).max() { TripStore.shared.setLastSynced(deviceID, UInt32(last)) }
         TripStore.shared.syncStatus = received.isEmpty ? "" : JL("تمت مزامنة ", "Synced ") + "\(received.count)"
         if json["more"] as? Bool == true, let last = received.map(\.t).max() { requestTrackSync(deviceID, after: UInt32(last)) }
+        else if trackRecheck == deviceID {
+            trackRecheck = nil
+            requestTrackSync(deviceID, after: UInt32(max(0, Date().timeIntervalSince1970 - 172800)))
+        }
     }
 
     /// Demo must suspend the underlying CoreBluetooth session, not just UI commands.

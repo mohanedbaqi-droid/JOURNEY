@@ -156,7 +156,7 @@ final class TripStore: ObservableObject {
     }
 
     /// Points recorded by the ESP while the app was not listening.
-    func merge(deviceID: String, history: [TrackPoint]) {
+    func merge(deviceID: String, history: [TrackPoint], save: Bool = true) {
         guard !history.isEmpty else { return }
         var byTime = Dictionary(allPoints(deviceID).map { ($0.t, $0) }, uniquingKeysWith: { a, _ in a })
         for p in history {
@@ -169,7 +169,7 @@ final class TripStore: ObservableObject {
         points[deviceID] = byTime.values.sorted { $0.t < $1.t }
         dirty.insert(deviceID)
         revision &+= 1
-        saveNow()
+        if save { saveNow() } else { scheduleSave() }
     }
 
     func lastSynced(_ deviceID: String) -> UInt32 {

@@ -28,6 +28,9 @@ enum MapPaint {
         func value(_ color: UIColor) -> NSExpression { NSExpression(forConstantValue: color) }
         for layer in style.layers {
             let id = layer.identifier
+            // 2.4.292: the trip and route lines are layers too; painting them
+            // turned them street grey.
+            if id.contains("annotations") { continue }
             func has(_ words: String...) -> Bool { words.contains { id.contains($0) } }
             if let back = layer as? MLNBackgroundStyleLayer {
                 back.backgroundColor = value(land)

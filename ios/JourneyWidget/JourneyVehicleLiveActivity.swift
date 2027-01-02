@@ -126,8 +126,9 @@ struct JourneyVehicleLiveActivity: Widget {
                 Image(systemName: "car.fill").foregroundStyle(JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan)
             } compactTrailing: {
                 Image(systemName: context.state.locked == nil ? "questionmark.circle" : (context.state.locked == true ? "lock.fill" : "lock.open.fill"))
+                    .foregroundStyle(JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan)
             } minimal: {
-                Image(systemName: "car.fill")
+                Image(systemName: "car.fill").foregroundStyle(JourneyThemeLook.named(context.state.theme)?.accent ?? .cyan)
             }
             .widgetURL(URL(string: "journeycontrol://widget/open"))
         }
