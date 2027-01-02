@@ -293,15 +293,19 @@ object OfflineMaps {
                 if (OfflineMaps.regions.isEmpty() && !OfflineMaps.failed) CircularProgressIndicator()
                 OfflineMaps.regions.forEach { region ->
                     val have = OfflineMaps.installed.any { it.code == region.code }
+                    // All of Iraq holds every governorate already.
+                    val inside = !have && region.code != "IQ" && OfflineMaps.installed.any { it.code == "IQ" }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(region.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(size(region.bytes) + if (have) " • " + L("محمّلة", "downloaded") else "", fontSize = 11.sp,
-                                color = if (have) Color(0xFF22C55E) else Color.Unspecified)
+                            Text(if (inside) L("محمّلة ضمن العراق كله", "Downloaded with all of Iraq")
+                                else size(region.bytes) + if (have) " • " + L("محمّلة", "downloaded") else "", fontSize = 11.sp,
+                                color = if (have || inside) Color(0xFF22C55E) else Color.Unspecified)
                         }
                         when {
                             OfflineMaps.busy == region.code -> TextButton({ OfflineMaps.cancel() }) { Text(L("إلغاء", "Cancel")) }
                             have -> TextButton({ OfflineMaps.delete(region.code) }) { Text(L("حذف", "Delete"), color = Color(0xFFEF4444)) }
+                            inside -> Text("✓", color = Color(0xFF22C55E), fontWeight = FontWeight.Bold)
                             else -> TextButton({ OfflineMaps.start(region) }, enabled = OfflineMaps.busy == null) { Text(L("تحميل", "Download")) }
                         }
                     }

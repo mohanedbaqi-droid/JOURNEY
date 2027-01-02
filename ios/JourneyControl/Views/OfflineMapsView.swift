@@ -27,18 +27,23 @@ struct OfflineMapsView: View {
 
     private func row(_ region: OfflineMaps.Region) -> some View {
         let have = store.installed.contains { $0.code == region.code }
+        // All of Iraq holds every governorate already.
+        let inside = !have && region.code != "IQ" && store.installed.contains { $0.code == "IQ" }
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(region.title).font(region.code == "IQ" ? .headline : .body)
-                    Text(size(region.bytes) + (have ? " • " + JL("محمّلة", "downloaded") : ""))
-                        .font(.caption).foregroundStyle(have ? .green : .secondary)
+                    Text(inside ? JL("محمّلة ضمن العراق كله", "Downloaded with all of Iraq")
+                         : size(region.bytes) + (have ? " • " + JL("محمّلة", "downloaded") : ""))
+                        .font(.caption).foregroundStyle(have || inside ? .green : .secondary)
                 }
                 Spacer()
                 if store.busy == region.code {
                     Button(JL("إلغاء", "Cancel")) { store.cancel() }.buttonStyle(.borderless)
                 } else if have {
                     Button(JL("حذف", "Delete"), role: .destructive) { store.delete(region.code) }.buttonStyle(.borderless)
+                } else if inside {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
                     Button(JL("تحميل", "Download")) { store.start(region) }.buttonStyle(.borderless).disabled(store.busy != nil)
                 }
