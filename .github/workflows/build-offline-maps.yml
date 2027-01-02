@@ -21,11 +21,13 @@ jobs:
           python-version: '3.12'
       - name: Get the tools and Iraq from OpenStreetMap
         run: |
-          pip install osmium==4.0.2
+          pip install osmium==4.0.2 overturemaps
           curl -sSfL -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
           curl -sSfL -o iraq.osm.pbf https://download.geofabrik.de/asia/iraq-latest.osm.pbf
       - name: Search and routing files
-        run: python maps/build.py iraq.osm.pbf
+        run: |
+          overturemaps download --bbox=38.77,29.03,49.13,37.41 -f geojsonseq --type=place -o overture.geojsonl
+          python maps/build.py iraq.osm.pbf overture.geojsonl
       - name: Map tiles, one file for each governorate
         run: |
           python -c "import json; [print(r['code'], ','.join(map(str, r['bbox']))) for r in json.load(open('out/index.json'))]" > boxes.txt
@@ -48,3 +50,4 @@ jobs:
           gh release view offline-maps >/dev/null 2>&1 || gh release create offline-maps --latest=false \
             --title "Offline maps" --notes "Iraq map, search and routing files. Data (c) OpenStreetMap contributors (ODbL), tiles schema (c) OpenMapTiles."
           gh release upload offline-maps out/* --clobber
+          gh release edit offline-maps --notes "Iraq map, search and routing files. Map data (c) OpenStreetMap contributors (ODbL), tile schema (c) OpenMapTiles, extra places (c) Overture Maps Foundation."

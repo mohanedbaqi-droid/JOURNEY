@@ -127,6 +127,48 @@ class Data(osmium.SimpleHandler):
             self.place(t, lat, lon)
 
 
+def overture(path, places):
+    """Adds the shops and services of Overture Maps (overturemaps.org) that
+    OpenStreetMap does not name: confident ones, inside Iraq, and not one on
+    the same spot as a named OpenStreetMap place."""
+    def cell(lat, lon):
+        return int(lat * 2000), int(lon * 2000)
+
+    taken = {}
+    for name, lat, lon, kind in places:
+        if kind != "street":
+            taken.setdefault(cell(lat, lon), []).append((lat, lon))
+
+    def near(lat, lon):
+        y, x = cell(lat, lon)
+        return any(meters((lat, lon), p) < 25 for i in (-1, 0, 1) for j in (-1, 0, 1)
+                   for p in taken.get((y + i, x + j), ()))
+
+    seen, added = set(), 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip().lstrip("\x1e")
+            if not line:
+                continue
+            feature = json.loads(line)
+            t = feature.get("properties") or {}
+            name = ((t.get("names") or {}).get("primary") or "").strip()
+            countries = [a.get("country") for a in t.get("addresses") or [] if a]
+            point = (feature.get("geometry") or {}).get("coordinates")
+            if not name or "IQ" not in countries or (t.get("confidence") or 0) < 0.5 or not point:
+                continue
+            lon, lat = point
+            key = (name.lower(), cell(lat, lon))
+            if key in seen or near(lat, lon):
+                continue
+            seen.add(key)
+            places.append((name, lat, lon, (t.get("categories") or {}).get("primary") or "place"))
+            added += 1
+    print("Overture places added:", added, flush=True)
+    if not added:
+        sys.exit("no Overture places were read")
+
+
 def inside(box, lat, lon):
     return box[0] <= lon <= box[2] and box[1] <= lat <= box[3]
 
@@ -256,6 +298,8 @@ def main(pbf):
         sys.exit("no governorate boundaries found: %s" % sorted(regions.found))
     data = Data()
     data.apply_file(pbf, locations=True)
+    if len(sys.argv) > 2:
+        overture(sys.argv[2], data.places)
     # The whole country as one download, so routes may cross governorates.
     boxes = [r["bbox"] for r in regions.found.values()]
     regions.found["IQ"] = {"code": "IQ", "ar": "العراق كله", "en": "All of Iraq",
