@@ -127,7 +127,34 @@ def inside(box, lat, lon):
     return box[0] <= lon <= box[2] and box[1] <= lat <= box[3]
 
 
-def graph(roads, box):
+def kept(ids, points, shared):
+    """The points of a way that routing needs: its ends, where roads meet, and
+    where leaving a point out would move the road more than 6 m."""
+    k = math.cos(math.radians(points[0][0]))
+    xy = [(p[1] * 111320 * k, p[0] * 110540) for p in points]
+    keep = {0, len(points) - 1}
+    keep.update(i for i, ref in enumerate(ids) if ref in shared)
+    marks = sorted(keep)
+    todo = list(zip(marks, marks[1:]))
+    while todo:
+        a, b = todo.pop()
+        (ax, ay), (bx, by) = xy[a], xy[b]
+        dx, dy = bx - ax, by - ay
+        square = dx * dx + dy * dy
+        worst, at = 6.0, None
+        for i in range(a + 1, b):
+            px, py = xy[i][0] - ax, xy[i][1] - ay
+            t = max(0.0, min(1.0, (px * dx + py * dy) / square)) if square else 0.0
+            d = math.hypot(px - t * dx, py - t * dy)
+            if d > worst:
+                worst, at = d, i
+        if at is not None:
+            keep.add(at)
+            todo += [(a, at), (at, b)]
+    return sorted(keep)
+
+
+def graph(roads, box, shared):
     index, nodes, adjacency, names, name_index = {}, [], [], [""], {"": 0}
     parent = []
 
@@ -152,13 +179,15 @@ def graph(roads, box):
             names.append(name)
         n = name_index[name]
         flag = 2 if roundabout else 0
-        for k in range(len(points) - 1):
-            if not (inside(box, *points[k]) and inside(box, *points[k + 1])):
+        marks = kept(ids, points, shared)
+        for k, m in zip(marks, marks[1:]):
+            if not (inside(box, *points[k]) and inside(box, *points[m])):
                 continue
-            a, b = node(ids[k], points[k]), node(ids[k + 1], points[k + 1])
+            a, b = node(ids[k], points[k]), node(ids[m], points[m])
             if a == b:
                 continue
-            length = max(1, int(meters(points[k], points[k + 1]) * 10))
+            # The length along the road as drawn, not along the straight piece.
+            length = max(1, int(sum(meters(points[i], points[i + 1]) for i in range(k, m)) * 10))
             adjacency[a].append((b, length, kmh, flag | 1, n))
             adjacency[b].append((a, length, kmh, flag | (0 if one else 1), n))
             parent[root(a)] = root(b)
@@ -167,7 +196,7 @@ def graph(roads, box):
     size = {}
     for i in range(len(nodes)):
         size[root(i)] = size.get(root(i), 0) + 1
-    keep = [i for i in range(len(nodes)) if size[root(i)] >= 150]
+    keep = [i for i in range(len(nodes)) if size[root(i)] >= 40]
     new = {old: i for i, old in enumerate(keep)}
     nodes = [nodes[i] for i in keep]
     adjacency = [[(new[e[0]],) + e[1:] for e in adjacency[i]] for i in keep]
@@ -228,10 +257,15 @@ def main(pbf):
     regions.found["IQ"] = {"code": "IQ", "ar": "العراق كله", "en": "All of Iraq",
                            "bbox": [min(b[0] for b in boxes), min(b[1] for b in boxes),
                                     max(b[2] for b in boxes), max(b[3] for b in boxes)]}
+    seen, shared = set(), set()
+    for road in data.roads:
+        for ref in road[0]:
+            (shared if ref in seen else seen).add(ref)
+    del seen
     index = []
     for code, region in sorted(regions.found.items()):
         box = region["bbox"]
-        nodes, adjacency, names = graph(data.roads, box)
+        nodes, adjacency, names = graph(data.roads, box, shared)
         write_graph("out/%s.graph" % code, nodes, adjacency, names)
         places = [[n, round(a, 5), round(o, 5), k] for n, a, o, k in data.places if inside(box, a, o)]
         with open("out/%s.places.json" % code, "w", encoding="utf-8") as f:
