@@ -913,7 +913,7 @@ private fun codeSeen(list:String,code:String):String?=list.split(",").firstOrNul
   Row(Modifier.fillMaxWidth(),Arrangement.SpaceBetween,Alignment.CenterVertically){Text(L("الوضع الداكن","Dark mode"));Switch(dark,{vm.setDark(it)})}
   }
  }
- if(group=="look"){LookCard();HomeOrderCard()}
+ if(group=="look"){LookCard();HomeOrderCard();OfflineMapsButton()}
  if(group=="car"){
  KeylessSettings(vm,s)
  CareSettingsCard()

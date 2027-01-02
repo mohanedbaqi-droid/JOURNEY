@@ -90,7 +90,14 @@ object PlaceService {
         }
     }
 
+    /** The service when it answers, otherwise the downloaded map. */
     suspend fun route(c: Context, from: Pair<Double, Double>, to: Pair<Double, Double>, walking: Boolean = false): NavRoute? {
+        OfflineMaps.load(c)
+        if (OfflineMaps.online && key(c).isNotBlank()) onlineRoute(c, from, to, walking)?.let { return it }
+        return OfflineMaps.route(from, to, walking)
+    }
+
+    private suspend fun onlineRoute(c: Context, from: Pair<Double, Double>, to: Pair<Double, Double>, walking: Boolean): NavRoute? {
         val query = mapOf("waypoints" to "${from.first},${from.second}|${to.first},${to.second}", "mode" to if (walking) "walk" else "drive")
         val answer = get(c, "routing", query + ("details" to "instruction_details")) ?: return null
         val feature = answer.optJSONArray("features")?.optJSONObject(0) ?: return null

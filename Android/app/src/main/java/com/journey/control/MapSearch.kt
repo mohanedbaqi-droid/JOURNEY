@@ -58,8 +58,10 @@ internal fun openNavigation(c: Context, place: MapPlace) {
         val wanted = text.trim()
         if (wanted.length < 3) { results = emptyList(); return@LaunchedEffect }
         // The extra places are in the app and answer at once.
-        val local = ExtraPlaces.search(ctx, wanted, near)
+        OfflineMaps.load(ctx)
+        val local = ExtraPlaces.search(ctx, wanted, near) + OfflineMaps.search(wanted, near)
         results = local
+        if (!OfflineMaps.online) { empty = local.isEmpty(); return@LaunchedEffect }
         if (key.isBlank()) return@LaunchedEffect
         delay(450)
         val found = PlaceService.search(ctx, wanted, near)
@@ -79,6 +81,7 @@ internal fun openNavigation(c: Context, place: MapPlace) {
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(L("اسم المكان أو الشارع", "Place or street name")) })
                 if (failed) Text(L("ما كدر يوصل للخدمة، تأكد من النت والمفتاح.", "The service did not answer; check the network and the key."), color = Color(0xFFF97316), fontSize = 12.sp)
                 if (empty) Text(L("ماكو نتائج", "No results"), fontSize = 12.sp)
+                if (text.isBlank()) OfflineMapsButton()
                 val shown = if (text.isBlank()) saved else results
                 if (text.isBlank()) Text(if (saved.isEmpty()) L("ابحث عن مكان واضغط النجمة حتى ينحفظ.", "Search for a place and tap the star to keep it.") else L("الأماكن المحفوظة", "Saved places"), fontSize = 12.sp)
                 shown.forEach { place ->

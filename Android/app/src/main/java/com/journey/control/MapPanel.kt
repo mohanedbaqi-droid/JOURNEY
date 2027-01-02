@@ -61,7 +61,7 @@ private val shade = Color.Black.copy(alpha = .75f)
     // The walk from the phone to the car, worked out again after moving 25 m.
     LaunchedEffect(me, s.latitude, s.longitude, gps, destination) {
         val from = me
-        if (destination != null || from == null || !gps || PlaceService.key(ctx).isBlank()) { walk = null; return@LaunchedEffect }
+        if (destination != null || from == null || !gps || (PlaceService.key(ctx).isBlank() && OfflineMaps.installed.isEmpty())) { walk = null; return@LaunchedEffect }
         val car = s.latitude to s.longitude
         val away = JourneyHistory.meters(from.first, from.second, car.first, car.second)
         if (away < 15) { walk = null; return@LaunchedEffect }

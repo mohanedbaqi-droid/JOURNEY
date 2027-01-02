@@ -168,10 +168,16 @@ fun JourneyLiveMap(
         }
     }
     val theme = ThemeState.current
-    LaunchedEffect(ready, dark, theme) {
+    remember { OfflineMaps.load(ctx); true }
+    // 2.4.288: without internet the downloaded map is drawn.
+    val near = if (valid) lat to lon else null
+    val offline = if (!OfflineMaps.online) OfflineMaps.installed.firstOrNull { near != null && it.holds(near) }?.code
+        ?: OfflineMaps.installed.firstOrNull()?.code else null
+    LaunchedEffect(ready, dark, theme, offline) {
         // 2.4.281: always the light style; names on the dark one could not be read.
         val url = "https://tiles.openfreemap.org/styles/liberty"
-        ready?.setStyle(Style.Builder().fromUri(url)) {
+        val saved = if (offline != null) OfflineMaps.styleJson(near) else null
+        ready?.setStyle(if (saved != null) Style.Builder().fromJson(saved.second) else Style.Builder().fromUri(url)) {
             paintMap(it, theme)
             ExtraPlaces.add(ctx, it, theme)
             addLines(it)
